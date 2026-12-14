@@ -100,10 +100,13 @@ scene.add(sun);
     const cLow = new THREE.Color(0x39543a), cForest = new THREE.Color(0x24402c),
           cRock = new THREE.Color(0x6b6259), cSnow = new THREE.Color(0xe8e4da),
           cShore = new THREE.Color(0x8a7a5c), cSea = new THREE.Color(0x1d4a5a);
+    const patchRects = loaded.map(({ skel }) => skel.bbox);
     for (let r = 0; r < G; r++) for (let c = 0; c < G; c++) {
       const lat = N - (N - S) * r / (G - 1), lon = W + (E - W) * c / (G - 1);
       const [x, y] = worldXY(lat, lon);
-      const h = grid[r * G + c];
+      let h = grid[r * G + c];
+      // coarse base must never bury a detailed patch (mountain towns)
+      if (patchRects.some(([ps, pw, pn, pe]) => lat >= ps && lat <= pn && lon >= pw && lon <= pe)) h -= 220;
       pos.push(x, h - 3, -y); // sit just under region patches
       if (h < 0.5) tmp.copy(cSea);
       else if (h < 2) tmp.copy(cShore).lerp(cLow, (h - 0.5) / 1.5);
@@ -448,7 +451,7 @@ renderer.setAnimationLoop(() => {
   controls.update();
   const camDist = camera.position.distanceTo(controls.target);
   if (location.search.includes('debug')) document.getElementById('hud').textContent =
-    `v57 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
+    `v58 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
   scene.fog.near = camDist * 2.4; scene.fog.far = camDist * 7;
   const wantFar = Math.max(300000, camDist * 30);
   if (Math.abs(camera.far - wantFar) / wantFar > 0.25) { camera.far = wantFar; camera.near = Math.max(2, camDist / 500); camera.updateProjectionMatrix(); }
