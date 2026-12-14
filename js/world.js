@@ -62,7 +62,16 @@ for (const { skel, hm, ox, oy } of loaded) {
   skel.settlements.forEach((s, i) => {
     const col = Math.min(G - 1, Math.max(0, Math.round((s.lon - W) / (E - W) * (G - 1))));
     const row = Math.min(G - 1, Math.max(0, Math.round((N - s.lat) / (N - S) * (G - 1))));
-    settlements.push({ ...s, x: s.x + ox, y: s.y + oy, h: Math.max(grid[row * G + col], 0), primary: i === 0 });
+    // snap to median nearby building centroid so fly-to centres the town
+    const near = skel.buildings.map(b => [b.p.reduce((a, q) => a + q[0], 0) / b.p.length,
+                                           b.p.reduce((a, q) => a + q[1], 0) / b.p.length])
+      .filter(([bx, by]) => Math.hypot(bx - s.x, by - s.y) < 2500);
+    let sx = s.x, sy = s.y;
+    if (near.length > 8) {
+      const med = a => a.sort((m, n) => m - n)[a.length >> 1];
+      sx = med(near.map(q => q[0])); sy = med(near.map(q => q[1]));
+    }
+    settlements.push({ ...s, x: sx + ox, y: sy + oy, h: Math.max(grid[row * G + col], 0), primary: i === 0 });
   });
 }
 const territory = territoryField(settlements);
@@ -451,7 +460,7 @@ renderer.setAnimationLoop(() => {
   controls.update();
   const camDist = camera.position.distanceTo(controls.target);
   if (location.search.includes('debug')) document.getElementById('hud').textContent =
-    `v59 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
+    `v60 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
   scene.fog.near = camDist * 2.4; scene.fog.far = camDist * 7;
   const wantFar = Math.max(300000, camDist * 30);
   if (Math.abs(camera.far - wantFar) / wantFar > 0.25) { camera.far = wantFar; camera.near = Math.max(2, camDist / 500); camera.updateProjectionMatrix(); }
