@@ -6,8 +6,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import earcut from 'earcut';
 
 const [skel, hm] = await Promise.all([
-  fetch('data/proof-howe-sound.json').then(r => r.json()),
-  fetch('data/proof-heightmap.json').then(r => r.json()),
+  fetch('data/proof-howe-sound.json?v=2').then(r => r.json()),
+  fetch('data/proof-heightmap.json?v=2').then(r => r.json()),
 ]);
 const [S, W, N, E] = skel.bbox, lat0 = skel.origin.lat, lon0 = skel.origin.lon;
 const kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
