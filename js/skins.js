@@ -17,6 +17,8 @@ export const SKINS = {
   'Washhouse Row':   { ground: 0x3e5468, roof: [0xa8c4dc, 0x94b4d0, 0xbcd4e8], tree: 0x24382e, accent: 0xdfe9f2, motif: 'slate blue, soap white' },
   'Inlet Foot':      { ground: 0x52683e, roof: [0xa8946a, 0x98845c, 0xb8a478], tree: 0x2a4530, accent: 0xb8c97a, motif: 'inlet reed, weathered wood' },
   'Cove of Bells':   { ground: 0x2e5c4a, roof: [0x5e8a6a, 0x4e7a5c, 0x6e9a78], tree: 0x1f4030, accent: 0xe8d28a, motif: 'bell bronze, cove green' },
+  'Causeway End':    { ground: 0x5e6a4a, roof: [0xb0a87e, 0xa0986e, 0xc0b88e], tree: 0x36482c, accent: 0xe8d88a, motif: 'causeway grass, ferry light' },
+  'Cannery Row':     { ground: 0x4e5e58, roof: [0x8a9a94, 0x7a8a84, 0x9aaaa2], tree: 0x2c4034, accent: 0xd8c9a3, motif: 'cannery tin, river grey' },
   'Rushlight Fen':   { ground: 0x5c6242, roof: [0xa39a6e, 0x938a5e, 0xb3aa7e], tree: 0x35482a, accent: 0xf2d16b, motif: 'rushlight gold, fen reed' },
   'Dunmire Ferry':   { ground: 0x424e42, roof: [0x6a7264, 0x5a6254, 0x7a8272], tree: 0x22342a, accent: 0xa8b8a0, motif: 'dun mire, ferry grey' },
   'Sluice Chapel':   { ground: 0x3f5058, roof: [0x647882, 0x546872, 0x748892], tree: 0x24383c, accent: 0x7fc4d8, motif: 'lock water, chapel stone' },
