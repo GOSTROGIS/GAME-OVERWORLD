@@ -93,7 +93,7 @@ for (const { skel, hm, ox, oy } of loaded) {
 
   // terrain with skirted, fading edges
   {
-    const step = 3, n = Math.floor((G - 1) / step) + 1;
+    const step = 2, n = Math.floor((G - 1) / step) + 1;
     const pos = [], col = [], idx = [], uv = [], tint = new THREE.Color(), tmp = new THREE.Color();
     const cLow = new THREE.Color(0x39543a), cForest = new THREE.Color(0x24402c),
           cRock = new THREE.Color(0x6b6259), cSnow = new THREE.Color(0xe8e4da),
@@ -106,7 +106,7 @@ for (const { skel, hm, ox, oy } of loaded) {
       const ex = Math.min(c, n - 1 - c) / n, ey = Math.min(r, n - 1 - r) / n;
       const edge = Math.min(1, Math.min(ex, ey) / 0.15);
       const fade = edge * edge * (3 - 2 * edge);
-      h = -12 + (Math.max(h, -8) + 12) * fade;
+      h = 0.2 + (Math.max(h, -8) - 0.2) * fade;
       pos.push(x, h, -y);
       if (h < 2) tmp.copy(cShore);
       else if (h < 350) tmp.copy(cLow).lerp(cForest, h / 350);
@@ -173,11 +173,12 @@ for (const { skel, hm, ox, oy } of loaded) {
     for (const item of list) {
       const pts = item.p || item;
       if (filter && !filter(item)) continue;
-      const mx = (xMax - xMin) * 0.035, my = (yMax - yMin) * 0.035;
+      const mx = (xMax - xMin) * 0.07, my = (yMax - yMin) * 0.07;
       for (let i = 0; i + 1 < pts.length; i++) {
         const a = pts[i], b = pts[i + 1];
-        const midX = (a[0] + b[0]) / 2 + ox, midY = (a[1] + b[1]) / 2 + oy;
-        if (midX < xMin + mx || midX > xMax - mx || midY < yMin + my || midY > yMax - my) continue;
+        const inside = p => p[0] + ox > xMin + mx && p[0] + ox < xMax - mx &&
+                            p[1] + oy > yMin + my && p[1] + oy < yMax - my;
+        if (!inside(a) || !inside(b)) continue;
         for (const p of [a, b])
           pos.push(p[0] + ox, Math.max(heightAt(p[0] + ox, p[1] + oy), 0.8) + lift, -(p[1] + oy));
       }
@@ -259,9 +260,10 @@ const spanX = bounds.x1 - bounds.x0, spanY = bounds.y1 - bounds.y0;
 const aspect = box.clientWidth / box.clientHeight;
 const fitH = (spanY / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
 const fitW = (spanX / 2) / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);
-const dist = Math.max(fitH, fitW) * 1.45;
-camera.position.set(cx - dist * 0.30, dist * 0.78, -cy + dist * 0.52);
-controls.target.set(cx, 0, -cy);
+const dist = Math.max(fitH, fitW) * 1.30;
+const ty = cy + spanY * 0.10; // look north of centre: scene sits below the HUD
+camera.position.set(cx - dist * 0.18, dist * 0.95, -ty + dist * 0.40);
+controls.target.set(cx, 0, -ty);
 document.getElementById('stats').innerHTML =
   `<strong>The Hollow March — one world</strong><br>` +
   `${loaded.length} regions stitched · ${settlements.length} faction areas · ` +
