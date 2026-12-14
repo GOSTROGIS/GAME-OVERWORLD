@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import earcut from 'earcut';
-import { territoryField, skinFor, noiseTexture } from './skins.js?v=11';
+import { territoryField, skinFor, noiseTexture } from './skins.js?v=12';
 
 const WORLD_ORIGIN = { lat: 49.6980743, lon: -123.155861 }; // Hearthmere
 const REGIONS = [
@@ -22,6 +22,7 @@ const REGIONS = [
   { slug: 'far-mile', skeleton: 'data/regions/far-mile-skeleton.json?v=1', heightmap: 'data/regions/far-mile-heightmap.json?v=1' },
   { slug: 'court-common', skeleton: 'data/regions/court-common-skeleton.json?v=1', heightmap: 'data/regions/court-common-heightmap.json?v=1' },
   { slug: 'cinderward', skeleton: 'data/regions/cinderward-skeleton.json?v=1', heightmap: 'data/regions/cinderward-heightmap.json?v=1' },
+  { slug: 'anchor-field', skeleton: 'data/regions/anchor-field-skeleton.json?v=1', heightmap: 'data/regions/anchor-field-heightmap.json?v=1' },
   { slug: 'dunmire-ferry', skeleton: 'data/regions/dunmire-ferry-skeleton.json?v=1', heightmap: 'data/regions/dunmire-ferry-heightmap.json?v=1' },
   { slug: 'sluice-chapel', skeleton: 'data/regions/sluice-chapel-skeleton.json?v=1', heightmap: 'data/regions/sluice-chapel-heightmap.json?v=1' },
   { slug: 'rushlight-fen', skeleton: 'data/regions/rushlight-fen-skeleton.json?v=1', heightmap: 'data/regions/rushlight-fen-heightmap.json?v=1' },
