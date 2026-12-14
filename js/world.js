@@ -69,7 +69,7 @@ box.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x10181d);
 scene.fog = new THREE.Fog(0x10181d, 90000, 520000); // rescaled per-frame below
-const camera = new THREE.PerspectiveCamera(55, box.clientWidth / box.clientHeight, 20, 900000);
+const camera = new THREE.PerspectiveCamera(55, box.clientWidth / box.clientHeight, 20, 9000000);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.maxPolarAngle = Math.PI * 0.49;
 scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x2c2418, 1.15));
@@ -96,8 +96,8 @@ scene.add(sun);
     for (let r = 0; r < G; r++) for (let c = 0; c < G; c++) {
       const lat = N - (N - S) * r / (G - 1), lon = W + (E - W) * c / (G - 1);
       const [x, y] = worldXY(lat, lon);
-      const h = grid[r * G + c] - 15; // sit just under region patches
-      pos.push(x, h, -y);
+      const h = grid[r * G + c];
+      pos.push(x, h - 3, -y); // sit just under region patches
       if (h < 0.5) tmp.copy(cSea);
       else if (h < 2) tmp.copy(cShore).lerp(cLow, (h - 0.5) / 1.5);
       else if (h < 350) tmp.copy(cLow).lerp(cForest, h / 350);
