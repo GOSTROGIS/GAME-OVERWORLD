@@ -36,8 +36,8 @@ for (const r of REGIONS) {
 // global settlement list in world coordinates -> one territory field
 const settlements = [];
 for (const { skel, ox, oy } of loaded)
-  for (const s of skel.settlements)
-    settlements.push({ ...s, x: s.x + ox, y: s.y + oy });
+  skel.settlements.forEach((s, i) =>
+    settlements.push({ ...s, x: s.x + ox, y: s.y + oy, primary: i === 0 }));
 const territory = territoryField(settlements);
 const grain = noiseTexture();
 
@@ -115,7 +115,7 @@ for (const { skel, hm, ox, oy } of loaded) {
       else tmp.copy(cRock).lerp(cSnow, Math.min(1, (h - 1400) / 700));
       territory.groundAt(x, y, tint);
       const skinW = h < 2 ? 0.35 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
-      tmp.lerp(tint, skinW * fade).lerp(cBase, 1 - fade);
+      tmp.lerp(tint, skinW * fade).lerp(cBase, 1 - Math.min(1, fade * 1.9));
       col.push(tmp.r, tmp.g, tmp.b);
       uv.push(x / 420, y / 420);
     }
@@ -174,7 +174,7 @@ for (const { skel, hm, ox, oy } of loaded) {
     for (const item of list) {
       const pts = item.p || item;
       if (filter && !filter(item)) continue;
-      const mx = (xMax - xMin) * 0.07, my = (yMax - yMin) * 0.07;
+      const mx = (xMax - xMin) * 0.155, my = (yMax - yMin) * 0.155;
       for (let i = 0; i + 1 < pts.length; i++) {
         const a = pts[i], b = pts[i + 1];
         const inside = p => p[0] + ox > xMin + mx && p[0] + ox < xMax - mx &&
@@ -246,7 +246,7 @@ for (const s of settlements) {
   el.style.borderColor = '#' + skinFor(s).accent.toString(16).padStart(6, '0');
   el.textContent = label(s);
   box.appendChild(el);
-  labels.push({ el, pos: marker.position.clone() });
+  labels.push({ el, pos: marker.position.clone(), primary: s.primary });
   const btn = document.createElement('button');
   btn.textContent = label(s);
   btn.onclick = () => {
@@ -261,9 +261,9 @@ const spanX = bounds.x1 - bounds.x0, spanY = bounds.y1 - bounds.y0;
 const aspect = box.clientWidth / box.clientHeight;
 const fitH = (spanY / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
 const fitW = (spanX / 2) / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);
-const dist = Math.max(fitH, fitW) * 1.30;
-const ty = cy + spanY * 0.10; // look north of centre: scene sits below the HUD
-camera.position.set(cx - dist * 0.18, dist * 0.95, -ty + dist * 0.40);
+const dist = Math.max(fitH, fitW) * 1.42;
+const ty = cy + spanY * 0.26; // look north of centre: scene sits below the HUD
+camera.position.set(cx, dist * 0.92, -ty + dist * 0.42);
 controls.target.set(cx, 0, -ty);
 document.getElementById('stats').innerHTML =
   `<strong>The Hollow March — one world</strong><br>` +
@@ -284,9 +284,9 @@ renderer.setAnimationLoop(() => {
   const camDist = camera.position.distanceTo(controls.target);
   const ms = Math.min(1, Math.max(0.06, camDist / 260000));
   for (const mk of markers) mk.scale.setScalar(ms);
-  for (const { el, pos } of labels) {
+  for (const { el, pos, primary } of labels) {
     const v = pos.clone().project(camera);
-    el.style.display = v.z < 1 ? 'block' : 'none';
+    el.style.display = v.z < 1 && (primary || camDist < 130000) ? 'block' : 'none';
     el.style.left = (v.x * 0.5 + 0.5) * box.clientWidth + 'px';
     el.style.top = (-v.y * 0.5 + 0.5) * box.clientHeight + 'px';
   }
