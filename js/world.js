@@ -65,7 +65,7 @@ for (const { skel, hm, ox, oy } of loaded) {
     // snap to median nearby building centroid so fly-to centres the town
     const near = skel.buildings.map(b => [b.p.reduce((a, q) => a + q[0], 0) / b.p.length,
                                            b.p.reduce((a, q) => a + q[1], 0) / b.p.length])
-      .filter(([bx, by]) => Math.hypot(bx - s.x, by - s.y) < 2500);
+      .filter(([bx, by]) => Math.hypot(bx - s.x, by - s.y) < 1300);
     let sx = s.x, sy = s.y;
     if (near.length > 8) {
       const med = a => a.sort((m, n) => m - n)[a.length >> 1];
@@ -126,7 +126,7 @@ scene.add(sun);
       const skinW = h < 0.5 ? 0.08 : h < 2 ? 0.85 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
       tmp.lerp(tint, skinW);
       col.push(tmp.r, tmp.g, tmp.b);
-      uv.push(x / 420, y / 420);
+      uv.push(c / 6, r / 6);
     }
     for (let r = 0; r < G - 1; r++) for (let c = 0; c < G - 1; c++) {
       const a = r * G + c, b = a + 1, d = a + G, e = d + 1;
@@ -425,7 +425,7 @@ if (primaries.length > 1) {
 }
 const cx = (bounds.x0 + bounds.x1) / 2, cy = (bounds.y0 + bounds.y1) / 2;
 const spanY = bounds.y1 - bounds.y0;
-let dist = spanY * 1.1;
+let dist = spanY * 0.8;
 const corners = [];
 for (const s of settlements) if (s.primary) corners.push(new THREE.Vector3(s.x, 700, -s.y));
 for (let i = 0; i < 60; i++) {
@@ -435,7 +435,7 @@ for (let i = 0; i < 60; i++) {
   let worst = 0;
   for (const v of corners) {
     const p = v.clone().project(camera);
-    worst = Math.max(worst, Math.abs(p.x) / 2.3, p.y > 0 ? p.y / 0.95 : -p.y / 0.99);
+    worst = Math.max(worst, Math.abs(p.x) / 1.55, p.y > 0 ? p.y / 0.92 : -p.y / 0.99);
   }
   if (worst <= 1.001) break;
   dist *= Math.max(1.02, worst);
@@ -460,7 +460,7 @@ renderer.setAnimationLoop(() => {
   controls.update();
   const camDist = camera.position.distanceTo(controls.target);
   if (location.search.includes('debug')) document.getElementById('hud').textContent =
-    `v60 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
+    `v61 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
   scene.fog.near = camDist * 2.4; scene.fog.far = camDist * 7;
   const wantFar = Math.max(300000, camDist * 30);
   if (Math.abs(camera.far - wantFar) / wantFar > 0.25) { camera.far = wantFar; camera.near = Math.max(2, camDist / 500); camera.updateProjectionMatrix(); }
