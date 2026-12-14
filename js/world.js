@@ -116,7 +116,7 @@ for (const { skel, hm, ox, oy } of loaded) {
       else tmp.copy(cRock).lerp(cSnow, Math.min(1, (h - 1400) / 700));
       territory.groundAt(x, y, tint);
       const skinW = h < 2 ? 0.35 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
-      tmp.lerp(tint, skinW * fade).lerp(cBase, 1 - Math.min(1, fade * 1.9));
+      tmp.lerp(tint, skinW * fade).lerp(cBase, 1 - Math.min(1, fade * 2.9));
       col.push(tmp.r, tmp.g, tmp.b);
       uv.push(x / 420, y / 420);
     }
@@ -177,7 +177,7 @@ for (const { skel, hm, ox, oy } of loaded) {
     for (const item of list) {
       const pts = item.p || item;
       if (filter && !filter(item)) continue;
-      const mx = (xMax - xMin) * 0.155, my = (yMax - yMin) * 0.155;
+      const mx = (xMax - xMin) * 0.20, my = (yMax - yMin) * 0.20;
       for (let i = 0; i + 1 < pts.length; i++) {
         const a = pts[i], b = pts[i + 1];
         const inside = p => p[0] + ox > xMin + mx && p[0] + ox < xMax - mx &&
@@ -259,15 +259,34 @@ for (const s of settlements) {
   document.getElementById('fly').appendChild(btn);
 }
 
+const discs = [];
+for (const s of settlements) if (s.primary) {
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(15000, 40),
+    new THREE.MeshBasicMaterial({ color: skinFor(s).accent, transparent: true, opacity: 0.30, depthWrite: false }));
+  disc.rotation.x = -Math.PI / 2; disc.position.set(s.x, 900, -s.y);
+  scene.add(disc); discs.push(disc);
+}
 const cx = (bounds.x0 + bounds.x1) / 2, cy = (bounds.y0 + bounds.y1) / 2;
-const spanX = bounds.x1 - bounds.x0, spanY = bounds.y1 - bounds.y0;
-const aspect = box.clientWidth / box.clientHeight;
-const fitH = (spanY / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-const fitW = (spanX / 2) / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);
-const dist = Math.max(fitH, fitW) * 1.42;
-const ty = cy + spanY * 0.26; // look north of centre: scene sits below the HUD
-camera.position.set(cx, dist * 0.92, -ty + dist * 0.42);
-controls.target.set(cx, 0, -ty);
+const spanY = bounds.y1 - bounds.y0;
+let dist = spanY * 1.1;
+const corners = [];
+for (const px of [bounds.x0, bounds.x1]) for (const py of [bounds.y0, bounds.y1])
+  corners.push(new THREE.Vector3(px, 0, -py));
+for (const s of settlements) if (s.primary) corners.push(new THREE.Vector3(s.x, 700, -s.y));
+for (let i = 0; i < 60; i++) {
+  camera.position.set(cx, dist * 0.92, -cy + dist * 0.42);
+  controls.target.set(cx, 0, -cy);
+  camera.lookAt(controls.target); camera.updateMatrixWorld();
+  let worst = 0;
+  for (const v of corners) {
+    const p = v.clone().project(camera);
+    worst = Math.max(worst, Math.abs(p.x) / 0.90, p.y > 0 ? p.y / 0.62 : -p.y / 0.92);
+  }
+  if (worst <= 1.001) break;
+  dist *= Math.max(1.02, worst);
+}
+camera.position.set(cx, dist * 0.92, -cy + dist * 0.42);
+controls.target.set(cx, 0, -cy);
 document.getElementById('stats').innerHTML =
   `<strong>The Hollow March — one world</strong><br>` +
   `${loaded.length} regions stitched · ${settlements.length} faction areas · ` +
@@ -288,6 +307,7 @@ renderer.setAnimationLoop(() => {
   scene.fog.near = camDist * 1.15; scene.fog.far = camDist * 3.2;
   const ms = Math.min(1, Math.max(0.06, camDist / 260000));
   for (const mk of markers) mk.scale.setScalar(ms);
+  for (const d of discs) d.visible = camDist > 120000;
   for (const { el, pos, primary } of labels) {
     const v = pos.clone().project(camera);
     el.style.display = v.z < 1 && (primary || camDist < 130000) ? 'block' : 'none';
