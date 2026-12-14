@@ -368,7 +368,7 @@ for (const s of settlements) {
   const btn = document.createElement('button');
   btn.textContent = label(s);
   btn.onclick = () => {
-    const ap = APPROACH[s.inworld] || [-700, (s.h || 0) + 720, 1150, (s.h || 0) + 60];
+    const ap = APPROACH[s.inworld] || [-340, (s.h || 0) + 360, 560, (s.h || 0) + 40];
     camera.position.set(s.x + ap[0], ap[1], -s.y + ap[2]);
     controls.target.set(s.x, ap[3] || 100, -s.y);
   };
