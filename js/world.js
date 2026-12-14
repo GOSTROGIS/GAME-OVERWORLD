@@ -117,7 +117,7 @@ for (const { skel, hm, ox, oy } of loaded) {
       territory.groundAt(x, y, tint);
       const skinW = h < 2 ? 0.35 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
       tmp.lerp(tint, skinW * fade).lerp(cBase, 1 - Math.min(1, fade * 2.9));
-      col.push(tmp.r, tmp.g, tmp.b);
+      col.push(tmp.r, tmp.g, tmp.b, Math.min(1, fade * 1.6));
       uv.push(x / 420, y / 420);
     }
     for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) {
@@ -126,10 +126,11 @@ for (const { skel, hm, ox, oy } of loaded) {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx); geo.computeVertexNormals();
-    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain })));
+    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial(
+      { vertexColors: true, map: grain, transparent: true, depthWrite: false })));
   }
 
   // buildings, skin palette by global territory
@@ -165,10 +166,11 @@ for (const { skel, hm, ox, oy } of loaded) {
     totalBuildings += skel.counts.buildings;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx); geo.computeVertexNormals();
-    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain })));
+    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial(
+      { vertexColors: true, map: grain, transparent: true, depthWrite: false })));
   }
 
   // roads + water lines
@@ -177,7 +179,7 @@ for (const { skel, hm, ox, oy } of loaded) {
     for (const item of list) {
       const pts = item.p || item;
       if (filter && !filter(item)) continue;
-      const mx = (xMax - xMin) * 0.20, my = (yMax - yMin) * 0.20;
+      const mx = (xMax - xMin) * 0.26, my = (yMax - yMin) * 0.26;
       for (let i = 0; i + 1 < pts.length; i++) {
         const a = pts[i], b = pts[i + 1];
         const inside = p => p[0] + ox > xMin + mx && p[0] + ox < xMax - mx &&
@@ -261,8 +263,8 @@ for (const s of settlements) {
 
 const discs = [];
 for (const s of settlements) if (s.primary) {
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(15000, 40),
-    new THREE.MeshBasicMaterial({ color: skinFor(s).accent, transparent: true, opacity: 0.30, depthWrite: false }));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(23000, 40),
+    new THREE.MeshBasicMaterial({ color: skinFor(s).accent, transparent: true, opacity: 0.38, depthWrite: false }));
   disc.rotation.x = -Math.PI / 2; disc.position.set(s.x, 900, -s.y);
   scene.add(disc); discs.push(disc);
 }
@@ -322,7 +324,8 @@ renderer.setAnimationLoop(() => {
   for (const { el, pos, primary } of labels) {
     const v = pos.clone().project(camera);
     el.style.display = v.z < 1 && (primary || camDist < 130000) ? 'block' : 'none';
-    el.style.left = (v.x * 0.5 + 0.5) * box.clientWidth + 'px';
+    const lx = Math.min(box.clientWidth - 70, Math.max(70, (v.x * 0.5 + 0.5) * box.clientWidth));
+    el.style.left = lx + 'px';
     el.style.top = (-v.y * 0.5 + 0.5) * box.clientHeight + 'px';
   }
   renderer.render(scene, camera);

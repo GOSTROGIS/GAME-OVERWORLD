@@ -7,7 +7,7 @@
 <meta name="description" content="Britannia Beach to Squamish to Brackendale rendered in 3D from a real GIS skeleton: terrain, buildings, roads, water and forest from free/open data.">
 <link rel="stylesheet" href="css/atlas.css">
 <style>
-#scene{position:relative;height:78vh;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0e1418}
+#scene{position:relative;height:64vh;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0e1418}
 #scene canvas{display:block}
 .label{z-index:2;position:absolute;transform:translate(-50%,-130%);background:rgba(20,17,13,.85);color:var(--ink);
  border:1px solid var(--accent);border-radius:999px;padding:.05rem .45rem;font-size:.68rem;pointer-events:none;white-space:nowrap}
@@ -58,6 +58,6 @@ addEventListener('error', e => {
     el.textContent = 'The survey failed: ' + (e.message || 'script error') + ' — please reload.';
 });
 </script>
-<script type="module" src="js/world.js?v=9"></script>
+<script type="module" src="js/world.js?v=10"></script>
 </body>
 </html>
