@@ -67,6 +67,7 @@ scene.add(sun);
 }
 
 let totalBuildings = 0, totalTrees = 0;
+const lodGroups = []; // {mesh, cx, cy, range}
 const bounds = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
 
 for (const { skel, hm, ox, oy } of loaded) {
@@ -167,7 +168,9 @@ for (const { skel, hm, ox, oy } of loaded) {
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx); geo.computeVertexNormals();
-    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain })));
+    const bMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain }));
+    scene.add(bMesh);
+    lodGroups.push({ mesh: bMesh, cx: (xMin + xMax) / 2, cy: (yMin + yMax) / 2, range: 110000 });
   }
 
   // water polygon surfaces
@@ -257,6 +260,7 @@ for (const { skel, hm, ox, oy } of loaded) {
     });
     if (trees.instanceColor) trees.instanceColor.needsUpdate = true;
     scene.add(trees);
+    lodGroups.push({ mesh: trees, cx: (xMin + xMax) / 2, cy: (yMin + yMax) / 2, range: 80000 });
   }
 }
 
@@ -343,6 +347,10 @@ renderer.setAnimationLoop(() => {
   const ms = Math.min(1, Math.max(0.06, camDist / 260000));
   for (const mk of markers) mk.scale.setScalar(ms);
   for (const d of discs) d.visible = camDist > 120000;
+  for (const g of lodGroups) {
+    const dx = camera.position.x - g.cx, dz = camera.position.z + g.cy;
+    g.mesh.visible = dx * dx + dz * dz < g.range * g.range || camDist < 40000;
+  }
   for (const { el, pos, primary } of labels) {
     const v = pos.clone().project(camera);
     el.style.display = v.z < 1 && (primary || camDist < 130000) ? 'block' : 'none';
