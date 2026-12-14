@@ -80,7 +80,7 @@ scene.add(sun);
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx); geo.computeVertexNormals();
-  scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain })));
+  scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain, side: THREE.DoubleSide })));
   const water = new THREE.Mesh(new THREE.PlaneGeometry(xMax - xMin, yMax - yMin),
     new THREE.MeshLambertMaterial({ color: 0x14333d, transparent: true, opacity: 0.92 }));
   water.rotation.x = -Math.PI / 2; water.position.y = 0.6;
@@ -120,7 +120,7 @@ scene.add(sun);
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx); geo.computeVertexNormals();
-  scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain })));
+  scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain, side: THREE.DoubleSide })));
 }
 
 // --- roads + water lines, draped ---
