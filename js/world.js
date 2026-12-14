@@ -192,7 +192,7 @@ for (const { skel, hm, ox, oy } of loaded) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setIndex(idx); geo.computeVertexNormals();
-    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x1d4a5a })));
+    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x14506e })));
   }
 
   // roads + water lines
@@ -243,7 +243,7 @@ for (const { skel, hm, ox, oy } of loaded) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setIndex(idx); geo.computeVertexNormals();
-    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x24566b })));
+    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x1a5a7c })));
   }
   lines(skel.coastline, 0xd8c9a3, 1.5);
 
@@ -315,7 +315,7 @@ for (const s of settlements) {
 
 const discs = [];
 for (const s of settlements) if (s.primary) {
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(23000, 40),
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(30000, 40),
     new THREE.MeshBasicMaterial({ color: skinFor(s).accent, transparent: true, opacity: 0.38, depthWrite: false }));
   disc.rotation.x = -Math.PI / 2; disc.position.set(s.x, 900, -s.y);
   scene.add(disc); discs.push(disc);
