@@ -16,6 +16,11 @@
 #hud button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;
  padding:.12rem .5rem;margin:.12rem .08rem 0 0;cursor:pointer;font:inherit;font-size:.72rem}
 #hud button:hover{border-color:var(--accent);color:var(--accent)}
+#fly{display:flex;gap:.3rem;overflow-x:auto;padding:.35rem 0;scrollbar-width:none}
+#fly::-webkit-scrollbar{display:none}
+#fly button{flex:0 0 auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);
+ border-radius:999px;padding:.18rem .6rem;cursor:pointer;font:inherit;font-size:.72rem;white-space:nowrap}
+#fly button:hover{border-color:var(--accent);color:var(--accent)}
 #sources{font-size:.68rem;opacity:.55;margin-top:.3rem}
 #sources a{color:inherit}
 </style>
@@ -53,6 +58,6 @@ addEventListener('error', e => {
     el.textContent = 'The survey failed: ' + (e.message || 'script error') + ' — please reload.';
 });
 </script>
-<script type="module" src="js/world.js?v=5"></script>
+<script type="module" src="js/world.js?v=6"></script>
 </body>
 </html>

@@ -48,7 +48,7 @@ renderer.setSize(box.clientWidth, box.clientHeight);
 box.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x10181d);
-scene.fog = new THREE.Fog(0x10181d, 90000, 520000);
+scene.fog = new THREE.Fog(0x10181d, 90000, 520000); // rescaled per-frame below
 const camera = new THREE.PerspectiveCamera(55, box.clientWidth / box.clientHeight, 20, 900000);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.maxPolarAngle = Math.PI * 0.49;
@@ -140,6 +140,8 @@ for (const { skel, hm, ox, oy } of loaded) {
       const pts = b.p; if (pts.length < 3) return;
       const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length + ox;
       const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length + oy;
+      if (cx < xMin + (xMax - xMin) * 0.13 || cx > xMax - (xMax - xMin) * 0.13 ||
+          cy < yMin + (yMax - yMin) * 0.13 || cy > yMax - (yMax - yMin) * 0.13) return;
       const base = Math.max(heightAt(cx, cy), 0.5), top = base + b.h;
       const pal = palFor(territory.dominantAt(cx, cy));
       const c = pal[bi % pal.length];
@@ -282,6 +284,7 @@ addEventListener('resize', () => {
 renderer.setAnimationLoop(() => {
   controls.update();
   const camDist = camera.position.distanceTo(controls.target);
+  scene.fog.near = camDist * 1.15; scene.fog.far = camDist * 3.2;
   const ms = Math.min(1, Math.max(0.06, camDist / 260000));
   for (const mk of markers) mk.scale.setScalar(ms);
   for (const { el, pos, primary } of labels) {
