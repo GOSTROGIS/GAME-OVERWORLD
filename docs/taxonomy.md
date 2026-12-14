@@ -5,7 +5,7 @@ lane). Counts verified 2026-12-13; full profiles land in `data/factions.json`.
 
 ## Faction registers — `GAME:packages/content/src/faction-registers.json`
 
-**33 factions · 1,620 named members.**
+**33 factions · 54 members each = 1,782** (1,620 register + 162 cast cohort; Common League 0+54 all-cast, Saints 34 staff + 20 principals, Washhouse Kin 34 + 20 mutants; plus 40 companion beasts outside the count).
 
 | Canon region | Factions |
 | --- | --- |
@@ -41,9 +41,6 @@ another faction — the seed of the world graph's conflict/trade edges.
 
 ## Open reconciliation questions
 
-- The Common League has 0 written members in the register — is it a
-  meta-faction (the remaining hands of all trades) to be populated from the
-  factionless roster, or deliberately unwritten?
-- Yard locations/local factions and boss list still to reconcile against the
-  registers (field journal / expeditions / leadership accounts).
+- Resolved: the Common League's 54 are all cast (23 principals + 1 infirmary + 30 quest support) — the League is people, not a register, which fits its doctrine.
+- Resolved: 22 Yard locations are 22 regions, each with 1–3 local factions and a sighting beast at tier I–IV — the level band used in data/world.json. Leaders/offices for all 33 in leadership.mjs; testimony cross-references form the canonical relation graph.
 - Which bestiary families are faction-affiliated vs wild ecology per region.

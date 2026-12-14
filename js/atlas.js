@@ -10,15 +10,15 @@
   // --- faction cards ---
   const box = document.getElementById('factions');
   document.getElementById('faction-count').textContent =
-    `— ${factions.factionCount} factions · ${factions.memberCount.toLocaleString()} named members`;
+    `— ${factions.factionCount} factions · ${factions.memberCount.toLocaleString()} members (54 each)`;
   const byId = Object.fromEntries(factions.factions.map(f => [f.id, f]));
   function card(f) {
     const el = document.createElement('article');
     el.className = 'card';
     const home = f.settlement
-      ? `<p class="home">Home: <strong>${f.settlement.inWorldName}</strong> — skeleton of ${f.settlement.realPlace}</p>`
+      ? `<p class="home">Home: <strong>${f.settlement.inWorldName}</strong> — skeleton of ${f.settlement.realPlace}</p><p>${f.settlement.whyItFits}</p><p>Leader: ${f.leader}</p>`
       : '<p>Home: not yet assigned</p>';
-    el.innerHTML = `<div class="meta">${f.canonRegion} · ${f.memberCount} members</div>
+    el.innerHTML = `<div class="meta">${f.canonRegion} · tier ${f.tier} · 54 members</div>
       <h3>${f.name}</h3>${f.formerly ? `<p>Formerly ${f.formerly}</p>` : ''}
       <p><em>${f.opening}</em></p>${home}
       ${f.thread && byId[f.thread] ? `<p>Thread: ${byId[f.thread].name}</p>` : ''}`;

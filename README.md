@@ -66,6 +66,11 @@ Live surfaces: [Sill Yard](https://gostrogis.github.io/GAME/fight/) ·
 
 ## Status
 
-Phase 1 in progress: faction/place matrix for every faction, interactive
-atlas, and one proof region rendered in 3D from a real place's GIS skeleton.
-Commits land in small verified increments; the live Pages site is the record.
+Phase 1 landed: faction/place matrix for all 33 factions (54 members each,
+1,782 total) on a western North America skeleton, machine-readable world
+graph (33 settlements, 40 routes), interactive atlas, and the Howe Sound
+head proof region rendered in 3D from a real GIS skeleton
+([proof.html](proof.html)). Next: expand region by region — generalized
+format-4/5 tile packs, forest instancing in the twin runtime, dungeon
+mouths for the five expeditions. Commits land in small verified increments;
+the live Pages site is the record.
