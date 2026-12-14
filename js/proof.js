@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import earcut from 'earcut';
-import { territoryField, skinFor, noiseTexture } from './skins.js?v=3';
+import { territoryField, skinFor, noiseTexture } from './skins.js?v=4';
 
 const [skel, hm] = await Promise.all([
   fetch('data/proof-howe-sound.json?v=2').then(r => r.json()),

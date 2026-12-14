@@ -23,6 +23,8 @@ export const SKINS = {
   'Trollgate Steps': { ground: 0x4a5a3a, roof: [0x7a8a4a, 0x5a6a3a, 0x9aa86a], tree: 0x3a5a2e, accent: 0xb8d46a, motif: 'canal steps' },
   'Bluff Ward': { ground: 0x5a6248, roof: [0x8a7a5a, 0x6a5f45, 0xa89878], tree: 0x2e4a34, accent: 0xd4c08a, motif: 'bluff ward' },
   'Dunmire Ferry':   { ground: 0x424e42, roof: [0x6a7264, 0x5a6254, 0x7a8272], tree: 0x22342a, accent: 0xa8b8a0, motif: 'dun mire, ferry grey' },
+  'Oyster Parish': { ground: 0x5a5a42, roof: [0x8a8462, 0x6a6448, 0xa8a282], tree: 0x2e4a3a, accent: 0xd4cfa0, motif: 'oyster shell' },
+  'Shoalwater Steps': { ground: 0x4a5a52, roof: [0x6a7a72, 0x4e5e56, 0x8a9a92], tree: 0x24443a, accent: 0xa0d4c8, motif: 'shoal steps' },
   'Sluice Chapel':   { ground: 0x3f5058, roof: [0x647882, 0x546872, 0x748892], tree: 0x24383c, accent: 0x7fc4d8, motif: 'lock water, chapel stone' },
   'Anchor Field':    { ground: 0x524a3e, roof: [0x7d7264, 0x6d6254, 0x8d8272], tree: 0x2e3a2a, accent: 0xc46a4a, motif: 'rust, chain iron' },
   'Cinderward':      { ground: 0x4e3a30, roof: [0x6e4c3c, 0x5e4032, 0x7e5844], tree: 0x2c3424, accent: 0xe86a33, motif: 'cinder, foundry brick' },
