@@ -11,69 +11,17 @@ import earcut from 'earcut';
 import { territoryField, skinFor, noiseTexture } from './skins.js?v=14';
 
 const WORLD_ORIGIN = { lat: 49.6980743, lon: -123.155861 }; // Hearthmere
-const REGIONS = [
-  { slug: 'howe-sound', skeleton: 'data/proof-howe-sound.json?v=2', heightmap: 'data/proof-heightmap.json?v=2' },
-  { slug: 'gloamharbor', skeleton: 'data/regions/gloamharbor-skeleton.json?v=1', heightmap: 'data/regions/gloamharbor-heightmap.json?v=1' },
-  { slug: 'washhouse-row', skeleton: 'data/regions/washhouse-row-skeleton.json?v=1', heightmap: 'data/regions/washhouse-row-heightmap.json?v=1' },
-  { slug: 'hollow-abbey', skeleton: 'data/regions/hollow-abbey-skeleton.json?v=1', heightmap: 'data/regions/hollow-abbey-heightmap.json?v=1' },
-  { slug: 'innermost-village', skeleton: 'data/regions/innermost-village-skeleton.json?v=1', heightmap: 'data/regions/innermost-village-heightmap.json?v=1' },
-  { slug: 'last-bed', skeleton: 'data/regions/last-bed-skeleton.json?v=1', heightmap: 'data/regions/last-bed-heightmap.json?v=1' },
-  { slug: 'ninth-mile', skeleton: 'data/regions/ninth-mile-skeleton.json?v=1', heightmap: 'data/regions/ninth-mile-heightmap.json?v=1' },
-  { slug: 'far-mile', skeleton: 'data/regions/far-mile-skeleton.json?v=1', heightmap: 'data/regions/far-mile-heightmap.json?v=1' },
-  { slug: 'court-common', skeleton: 'data/regions/court-common-skeleton.json?v=1', heightmap: 'data/regions/court-common-heightmap.json?v=1' },
-  { slug: 'cinderward', skeleton: 'data/regions/cinderward-skeleton.json?v=1', heightmap: 'data/regions/cinderward-heightmap.json?v=1' },
-  { slug: 'anchor-field', skeleton: 'data/regions/anchor-field-skeleton.json?v=1', heightmap: 'data/regions/anchor-field-heightmap.json?v=1' },
-  { slug: 'smothered-kiln', skeleton: 'data/regions/smothered-kiln-skeleton.json?v=1', heightmap: 'data/regions/smothered-kiln-heightmap.json?v=1' },
-  { slug: 'cairnmarket', skeleton: 'data/regions/cairnmarket-skeleton.json?v=1', heightmap: 'data/regions/cairnmarket-heightmap.json?v=1' },
-  { slug: 'rime-lantern', skeleton: 'data/regions/rime-lantern-skeleton.json?v=1', heightmap: 'data/regions/rime-lantern-heightmap.json?v=1' },
-  { slug: 'ebb-strand', skeleton: 'data/regions/ebb-strand-skeleton.json?v=1', heightmap: 'data/regions/ebb-strand-heightmap.json?v=1' },
-  { slug: 'pale-measure', skeleton: 'data/regions/pale-measure-skeleton.json?v=1', heightmap: 'data/regions/pale-measure-heightmap.json?v=1' },
-  { slug: 'mirror-salt', skeleton: 'data/regions/mirror-salt-skeleton.json?v=1', heightmap: 'data/regions/mirror-salt-heightmap.json?v=1' },
-  { slug: 'blind-serai', skeleton: 'data/regions/blind-serai-skeleton.json?v=1', heightmap: 'data/regions/blind-serai-heightmap.json?v=1' },
-  { slug: 'white-wells', skeleton: 'data/regions/white-wells-skeleton.json?v=1', heightmap: 'data/regions/white-wells-heightmap.json?v=1' },
-  { slug: 'salt-watch', skeleton: 'data/regions/salt-watch-skeleton.json?v=1', heightmap: 'data/regions/salt-watch-heightmap.json?v=1' },
-  { slug: 'white-meridian', skeleton: 'data/regions/white-meridian-skeleton.json?v=1', heightmap: 'data/regions/white-meridian-heightmap.json?v=1' },
-  { slug: 'unclaimed-fields', skeleton: 'data/regions/unclaimed-fields-skeleton.json?v=1', heightmap: 'data/regions/unclaimed-fields-heightmap.json?v=1' },
-  { slug: 'dunmire-ferry', skeleton: 'data/regions/dunmire-ferry-skeleton.json?v=1', heightmap: 'data/regions/dunmire-ferry-heightmap.json?v=1' },
-  { slug: 'sluice-chapel', skeleton: 'data/regions/sluice-chapel-skeleton.json?v=1', heightmap: 'data/regions/sluice-chapel-heightmap.json?v=1' },
-  { slug: 'rushlight-fen', skeleton: 'data/regions/rushlight-fen-skeleton.json?v=1', heightmap: 'data/regions/rushlight-fen-heightmap.json?v=1' },
-];
-const kxW = 111320 * Math.cos(WORLD_ORIGIN.lat * Math.PI / 180), kyW = 110540;
-const worldXY = (lat, lon) => [(lon - WORLD_ORIGIN.lon) * kxW, (lat - WORLD_ORIGIN.lat) * kyW];
-
-const loaded = [];
-for (const r of REGIONS) {
-  try {
-    const [skel, hm] = await Promise.all([
-      fetch(r.skeleton).then(x => { if (!x.ok) throw new Error(r.slug); return x.json(); }),
-      fetch(r.heightmap).then(x => { if (!x.ok) throw new Error(r.slug); return x.json(); }),
-    ]);
-    const [ox, oy] = worldXY(skel.origin.lat, skel.origin.lon);
-    loaded.push({ ...r, skel, hm, ox, oy });
-  } catch { /* region not baked yet — stitches in when it lands */ }
-}
-
-// global settlement list in world coordinates -> one territory field
+// Stability: overview loads only the 18 KB index + base landmass.
+// Region detail (78 MB of skeletons total) streams in on approach
+// and is disposed when left behind. Never load the whole world at once.
+const index = await fetch('data/index.json?v=1').then(x => x.json());
+const loaded = index.map(r => {
+  const [ox, oy] = worldXY(r.origin.lat, r.origin.lon);
+  return { ...r, ox, oy, group: null, loading: false };
+});
 const settlements = [];
-for (const { skel, hm, ox, oy } of loaded) {
-  const [S, W, N, E] = skel.bbox, G = hm.grid;
-  const raw = Uint8Array.from(atob(hm.data), c => c.charCodeAt(0));
-  const grid = new Int16Array(raw.buffer);
-  skel.settlements.forEach((s, i) => {
-    const col = Math.min(G - 1, Math.max(0, Math.round((s.lon - W) / (E - W) * (G - 1))));
-    const row = Math.min(G - 1, Math.max(0, Math.round((N - s.lat) / (N - S) * (G - 1))));
-    // snap to median nearby building centroid so fly-to centres the town
-    const near = skel.buildings.map(b => [b.p.reduce((a, q) => a + q[0], 0) / b.p.length,
-                                           b.p.reduce((a, q) => a + q[1], 0) / b.p.length])
-      .filter(([bx, by]) => Math.hypot(bx - s.x, by - s.y) < 1300);
-    let sx = s.x, sy = s.y;
-    if (near.length > 8) {
-      const med = a => a.sort((m, n) => m - n)[a.length >> 1];
-      sx = med(near.map(q => q[0])); sy = med(near.map(q => q[1]));
-    }
-    settlements.push({ ...s, x: sx + ox, y: sy + oy, h: Math.max(grid[row * G + col], 0), primary: i === 0 });
-  });
-}
+for (const r of loaded) r.settlements.forEach((s, i) =>
+  settlements.push({ ...s, x: s.x + r.ox, y: s.y + r.oy, primary: i === 0, slug: r.slug }));
 const territory = territoryField(settlements);
 const grain = noiseTexture();
 
@@ -109,7 +57,7 @@ scene.add(sun);
     const cLow = new THREE.Color(0x39543a), cForest = new THREE.Color(0x24402c),
           cRock = new THREE.Color(0x6b6259), cSnow = new THREE.Color(0xe8e4da),
           cShore = new THREE.Color(0x8a7a5c), cSea = new THREE.Color(0x1d4a5a);
-    const patchRects = loaded.map(({ skel }) => skel.bbox);
+    const patchRects = loaded.map(r => r.bbox);
     for (let r = 0; r < G; r++) for (let c = 0; c < G; c++) {
       const lat = N - (N - S) * r / (G - 1), lon = W + (E - W) * c / (G - 1);
       const [x, y] = worldXY(lat, lon);
@@ -146,17 +94,26 @@ scene.add(sun);
   } catch { /* base not baked yet */ }
 }
 
-let totalBuildings = 0, totalTrees = 0;
+let totalTrees = 0;
+const totalBuildings = loaded.reduce((a, r) => a + r.counts.buildings, 0);
 const lodGroups = []; // {mesh, cx, cy, range}
 const bounds = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
 
-for (const { skel, hm, ox, oy } of loaded) {
+async function buildRegion(r) {
+  if (r.group || r.loading) return;
+  r.loading = true;
+  let skel, hm;
+  try {
+    [skel, hm] = await Promise.all([
+      fetch(r.skeleton + '?v=1').then(x => x.json()),
+      fetch(r.heightmap + '?v=1').then(x => x.json())]);
+  } catch { r.loading = false; return; }
+  const { ox, oy } = r;
+  const group = new THREE.Group(); r.group = group; group.add(group);
   const [S, W, N, E] = skel.bbox, lat0 = skel.origin.lat, lon0 = skel.origin.lon;
   const kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
   const xMin = (W - lon0) * kx + ox, xMax = (E - lon0) * kx + ox;
   const yMin = (S - lat0) * ky + oy, yMax = (N - lat0) * ky + oy;
-  bounds.x0 = Math.min(bounds.x0, xMin); bounds.x1 = Math.max(bounds.x1, xMax);
-  bounds.y0 = Math.min(bounds.y0, yMin); bounds.y1 = Math.max(bounds.y1, yMax);
   const G = hm.grid;
   const raw = Uint8Array.from(atob(hm.data), c => c.charCodeAt(0));
   const grid = new Int16Array(raw.buffer);
@@ -209,7 +166,7 @@ for (const { skel, hm, ox, oy } of loaded) {
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx); geo.computeVertexNormals();
-    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain, side: THREE.DoubleSide })));
+    group.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain, side: THREE.DoubleSide })));
   }
 
   // buildings, skin palette by global territory
@@ -245,7 +202,7 @@ for (const { skel, hm, ox, oy } of loaded) {
         idx.push(vi, vi + 1, vi + 2, vi, vi + 2, vi + 3); vi += 4;
       }
     });
-    totalBuildings += skel.counts.buildings;
+    
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -253,8 +210,8 @@ for (const { skel, hm, ox, oy } of loaded) {
     geo.setIndex(idx); geo.computeVertexNormals();
     const bMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain, side: THREE.DoubleSide }));
     bMesh.frustumCulled = false;
-    scene.add(bMesh);
-    lodGroups.push({ mesh: bMesh, cx: (xMin + xMax) / 2, cy: (yMin + yMax) / 2, range: 110000 });
+    group.add(bMesh);
+    lodGroups.push({ slug: r.slug, mesh: bMesh, cx: (xMin + xMax) / 2, cy: (yMin + yMax) / 2, range: 110000 });
   }
 
   // water polygon surfaces
@@ -271,7 +228,7 @@ for (const { skel, hm, ox, oy } of loaded) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setIndex(idx); geo.computeVertexNormals();
-    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x14506e })));
+    group.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x14506e })));
   }
 
   // roads + water lines
@@ -300,7 +257,7 @@ for (const { skel, hm, ox, oy } of loaded) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(lcol, 3));
-    scene.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true })));
+    group.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true })));
   };
   lines(skel.roads, 0xd8c9a3, 2.5, r => ['motorway', 'trunk', 'primary', 'secondary'].includes(r.c));
   lines(skel.roads, 0x8f8574, 2, r => !['motorway', 'trunk', 'primary', 'secondary'].includes(r.c));
@@ -322,7 +279,7 @@ for (const { skel, hm, ox, oy } of loaded) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setIndex(idx); geo.computeVertexNormals();
-    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x1a5a7c })));
+    group.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x1a5a7c })));
   }
   lines(skel.coastline, 0xd8c9a3, 1.5);
 
@@ -362,10 +319,21 @@ for (const { skel, hm, ox, oy } of loaded) {
       trees.setColorAt(i, territory.treeAt(x, y, new THREE.Color()));
     });
     if (trees.instanceColor) trees.instanceColor.needsUpdate = true;
-    scene.add(trees);
-    lodGroups.push({ mesh: trees, cx: (xMin + xMax) / 2, cy: (yMin + yMax) / 2, range: 80000 });
+    group.add(trees);
+    lodGroups.push({ slug: r.slug, mesh: trees, cx: (xMin + xMax) / 2, cy: (yMin + yMax) / 2, range: 80000 });
   }
+  r.loading = false;
 }
+function dropRegion(r) {
+  if (!r.group) return;
+  r.group.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); });
+  scene.remove(r.group); r.group = null;
+  for (let i = lodGroups.length - 1; i >= 0; i--) if (lodGroups[i].slug === r.slug) lodGroups.splice(i, 1);
+}
+for (const r of loaded) { const [S,W,N,E] = r.bbox;
+  const [x0,y0] = worldXY(S,W), [x1,y1] = worldXY(N,E);
+  bounds.x0=Math.min(bounds.x0,x0); bounds.x1=Math.max(bounds.x1,x1);
+  bounds.y0=Math.min(bounds.y0,y0); bounds.y1=Math.max(bounds.y1,y1); }
 
 // settlement markers, labels, fly-to (all regions, one map)
 const labels = [], markers = [];
@@ -384,7 +352,7 @@ for (const s of settlements) {
   labels.push({ el, pos: marker.position.clone(), primary: s.primary });
   const btn = document.createElement('button');
   btn.textContent = label(s);
-  btn.onclick = () => {
+  btn.onclick = () => { buildRegion(loaded.find(r => r.slug === s.slug));
     const ap = APPROACH[s.inworld] || [-340, (s.h || 0) + 300, 560, (s.h || 0) - 30];
     camera.position.set(s.x + ap[0], ap[1], -s.y + ap[2]);
     controls.target.set(s.x, ap[3] || 100, -s.y);
@@ -450,7 +418,7 @@ controls.target.set(cx, 0, -cy);
 document.getElementById('stats').innerHTML =
   `<strong>The Hollow March — one world</strong><br>` +
   `${loaded.length} regions stitched · ${settlements.length} faction areas · ` +
-  `${totalBuildings.toLocaleString()} buildings · ${totalTrees.toLocaleString()} trees`;
+  `${totalBuildings.toLocaleString()} buildings · detail streams in as you travel`;
 document.getElementById('notes').textContent =
   'Every baked region on one map at real relative geography, anchored at Hearthmere. ' +
   'Faction skins blend across region seams; terrain edges fade into the unbuilt world. ' +
@@ -461,11 +429,20 @@ addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(box.clientWidth, box.clientHeight);
 });
+let streamTick = 0;
 renderer.setAnimationLoop(() => {
   controls.update();
+  if (++streamTick % 45 === 0) { // stream detail near target, drop far detail
+    const cd = camera.position.distanceTo(controls.target);
+    for (const r of loaded) {
+      const d = Math.hypot(controls.target.x - r.ox, controls.target.z + r.oy);
+      if (cd < 200000 && d < 170000) buildRegion(r);
+      else if (d > 420000) dropRegion(r);
+    }
+  }
   const camDist = camera.position.distanceTo(controls.target);
   if (location.search.includes('debug')) document.getElementById('hud').textContent =
-    `v67 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
+    `v68 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
   scene.fog.near = camDist * 2.4; scene.fog.far = camDist * 7;
   const wantFar = Math.max(300000, camDist * 30);
   if (Math.abs(camera.far - wantFar) / wantFar > 0.25) { camera.far = wantFar; camera.near = Math.max(2, camDist / 500); camera.updateProjectionMatrix(); }
