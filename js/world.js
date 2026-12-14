@@ -104,7 +104,7 @@ for (const { skel, hm, ox, oy } of loaded) {
       let h = heightAt(x, y);
       // edge fade: last 6% of the patch sinks to the base plane
       const ex = Math.min(c, n - 1 - c) / n, ey = Math.min(r, n - 1 - r) / n;
-      const edge = Math.min(1, Math.min(ex, ey) / 0.06);
+      const edge = Math.min(1, Math.min(ex, ey) / 0.15);
       const fade = edge * edge * (3 - 2 * edge);
       h = -12 + (Math.max(h, -8) + 12) * fade;
       pos.push(x, h, -y);
@@ -114,7 +114,7 @@ for (const { skel, hm, ox, oy } of loaded) {
       else tmp.copy(cRock).lerp(cSnow, Math.min(1, (h - 1400) / 700));
       territory.groundAt(x, y, tint);
       const skinW = h < 2 ? 0.35 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
-      tmp.lerp(tint, skinW * fade).lerp(cBase, (1 - fade) * 0.85);
+      tmp.lerp(tint, skinW * fade).lerp(cBase, 1 - fade);
       col.push(tmp.r, tmp.g, tmp.b);
       uv.push(x / 420, y / 420);
     }
@@ -173,9 +173,14 @@ for (const { skel, hm, ox, oy } of loaded) {
     for (const item of list) {
       const pts = item.p || item;
       if (filter && !filter(item)) continue;
-      for (let i = 0; i + 1 < pts.length; i++)
-        for (const p of [pts[i], pts[i + 1]])
+      const mx = (xMax - xMin) * 0.035, my = (yMax - yMin) * 0.035;
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const midX = (a[0] + b[0]) / 2 + ox, midY = (a[1] + b[1]) / 2 + oy;
+        if (midX < xMin + mx || midX > xMax - mx || midY < yMin + my || midY > yMax - my) continue;
+        for (const p of [a, b])
           pos.push(p[0] + ox, Math.max(heightAt(p[0] + ox, p[1] + oy), 0.8) + lift, -(p[1] + oy));
+      }
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -227,13 +232,13 @@ for (const { skel, hm, ox, oy } of loaded) {
 }
 
 // settlement markers, labels, fly-to (all regions, one map)
-const labels = [];
+const labels = [], markers = [];
 const label = s => s.inworld ? `${s.inworld} · ${s.name}` : s.name;
 for (const s of settlements) {
   const marker = new THREE.Mesh(new THREE.SphereGeometry(420, 12, 12),
     new THREE.MeshBasicMaterial({ color: skinFor(s).accent }));
   marker.position.set(s.x, 700, -s.y);
-  scene.add(marker);
+  scene.add(marker); markers.push(marker);
   const el = document.createElement('div');
   el.className = 'label';
   el.style.borderColor = '#' + skinFor(s).accent.toString(16).padStart(6, '0');
@@ -250,8 +255,12 @@ for (const s of settlements) {
 }
 
 const cx = (bounds.x0 + bounds.x1) / 2, cy = (bounds.y0 + bounds.y1) / 2;
-const span = Math.max(bounds.x1 - bounds.x0, bounds.y1 - bounds.y0);
-camera.position.set(cx - span * 0.34, span * 0.52, -cy + span * 0.62);
+const spanX = bounds.x1 - bounds.x0, spanY = bounds.y1 - bounds.y0;
+const aspect = box.clientWidth / box.clientHeight;
+const fitH = (spanY / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+const fitW = (spanX / 2) / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);
+const dist = Math.max(fitH, fitW) * 1.45;
+camera.position.set(cx - dist * 0.30, dist * 0.78, -cy + dist * 0.52);
 controls.target.set(cx, 0, -cy);
 document.getElementById('stats').innerHTML =
   `<strong>The Hollow March — one world</strong><br>` +
@@ -269,6 +278,9 @@ addEventListener('resize', () => {
 });
 renderer.setAnimationLoop(() => {
   controls.update();
+  const camDist = camera.position.distanceTo(controls.target);
+  const ms = Math.min(1, Math.max(0.06, camDist / 260000));
+  for (const mk of markers) mk.scale.setScalar(ms);
   for (const { el, pos } of labels) {
     const v = pos.clone().project(camera);
     el.style.display = v.z < 1 ? 'block' : 'none';

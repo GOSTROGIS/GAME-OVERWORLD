@@ -9,9 +9,9 @@
 <style>
 #scene{position:relative;height:78vh;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0e1418}
 #scene canvas{display:block}
-.label{position:absolute;transform:translate(-50%,-130%);background:rgba(20,17,13,.85);color:var(--ink);
+.label{z-index:2;position:absolute;transform:translate(-50%,-130%);background:rgba(20,17,13,.85);color:var(--ink);
  border:1px solid var(--accent);border-radius:999px;padding:.05rem .45rem;font-size:.68rem;pointer-events:none;white-space:nowrap}
-#hud{position:absolute;left:.5rem;top:.5rem;background:rgba(20,17,13,.78);border:1px solid var(--line);
+#hud{z-index:5;position:absolute;left:.5rem;top:.5rem;background:rgba(20,17,13,.78);border:1px solid var(--line);
  border-radius:8px;padding:.4rem .55rem;font-size:.72rem;max-width:min(19rem,72vw)}
 #hud button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;
  padding:.12rem .5rem;margin:.12rem .08rem 0 0;cursor:pointer;font:inherit;font-size:.72rem}
@@ -52,6 +52,6 @@ addEventListener('error', e => {
     el.textContent = 'The survey failed: ' + (e.message || 'script error') + ' — please reload.';
 });
 </script>
-<script type="module" src="js/world.js?v=1"></script>
+<script type="module" src="js/world.js?v=2"></script>
 </body>
 </html>
