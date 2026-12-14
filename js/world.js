@@ -330,7 +330,7 @@ for (const s of settlements) if (MOUTHS.includes(s.inworld)) {
   const dark = new THREE.Mesh(new THREE.CircleGeometry(340, 24),
     new THREE.MeshBasicMaterial({ color: 0x05080a }));
   dark.position.y = 525; gate.add(dark);
-  gate.position.set(s.x + 520, 0, -s.y + 520);
+  gate.position.set(s.x + 180, 0, -s.y - 260);
   gate.rotation.y = -Math.PI / 5;
   scene.add(gate);
 }
