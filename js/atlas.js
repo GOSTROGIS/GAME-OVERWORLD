@@ -24,7 +24,21 @@
       ${f.thread && byId[f.thread] ? `<p>Thread: ${byId[f.thread].name}</p>` : ''}`;
     return el;
   }
-  function render(list) { box.replaceChildren(...list.map(card)); }
+  const TIERS = { 1: 'Tier I — where the march begins', 2: 'Tier II — roads, harbours, abbeys',
+                  3: 'Tier III — the hard country', 4: 'Tier IV — the end of the road' };
+  function render(list) {
+    const out = [];
+    for (const t of [1, 2, 3, 4]) {
+      const group = list.filter(f => f.tier === t)
+        .sort((a, b) => a.canonRegion.localeCompare(b.canonRegion) || a.name.localeCompare(b.name));
+      if (!group.length) continue;
+      const h = document.createElement('h3');
+      h.className = 'tier-head';
+      h.textContent = `${TIERS[t]} · ${group.length} factions`;
+      out.push(h, ...group.map(card));
+    }
+    box.replaceChildren(...out);
+  }
   render(factions.factions);
   document.getElementById('filter').addEventListener('input', e => {
     const q = e.target.value.toLowerCase();
