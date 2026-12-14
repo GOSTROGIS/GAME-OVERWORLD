@@ -182,10 +182,19 @@ for ty in range(y0, y1 + 1):
                     print("tile retry", tx, ty, attempt, type(e).__name__)
                     import time; time.sleep(5 * (attempt + 1))
             if r is None or r.status_code >= 500:
-                raise SystemExit(f"terrarium tile {tx} {ty} unreachable")
-            if r.status_code == 200:
+                print("tile unreachable, parent fallback", tx, ty)
+                r = requests.get(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z-1}/{tx//2}/{ty//2}.png",
+                                 headers=UA, timeout=60)
+                if r.status_code == 200:
+                    parent = Image.open(io.BytesIO(r.content)).convert("RGB")
+                    qx, qy = (tx % 2) * 128, (ty % 2) * 128
+                    parent.crop((qx, qy, qx + 128, qy + 128)).resize((256, 256)).save(cache)
+                    r = None
+                else:
+                    raise SystemExit(f"terrarium tile {tx} {ty} unreachable")
+            if r is not None and r.status_code == 200:
                 cache.write_bytes(r.content)
-            else:  # missing tile in dataset: upscale parent z-1 quadrant
+            elif r is not None:  # missing tile in dataset: upscale parent z-1 quadrant
                 print("missing terrarium tile", tx, ty, r.status_code, "- parent fallback")
                 pr = requests.get(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z-1}/{tx//2}/{ty//2}.png",
                                   headers=UA, timeout=60); pr.raise_for_status()
