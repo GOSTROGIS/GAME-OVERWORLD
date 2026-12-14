@@ -315,6 +315,24 @@ for (const s of settlements) if (s.primary) {
   disc.rotation.x = -Math.PI / 2; disc.position.set(s.x, 900, -s.y);
   scene.add(disc); discs.push(disc);
 }
+// dungeon mouth landmarks: gold gate arches at baked mouth settlements
+const MOUTHS = ['Dunmire Ferry', 'Hollow Abbey', 'Innermost Village', 'Smothered Kiln', 'Mirror-Salt Court'];
+for (const s of settlements) if (MOUTHS.includes(label(s))) {
+  const gate = new THREE.Group();
+  const mat = new THREE.MeshLambertMaterial({ color: 0xd8b36a, emissive: 0x664d18 });
+  for (const dx of [-260, 260]) {
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(90, 720, 90), mat);
+    pillar.position.set(dx, 360, 0); gate.add(pillar);
+  }
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(260, 46, 8, 20, Math.PI), mat);
+  arch.position.y = 720; gate.add(arch);
+  const dark = new THREE.Mesh(new THREE.CircleGeometry(240, 24),
+    new THREE.MeshBasicMaterial({ color: 0x05080a }));
+  dark.position.y = 360; gate.add(dark);
+  gate.position.set(s.x + 700, 0, -s.y + 700);
+  gate.rotation.y = Math.PI / 4;
+  scene.add(gate);
+}
 // corridor ribbon chaining region primaries north->south: the march road
 const primaries = settlements.filter(s => s.primary).sort((a, b) => b.y - a.y);
 if (primaries.length > 1) {
