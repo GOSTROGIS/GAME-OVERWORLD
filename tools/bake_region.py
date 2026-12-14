@@ -172,8 +172,17 @@ for ty in range(y0, y1 + 1):
     for tx in range(x0, x1 + 1):
         cache = CACHE / f"terr-{z}-{tx}-{ty}.png"
         if not cache.exists():
-            r = requests.get(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{tx}/{ty}.png",
-                             headers=UA, timeout=60)
+            r = None
+            for attempt in range(6):
+                try:
+                    r = requests.get(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{tx}/{ty}.png",
+                                     headers=UA, timeout=60)
+                    if r.status_code < 500: break
+                except requests.RequestException as e:
+                    print("tile retry", tx, ty, attempt, type(e).__name__)
+                    import time; time.sleep(5 * (attempt + 1))
+            if r is None or r.status_code >= 500:
+                raise SystemExit(f"terrarium tile {tx} {ty} unreachable")
             if r.status_code == 200:
                 cache.write_bytes(r.content)
             else:  # missing tile in dataset: upscale parent z-1 quadrant
