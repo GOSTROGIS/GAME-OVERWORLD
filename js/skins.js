@@ -24,6 +24,8 @@ export const SKINS = {
   'Bluff Ward': { ground: 0x5a6248, roof: [0x8a7a5a, 0x6a5f45, 0xa89878], tree: 0x2e4a34, accent: 0xd4c08a, motif: 'bluff ward' },
   'Clausefall': { ground: 0x5a5638, roof: [0x8a7a4a, 0x6a5c36, 0xa89464], tree: 0x2e4a2e, accent: 0xe0c878, motif: 'fallen clause' },
   'Signature Rows': { ground: 0x62584a, roof: [0x96866a, 0x74644e, 0xb4a284], tree: 0x3a4a34, accent: 0xd8c8a8, motif: 'signature rows' },
+  'Veil Landing': { ground: 0x2e4038, roof: [0x4a5a52, 0x36443c, 0x5e7266], tree: 0x14281e, accent: 0x9fd8c8, motif: 'veil landing' },
+  'Darkwater Crossing': { ground: 0x24382e, roof: [0x3c4c42, 0x2a382f, 0x4e6054], tree: 0x10241a, accent: 0x7fb8a8, motif: 'darkwater' },
   'Dunmire Ferry':   { ground: 0x424e42, roof: [0x6a7264, 0x5a6254, 0x7a8272], tree: 0x22342a, accent: 0xa8b8a0, motif: 'dun mire, ferry grey' },
   'Oyster Parish': { ground: 0x5a5a42, roof: [0x8a8462, 0x6a6448, 0xa8a282], tree: 0x2e4a3a, accent: 0xd4cfa0, motif: 'oyster shell' },
   'Shoalwater Steps': { ground: 0x4a5a52, roof: [0x6a7a72, 0x4e5e56, 0x8a9a92], tree: 0x24443a, accent: 0xa0d4c8, motif: 'shoal steps' },
