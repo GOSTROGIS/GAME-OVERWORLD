@@ -62,12 +62,8 @@ scene.add(sun);
 {
   const base = new THREE.Mesh(new THREE.PlaneGeometry(900000, 900000),
     new THREE.MeshLambertMaterial({ color: 0x14333d }));
-  base.rotation.x = -Math.PI / 2; base.position.y = -14;
+  base.rotation.x = -Math.PI / 2; base.position.y = -6;
   scene.add(base);
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(900000, 900000),
-    new THREE.MeshLambertMaterial({ color: 0x14333d, transparent: true, opacity: 0.9 }));
-  sea.rotation.x = -Math.PI / 2; sea.position.y = 0.6;
-  scene.add(sea);
 }
 
 let totalBuildings = 0, totalTrees = 0;
@@ -110,14 +106,14 @@ for (const { skel, hm, ox, oy } of loaded) {
       const fade = edge * edge * (3 - 2 * edge);
       h = 0.2 + (Math.max(h, -8) - 0.2) * fade;
       pos.push(x, h, -y);
-      if (h < 0.5) tmp.copy(cShore);
+      if (h < 0.5) tmp.copy(cBase).lerp(new THREE.Color(0x1d4a5a), 0.6);
       else if (h < 2) tmp.copy(cShore).lerp(cLow, (h - 0.5) / 1.5);
       else if (h < 350) tmp.copy(cLow).lerp(cForest, h / 350);
       else if (h < 1400) tmp.copy(cForest).lerp(cRock, (h - 350) / 1050);
       else tmp.copy(cRock).lerp(cSnow, Math.min(1, (h - 1400) / 700));
       territory.groundAt(x, y, tint);
-      const skinW = h < 2 ? 0.85 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
-      tmp.lerp(tint, skinW * fade).lerp(cBase, 1 - fade);
+      const skinW = h < 0.5 ? 0.08 : h < 2 ? 0.85 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
+      tmp.lerp(tint, skinW * fade).lerp(cBase, 1 - Math.min(1, fade * 2.2));
       col.push(tmp.r, tmp.g, tmp.b);
       uv.push(x / 420, y / 420);
     }
