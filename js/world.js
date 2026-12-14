@@ -341,7 +341,7 @@ for (const { skel, hm, ox, oy } of loaded) {
 
 // settlement markers, labels, fly-to (all regions, one map)
 const labels = [], markers = [];
-const APPROACH = { 'Last Bed Hospice': [-500, 2600, 3600], 'Hearthmere': [-1900, 2400, 3400], 'Ninth Mile Inn': [-600, 1700, 2500] };
+const APPROACH = { 'Last Bed Hospice': [-500, 2600, 3600], 'Hearthmere': [-1900, 2400, 3400], 'Ninth Mile Inn': [-600, 1700, 2500], 'Mirror-Salt Court': [-1300, 1050, 2000], 'Cairnmarket': [-850, 800, 1400], 'Smothered Kiln': [-1300, 1050, 2000] };
 const label = s => s.inworld ? `${s.inworld} · ${s.name}` : s.name;
 for (const s of settlements) {
   const marker = new THREE.Mesh(new THREE.SphereGeometry(420, 12, 12),
@@ -404,8 +404,6 @@ const cx = (bounds.x0 + bounds.x1) / 2, cy = (bounds.y0 + bounds.y1) / 2;
 const spanY = bounds.y1 - bounds.y0;
 let dist = spanY * 1.1;
 const corners = [];
-for (const px of [bounds.x0, bounds.x1]) for (const py of [bounds.y0, bounds.y1])
-  corners.push(new THREE.Vector3(px, 0, -py));
 for (const s of settlements) if (s.primary) corners.push(new THREE.Vector3(s.x, 700, -s.y));
 for (let i = 0; i < 60; i++) {
   camera.position.set(cx, dist * 0.92, -cy + dist * 0.42);
@@ -414,7 +412,7 @@ for (let i = 0; i < 60; i++) {
   let worst = 0;
   for (const v of corners) {
     const p = v.clone().project(camera);
-    worst = Math.max(worst, Math.abs(p.x) / 0.90, p.y > 0 ? p.y / 0.62 : -p.y / 0.92);
+    worst = Math.max(worst, Math.abs(p.x) / 1.25, p.y > 0 ? p.y / 0.80 : -p.y / 0.98);
   }
   if (worst <= 1.001) break;
   dist *= Math.max(1.02, worst);
@@ -446,13 +444,19 @@ renderer.setAnimationLoop(() => {
     const dx = camera.position.x - g.cx, dz = camera.position.z + g.cy;
     g.mesh.visible = dx * dx + dz * dz < g.range * g.range || camDist < 40000;
   }
+  const shown = [];
   for (const { el, pos, primary } of labels) {
     const v = pos.clone().project(camera);
     const sy = (-v.y * 0.5 + 0.5) * box.clientHeight;
     const near = pos.distanceTo(controls.target) < Math.max(60000, camDist * 2.4);
-    el.style.display = v.z < 1 && (primary || camDist < 130000) && sy > 96 && near ? 'block' : 'none';
     const half = el.offsetWidth / 2 + 4;
     const lx = Math.min(box.clientWidth - half, Math.max(half, (v.x * 0.5 + 0.5) * box.clientWidth));
+    let show = v.z < 1 && (primary || camDist < 130000) && sy > 96 && near;
+    if (show && camDist >= 130000) { // overview declutter: no stacked labels
+      if (shown.some(([sx, syy]) => Math.abs(sx - lx) < 170 && Math.abs(syy - sy) < 30)) show = false;
+      else shown.push([lx, sy]);
+    }
+    el.style.display = show ? 'block' : 'none';
     el.style.left = lx + 'px';
     el.style.top = sy + 'px';
   }
