@@ -266,6 +266,17 @@ for (const s of settlements) if (s.primary) {
   disc.rotation.x = -Math.PI / 2; disc.position.set(s.x, 900, -s.y);
   scene.add(disc); discs.push(disc);
 }
+// corridor ribbon chaining region primaries north->south: the march road
+const primaries = settlements.filter(s => s.primary).sort((a, b) => b.y - a.y);
+if (primaries.length > 1) {
+  const pts = primaries.map(s => new THREE.Vector3(s.x, 1200, -s.y));
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(240));
+  const ribbon = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xd8b36a, transparent: true, opacity: 0.55 }));
+  ribbon.name = 'corridor';
+  scene.add(ribbon);
+  discs.push(ribbon); // shares overview-only visibility
+}
 const cx = (bounds.x0 + bounds.x1) / 2, cy = (bounds.y0 + bounds.y1) / 2;
 const spanY = bounds.y1 - bounds.y0;
 let dist = spanY * 1.1;
