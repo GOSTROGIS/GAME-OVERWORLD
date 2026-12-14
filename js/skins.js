@@ -78,7 +78,7 @@ export const SKINS = {
   'Pale Measure':    { ground: 0x8a8474, roof: [0xb8b2a0, 0xa8a290, 0xc8c2b0], tree: 0x4a5a44, accent: 0xf0e6c8, motif: 'pale stone, measured white' },
   'Mirror-Salt Court': { ground: 0xa8a294, roof: [0xcac4b2, 0xbab4a2, 0xd8d2c0], tree: 0x5a6450, accent: 0xffffff, motif: 'salt mirror white' },
   'White Meridian':  { ground: 0x9a8f7a, roof: [0xc0b49a, 0xb0a48a, 0xd0c4aa], tree: 0x55604a, accent: 0xf5e9c9, motif: 'noon glare, meridian sand' },
-  'Cairnmarket':     { ground: 0x5e5546, roof: [0x8a7c64, 0x7a6c54, 0x9a8c72], tree: 0x33422c, accent: 0xd8b36a, motif: 'cairn stone, penny gold' },
+  'Cairnmarket':     { ground: 0x5e5546, roof: [0x4a3826, 0x5c4630, 0x3e2f20], tree: 0x33422c, accent: 0xd8b36a, motif: 'cairn stone, penny gold' },
   'Rime Lantern Coast': { ground: 0x4e5e62, roof: [0x7a8a8e, 0x6a7a7e, 0x8a9a9e], tree: 0x2a3e3a, accent: 0xbfe8f2, motif: 'rime ice, lantern glow' },
   'Ebb Strand':      { ground: 0x5a6052, roof: [0x8e9482, 0x7e8472, 0x9ea492], tree: 0x30402e, accent: 0xd8e2c8, motif: 'ebb sand, strand grass' },
   'Hollow Abbey':    { ground: 0x4a5244, roof: [0x767e6c, 0x666e5c, 0x868e7c], tree: 0x2a3c2c, accent: 0xc9b458, motif: 'abbey stone, clause gold' },
