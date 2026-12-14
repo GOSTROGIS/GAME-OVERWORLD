@@ -303,7 +303,7 @@ for (const s of settlements) {
   const btn = document.createElement('button');
   btn.textContent = label(s);
   btn.onclick = () => {
-    camera.position.set(s.x - 1900, 1200, -s.y + 2600);
+    camera.position.set(s.x - 2700, 2700, -s.y + 3700);
     controls.target.set(s.x, 100, -s.y);
   };
   document.getElementById('fly').appendChild(btn);
