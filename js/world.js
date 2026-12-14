@@ -106,7 +106,7 @@ for (const { skel, hm, ox, oy } of loaded) {
       let h = heightAt(x, y);
       // edge fade: last 6% of the patch sinks to the base plane
       const ex = Math.min(c, n - 1 - c) / n, ey = Math.min(r, n - 1 - r) / n;
-      const edge = Math.min(1, Math.min(ex, ey) / 0.15);
+      const edge = Math.min(1, Math.min(ex, ey) / 0.22);
       const fade = edge * edge * (3 - 2 * edge);
       h = 0.2 + (Math.max(h, -8) - 0.2) * fade;
       pos.push(x, h, -y);
@@ -115,9 +115,9 @@ for (const { skel, hm, ox, oy } of loaded) {
       else if (h < 1400) tmp.copy(cForest).lerp(cRock, (h - 350) / 1050);
       else tmp.copy(cRock).lerp(cSnow, Math.min(1, (h - 1400) / 700));
       territory.groundAt(x, y, tint);
-      const skinW = h < 2 ? 0.35 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
+      const skinW = h < 2 ? 0.65 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
       tmp.lerp(tint, skinW * fade).lerp(cBase, 1 - Math.min(1, fade * 2.9));
-      col.push(tmp.r, tmp.g, tmp.b, Math.min(1, fade * 1.6));
+      col.push(tmp.r, tmp.g, tmp.b, fade);
       uv.push(x / 420, y / 420);
     }
     for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) {
@@ -175,7 +175,7 @@ for (const { skel, hm, ox, oy } of loaded) {
 
   // roads + water lines
   const lines = (list, color, lift, filter) => {
-    const pos = [];
+    const pos = [], lcol = [], base = new THREE.Color(0x10181d), lc = new THREE.Color(color);
     for (const item of list) {
       const pts = item.p || item;
       if (filter && !filter(item)) continue;
@@ -185,13 +185,20 @@ for (const { skel, hm, ox, oy } of loaded) {
         const inside = p => p[0] + ox > xMin + mx && p[0] + ox < xMax - mx &&
                             p[1] + oy > yMin + my && p[1] + oy < yMax - my;
         if (!inside(a) || !inside(b)) continue;
-        for (const p of [a, b])
+        for (const p of [a, b]) {
           pos.push(p[0] + ox, Math.max(heightAt(p[0] + ox, p[1] + oy), 0.8) + lift, -(p[1] + oy));
+          const exx = Math.min(p[0] + ox - xMin, xMax - (p[0] + ox)) / (xMax - xMin);
+          const eyy = Math.min(p[1] + oy - yMin, yMax - (p[1] + oy)) / (yMax - yMin);
+          const lf = Math.min(1, Math.max(0, (Math.min(exx, eyy) - 0.20) / 0.10));
+          const c = lc.clone().lerp(base, 1 - lf);
+          lcol.push(c.r, c.g, c.b);
+        }
       }
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    scene.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color })));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(lcol, 3));
+    scene.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true })));
   };
   lines(skel.roads, 0xd8c9a3, 2.5, r => ['motorway', 'trunk', 'primary', 'secondary'].includes(r.c));
   lines(skel.roads, 0x8f8574, 2, r => !['motorway', 'trunk', 'primary', 'secondary'].includes(r.c));
@@ -324,7 +331,8 @@ renderer.setAnimationLoop(() => {
   for (const { el, pos, primary } of labels) {
     const v = pos.clone().project(camera);
     el.style.display = v.z < 1 && (primary || camDist < 130000) ? 'block' : 'none';
-    const lx = Math.min(box.clientWidth - 70, Math.max(70, (v.x * 0.5 + 0.5) * box.clientWidth));
+    const half = el.offsetWidth / 2 + 4;
+    const lx = Math.min(box.clientWidth - half, Math.max(half, (v.x * 0.5 + 0.5) * box.clientWidth));
     el.style.left = lx + 'px';
     el.style.top = (-v.y * 0.5 + 0.5) * box.clientHeight + 'px';
   }
