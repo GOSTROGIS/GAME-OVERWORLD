@@ -97,7 +97,7 @@ scene.add(sun);
     const pts = b.p; if (pts.length < 3) return;
     const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
     const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
-    const base = Math.max(heightAt(cx, cy), 0.5), top = base + b.h;
+    const base = Math.max(heightAt(cx, cy), 0.5), top = base + Math.max(b.h * 3.2, 48);
     const pal = paletteFor(territory.dominantAt(cx, cy));
     const c = pal[bi % pal.length];
     const flat = []; pts.forEach(p => flat.push(p[0], p[1]));
