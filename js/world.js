@@ -55,9 +55,16 @@ for (const r of REGIONS) {
 
 // global settlement list in world coordinates -> one territory field
 const settlements = [];
-for (const { skel, ox, oy } of loaded)
-  skel.settlements.forEach((s, i) =>
-    settlements.push({ ...s, x: s.x + ox, y: s.y + oy, primary: i === 0 }));
+for (const { skel, hm, ox, oy } of loaded) {
+  const [S, W, N, E] = skel.bbox, G = hm.grid;
+  const raw = Uint8Array.from(atob(hm.data), c => c.charCodeAt(0));
+  const grid = new Int16Array(raw.buffer);
+  skel.settlements.forEach((s, i) => {
+    const col = Math.min(G - 1, Math.max(0, Math.round((s.lon - W) / (E - W) * (G - 1))));
+    const row = Math.min(G - 1, Math.max(0, Math.round((N - s.lat) / (N - S) * (G - 1))));
+    settlements.push({ ...s, x: s.x + ox, y: s.y + oy, h: Math.max(grid[row * G + col], 0), primary: i === 0 });
+  });
+}
 const territory = territoryField(settlements);
 const grain = noiseTexture();
 
@@ -357,7 +364,7 @@ for (const s of settlements) {
   const btn = document.createElement('button');
   btn.textContent = label(s);
   btn.onclick = () => {
-    const ap = APPROACH[s.inworld] || [-1900, 1900, 2700];
+    const ap = APPROACH[s.inworld] || [-1050, (s.h || 0) + 1150, 1650, (s.h || 0) + 80];
     camera.position.set(s.x + ap[0], ap[1], -s.y + ap[2]);
     controls.target.set(s.x, ap[3] || 100, -s.y);
   };
@@ -436,7 +443,7 @@ addEventListener('resize', () => {
 renderer.setAnimationLoop(() => {
   controls.update();
   const camDist = camera.position.distanceTo(controls.target);
-  scene.fog.near = camDist * 1.15; scene.fog.far = camDist * 3.2;
+  scene.fog.near = camDist * 2.4; scene.fog.far = camDist * 7;
   const ms = Math.min(1, Math.max(0.06, camDist / 260000));
   for (const mk of markers) mk.scale.setScalar(ms);
   for (const d of discs) d.visible = camDist > 120000;
