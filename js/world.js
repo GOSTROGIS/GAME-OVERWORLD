@@ -302,7 +302,7 @@ for (const s of settlements) {
   const btn = document.createElement('button');
   btn.textContent = label(s);
   btn.onclick = () => {
-    camera.position.set(s.x - 2100, 1350, -s.y + 2900);
+    camera.position.set(s.x - 1500, 950, -s.y + 2100);
     controls.target.set(s.x, 100, -s.y);
   };
   document.getElementById('fly').appendChild(btn);
@@ -317,7 +317,7 @@ for (const s of settlements) if (s.primary) {
 }
 // dungeon mouth landmarks: gold gate arches at baked mouth settlements
 const MOUTHS = ['Dunmire Ferry', 'Hollow Abbey', 'Innermost Village', 'Smothered Kiln', 'Mirror-Salt Court'];
-for (const s of settlements) if (MOUTHS.includes(label(s))) {
+for (const s of settlements) if (MOUTHS.includes(s.inworld)) {
   const gate = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ color: 0xd8b36a, emissive: 0x664d18 });
   for (const dx of [-700, 700]) {
