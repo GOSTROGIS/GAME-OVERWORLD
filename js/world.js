@@ -288,6 +288,7 @@ for (const { skel, hm, ox, oy } of loaded) {
 
 // settlement markers, labels, fly-to (all regions, one map)
 const labels = [], markers = [];
+const APPROACH = { 'Last Bed Hospice': [-700, 3300, 4600], 'Hearthmere': [-2400, 3000, 4200] };
 const label = s => s.inworld ? `${s.inworld} · ${s.name}` : s.name;
 for (const s of settlements) {
   const marker = new THREE.Mesh(new THREE.SphereGeometry(420, 12, 12),
@@ -303,7 +304,8 @@ for (const s of settlements) {
   const btn = document.createElement('button');
   btn.textContent = label(s);
   btn.onclick = () => {
-    camera.position.set(s.x - 2700, 2700, -s.y + 3700);
+    const ap = APPROACH[s.inworld] || [-2700, 2700, 3700];
+    camera.position.set(s.x + ap[0], ap[1], -s.y + ap[2]);
     controls.target.set(s.x, 100, -s.y);
   };
   document.getElementById('fly').appendChild(btn);
