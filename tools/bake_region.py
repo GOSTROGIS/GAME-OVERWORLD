@@ -173,8 +173,16 @@ for ty in range(y0, y1 + 1):
         cache = CACHE / f"terr-{z}-{tx}-{ty}.png"
         if not cache.exists():
             r = requests.get(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{tx}/{ty}.png",
-                             headers=UA, timeout=60); r.raise_for_status()
-            cache.write_bytes(r.content)
+                             headers=UA, timeout=60)
+            if r.status_code == 200:
+                cache.write_bytes(r.content)
+            else:  # missing tile in dataset: upscale parent z-1 quadrant
+                print("missing terrarium tile", tx, ty, r.status_code, "- parent fallback")
+                pr = requests.get(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z-1}/{tx//2}/{ty//2}.png",
+                                  headers=UA, timeout=60); pr.raise_for_status()
+                parent = Image.open(io.BytesIO(pr.content)).convert("RGB")
+                qx, qy = (tx % 2) * 128, (ty % 2) * 128
+                parent.crop((qx, qy, qx + 128, qy + 128)).resize((256, 256)).save(cache)
         img = np.asarray(Image.open(io.BytesIO(cache.read_bytes())).convert("RGB"), dtype=np.float32)
         mosaic[(ty - y0) * 256:(ty - y0 + 1) * 256, (tx - x0) * 256:(tx - x0 + 1) * 256] = \
             img[:, :, 0] * 256 + img[:, :, 1] + img[:, :, 2] / 256 - 32768
