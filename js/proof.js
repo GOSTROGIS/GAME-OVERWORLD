@@ -146,7 +146,7 @@ lines(skel.coastline, 0xd8c9a3, 1.5);
     const xs = p.map(q => q[0]), ys = p.map(q => q[1]);
     return { p, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
   }).filter(o => o.p.length > 3);
-  for (let attempt = 0; attempt < 90000 && spots.length < 16000; attempt++) {
+  for (let attempt = 0; polys.length && attempt < 90000 && spots.length < 16000; attempt++) {
     const o = polys[Math.floor(rnd() * polys.length)];
     const x = o.x0 + rnd() * (o.x1 - o.x0), y = o.y0 + rnd() * (o.y1 - o.y0);
     const h = heightAt(x, y);

@@ -75,6 +75,21 @@ def dp(pts, tol):
             keep[wi] = True; stack += [(a, wi), (wi, b)]
     return [p for p, k in zip(pts, keep) if k]
 
+def dp_ring(pts, tol):
+    """Simplify a closed ring: DP collapses rings (endpoints coincide),
+    so split at the farthest point from the start and simplify both chains."""
+    if len(pts) > 1 and pts[0] == pts[-1]:
+        pts = pts[:-1]
+    if len(pts) < 5:
+        return pts
+    far = max(range(len(pts)),
+              key=lambda i: (pts[i][0] - pts[0][0]) ** 2 + (pts[i][1] - pts[0][1]) ** 2)
+    if far == 0:
+        return pts
+    a = dp(pts[:far + 1], tol)
+    b = dp(pts[far:] + [pts[0]], tol)
+    return a[:-1] + b[:-1]
+
 def quant(pts):
     return [[int(round(x)), int(round(y))] for x, y in pts]
 
@@ -113,7 +128,8 @@ for el in raw["water"]["elements"]:
     if tags.get("natural") == "coastline":
         coast.append(quant(dp(pts, 5.0)))
     elif tags.get("natural") == "water" and len(pts) > 3:
-        water_poly.append(quant(dp(pts, 5.0)))
+        ring = dp_ring(pts, 5.0)
+        if len(ring) >= 3: water_poly.append(quant(ring))
     else:
         water_line.append(quant(dp(pts, 5.0)))
 
@@ -121,7 +137,8 @@ forest = []
 for el in raw["forest"]["elements"]:
     pts = geom_pts(el)
     if len(pts) > 3:
-        forest.append(quant(dp(pts, 8.0)))
+        ring = dp_ring(pts, 8.0)
+        if len(ring) >= 3: forest.append(quant(ring))
 
 out = {"region": "howe-sound-head", "origin": {"lat": lat0, "lon": lon0},
        "bbox": BBOX, "units": "local metres, x east, y north, quantized 1 m",
