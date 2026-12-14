@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import earcut from 'earcut';
+import { territoryField, skinFor, noiseTexture } from './skins.js?v=1';
 
 const slug = new URLSearchParams(location.search).get('r') || 'gloamharbor';
 const [skel, hm, manifest] = await Promise.all([
@@ -33,6 +34,8 @@ function heightAt(x, y) {
   return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
 }
 
+const territory = territoryField(skel.settlements);
+const grain = noiseTexture();
 const box = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -55,7 +58,7 @@ scene.add(sun);
 // --- terrain ---
 {
   const step = 2, n = Math.floor((G - 1) / step) + 1;
-  const pos = [], col = [], idx = [];
+  const pos = [], col = [], idx = [], uv = [], tint = new THREE.Color();
   const cLow = new THREE.Color(0x39543a), cForest = new THREE.Color(0x24402c),
         cRock = new THREE.Color(0x6b6259), cSnow = new THREE.Color(0xe8e4da),
         cShore = new THREE.Color(0x8a7a5c), tmp = new THREE.Color();
@@ -68,7 +71,13 @@ scene.add(sun);
     else if (h < 350) tmp.copy(cLow).lerp(cForest, h / 350);
     else if (h < 1400) tmp.copy(cForest).lerp(cRock, (h - 350) / 1050);
     else tmp.copy(cRock).lerp(cSnow, Math.min(1, (h - 1400) / 700));
+    // faction area skin: ground tint blended across territory edges,
+    // strongest in the lowlands where the faction actually lives
+    territory.groundAt(x, y, tint);
+    const skinW = h < 2 ? 0.25 : Math.max(0, 0.62 - Math.max(0, h - 250) / 1100);
+    tmp.lerp(tint, skinW);
     col.push(tmp.r, tmp.g, tmp.b);
+    uv.push(x / 420, y / 420);
   }
   for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) {
     const a = r * n + c, b = a + 1, d = a + n, e = d + 1;
@@ -77,8 +86,9 @@ scene.add(sun);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx); geo.computeVertexNormals();
-  scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })));
+  scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain })));
   const water = new THREE.Mesh(new THREE.PlaneGeometry(xMax - xMin, yMax - yMin),
     new THREE.MeshLambertMaterial({ color: 0x14333d, transparent: true, opacity: 0.92 }));
   water.rotation.x = -Math.PI / 2; water.position.y = 0.6;
@@ -88,18 +98,20 @@ scene.add(sun);
 
 // --- buildings: extruded massing, merged ---
 {
-  const pos = [], col = [], idx = []; let vi = 0;
-  const palette = [0x9a8a76, 0x8a7460, 0xa89880, 0x7d6a58, 0xb0a08a, 0x6f6258].map(h => new THREE.Color(h));
+  const pos = [], col = [], idx = [], uv = []; let vi = 0;
+  const paletteCache = new Map();
+  const paletteFor = skin => { if (!paletteCache.has(skin)) paletteCache.set(skin, skin.roof.map(h => new THREE.Color(h))); return paletteCache.get(skin); };
   skel.buildings.forEach((b, bi) => {
     const pts = b.p; if (pts.length < 3) return;
     const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
     const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
     const base = Math.max(heightAt(cx, cy), 0.5), top = base + b.h;
-    const c = palette[bi % palette.length];
+    const pal = paletteFor(territory.dominantAt(cx, cy));
+    const c = pal[bi % pal.length];
     const flat = []; pts.forEach(p => flat.push(p[0], p[1]));
     const tris = earcut(flat);
     const roofStart = vi;
-    pts.forEach(p => { pos.push(p[0], top, -p[1]); col.push(c.r * 0.75, c.g * 0.75, c.b * 0.75); });
+    pts.forEach(p => { pos.push(p[0], top, -p[1]); col.push(c.r * 0.72, c.g * 0.72, c.b * 0.72); uv.push(p[0] / 55, p[1] / 55); });
     vi += pts.length;
     for (let t = 0; t < tris.length; t += 3) idx.push(roofStart + tris[t], roofStart + tris[t + 2], roofStart + tris[t + 1]);
     for (let i = 0; i < pts.length; i++) {
@@ -107,14 +119,16 @@ scene.add(sun);
       const gb = Math.max(heightAt(p[0], p[1]), 0.5) - 1;
       pos.push(p[0], gb, -p[1], q[0], gb, -q[1], q[0], top, -q[1], p[0], top, -p[1]);
       for (let k = 0; k < 4; k++) col.push(c.r, c.g, c.b);
+      uv.push(p[0] / 55, gb / 55, q[0] / 55, gb / 55, q[0] / 55, top / 55, p[0] / 55, top / 55);
       idx.push(vi, vi + 1, vi + 2, vi, vi + 2, vi + 3); vi += 4;
     }
   });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx); geo.computeVertexNormals();
-  scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })));
+  scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain })));
 }
 
 // --- roads + water lines, draped ---
@@ -166,13 +180,15 @@ lines(skel.coastline, 0xd8c9a3, 1.5);
   const cone = new THREE.ConeGeometry(9, 34, 5);
   cone.translate(0, 17, 0);
   const trees = new THREE.InstancedMesh(cone,
-    new THREE.MeshLambertMaterial({ color: 0x1e3d28 }), spots.length);
+    new THREE.MeshLambertMaterial({ color: 0xffffff }), spots.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
   spots.forEach(([x, h, y], i) => {
     const sc = 0.7 + rnd() * 0.9;
     m.compose(new THREE.Vector3(x, h - 1, -y), q, s.set(sc, sc, sc));
     trees.setMatrixAt(i, m);
+    trees.setColorAt(i, territory.treeAt(x, y, new THREE.Color()));
   });
+  if (trees.instanceColor) trees.instanceColor.needsUpdate = true;
   scene.add(trees);
   document.getElementById('notes').textContent =
     `${spots.length.toLocaleString()} instanced trees scattered inside ${skel.counts.forestPolygons} real forest polygons (slope/elevation masked). ` +
@@ -186,11 +202,11 @@ const label = s => s.inworld ? `${s.inworld} · ${s.name}` : s.name;
 for (const s of skel.settlements) {
   const h = Math.max(heightAt(s.x, s.y), 2);
   const marker = new THREE.Mesh(new THREE.SphereGeometry(55, 12, 12),
-    new THREE.MeshBasicMaterial({ color: 0xc9a227 }));
+    new THREE.MeshBasicMaterial({ color: skinFor(s).accent }));
   marker.position.set(s.x, h + 160, -s.y);
   scene.add(marker);
   const el = document.createElement('div');
-  el.className = 'label'; el.textContent = label(s);
+  el.className = 'label'; el.style.borderColor = '#' + skinFor(s).accent.toString(16).padStart(6, '0'); el.textContent = label(s);
   box.appendChild(el);
   labels.push({ el, pos: marker.position.clone() });
   const btn = document.createElement('button');
