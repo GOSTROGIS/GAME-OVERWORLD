@@ -209,14 +209,17 @@ for (const { skel, hm, ox, oy } of loaded) {
       const base = Math.max(heightAt(cx, cy), 0.5), top = base + Math.max(b.h * 3.2, 48);
       const pal = palFor(territory.dominantAt(cx, cy));
       const c = pal[bi % pal.length];
-      const flat = []; pts.forEach(p => flat.push(p[0], p[1]));
+      const bw = Math.max(...pts.map(p => p[0])) - Math.min(...pts.map(p => p[0]));
+      const bs = bw < 30 ? 2.4 : 1; // rural massing legibility
+      const sp = pts.map(p => [cx - ox + (p[0] - (cx - ox)) * bs, cy - oy + (p[1] - (cy - oy)) * bs]);
+      const flat = []; sp.forEach(p => flat.push(p[0], p[1]));
       const tris = earcut(flat);
       const roofStart = vi;
-      pts.forEach(p => { pos.push(p[0] + ox, top, -(p[1] + oy)); col.push(c.r * 0.72, c.g * 0.72, c.b * 0.72); uv.push((p[0] + ox) / 55, (p[1] + oy) / 55); });
-      vi += pts.length;
+      sp.forEach(p => { pos.push(p[0] + ox, top, -(p[1] + oy)); col.push(c.r * 0.72, c.g * 0.72, c.b * 0.72); uv.push((p[0] + ox) / 55, (p[1] + oy) / 55); });
+      vi += sp.length;
       for (let t = 0; t < tris.length; t += 3) idx.push(roofStart + tris[t], roofStart + tris[t + 2], roofStart + tris[t + 1]);
-      for (let i = 0; i < pts.length; i++) {
-        const p = pts[i], q = pts[(i + 1) % pts.length];
+      for (let i = 0; i < sp.length; i++) {
+        const p = sp[i], q = sp[(i + 1) % sp.length];
         const gb = Math.max(heightAt(p[0] + ox, p[1] + oy), 0.5) - 1;
         pos.push(p[0] + ox, gb, -(p[1] + oy), q[0] + ox, gb, -(q[1] + oy),
                  q[0] + ox, top, -(q[1] + oy), p[0] + ox, top, -(p[1] + oy));
