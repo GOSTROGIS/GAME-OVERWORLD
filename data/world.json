@@ -6,22 +6,22 @@
   "connectedRepos": [
     {
       "repo": "GOSTROGIS/GAME",
-      "url": "https://github.com/GOSTROGIS/GAME",
+      "url": "https://github.com/GOSTROGIS/HOLLOW-MARCH",
       "role": "Canon: Sill Yard, faction registers, bestiary, Sable Reach atlas"
     },
     {
       "repo": "GOSTROGIS/GAME-factionless-studio",
-      "url": "https://github.com/GOSTROGIS/GAME-factionless-studio",
+      "url": "https://github.com/GOSTROGIS/HOLLOW-MARCH-PEOPLE",
       "role": "People model production/review (100)"
     },
     {
       "repo": "GOSTROGIS/GAME-enemy-studio",
-      "url": "https://github.com/GOSTROGIS/GAME-enemy-studio",
+      "url": "https://github.com/GOSTROGIS/HOLLOW-MARCH-ENEMIES",
       "role": "Enemy model production/review (100 named beings)"
     },
     {
       "repo": "GOSTROGIS/GAME-afterward-studio",
-      "url": "https://github.com/GOSTROGIS/GAME-afterward-studio",
+      "url": "https://github.com/GOSTROGIS/HOLLOW-MARCH-MUTANTS",
       "role": "Afterward mutants (20, Washhouse Kin cohort)"
     },
     {
