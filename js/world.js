@@ -289,7 +289,7 @@ for (const { skel, hm, ox, oy } of loaded) {
 
 // settlement markers, labels, fly-to (all regions, one map)
 const labels = [], markers = [];
-const APPROACH = { 'Last Bed Hospice': [-700, 3300, 4600], 'Hearthmere': [-2400, 3000, 4200] };
+const APPROACH = { 'Last Bed Hospice': [-700, 3300, 4600], 'Hearthmere': [-2400, 3000, 4200], 'Ninth Mile Inn': [-800, 2300, 3300] };
 const label = s => s.inworld ? `${s.inworld} · ${s.name}` : s.name;
 for (const s of settlements) {
   const marker = new THREE.Mesh(new THREE.SphereGeometry(420, 12, 12),
