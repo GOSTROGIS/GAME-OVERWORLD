@@ -330,7 +330,7 @@ for (const s of settlements) if (MOUTHS.includes(s.inworld)) {
     new THREE.MeshBasicMaterial({ color: 0x05080a }));
   dark.position.y = 525; gate.add(dark);
   gate.position.set(s.x + 520, 0, -s.y + 520);
-  gate.rotation.y = Math.PI / 4;
+  gate.rotation.y = -Math.PI / 5;
   scene.add(gate);
 }
 // corridor ribbon chaining region primaries north->south: the march road
