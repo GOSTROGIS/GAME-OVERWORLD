@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proof Region — Howe Sound Head · The Hollow March Overworld</title>
+<meta name="description" content="Britannia Beach to Squamish to Brackendale rendered in 3D from a real GIS skeleton: terrain, buildings, roads, water and forest from free/open data.">
+<link rel="stylesheet" href="css/atlas.css">
+<style>
+#scene{position:relative;height:78vh;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0e1418}
+#scene canvas{display:block}
+.label{position:absolute;transform:translate(-50%,-130%);background:rgba(20,17,13,.85);color:var(--ink);
+ border:1px solid var(--accent);border-radius:999px;padding:.1rem .6rem;font-size:.8rem;pointer-events:none;white-space:nowrap}
+#hud{position:absolute;left:.8rem;top:.8rem;background:rgba(20,17,13,.85);border:1px solid var(--line);
+ border-radius:8px;padding:.6rem .8rem;font-size:.85rem;max-width:22rem}
+#hud button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;
+ padding:.2rem .7rem;margin:.15rem .1rem;cursor:pointer;font:inherit;font-size:.85rem}
+#hud button:hover{border-color:var(--accent);color:var(--accent)}
+#attrib{position:absolute;right:.8rem;bottom:.6rem;font-size:.72rem;color:#cfc4a8;background:rgba(20,17,13,.7);
+ padding:.2rem .5rem;border-radius:6px;max-width:34rem;text-align:right}
+#attrib a{color:var(--accent)}
+</style>
+<script type="importmap">
+{"imports":{
+ "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+ "earcut":"https://cdn.jsdelivr.net/npm/earcut@2.2.4/src/earcut.js"}}
+</script>
+</head>
+<body>
+<header>
+  <h1>Proof Region <span>Howe Sound Head</span></h1>
+  <p class="tagline">Britannia Beach (<strong>Ember Gate</strong>) → Squamish (<strong>Hearthmere</strong>) →
+  Brackendale (<strong>Rootshade</strong>), connected through actual rainforest, river and fjord.
+  Terrain, building massing, roads, water and forest polygons are a real GIS skeleton from
+  free/open data; inhabitants and names are original. Drag to orbit, scroll to zoom.</p>
+  <nav>
+    <a href="index.html">Overworld atlas</a>
+    <a href="https://gostrogis.github.io/GAME/fight/">Sill Yard</a>
+    <a href="https://github.com/GOSTROGIS/GAME-OVERWORLD">Repo</a>
+    <a href="data/regions/howe-sound.json">Region manifest</a>
+  </nav>
+</header>
+<main>
+  <div id="scene">
+    <div id="hud"><div id="stats">Surveying the march…</div>
+      <div id="fly"></div></div>
+    <div id="attrib">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) ·
+    Elevation: Terrain Tiles by Mapzen (Tilezen) via AWS Open Data — CDEM © Natural Resources Canada
+    (Open Government Licence – Canada), USGS 3DEP/GMTED2010/SRTM, NOAA ETOPO1.
+    Building heights inferred where OSM has none. Sḵwx̱wú7mesh territory — geography as skeleton only.</div>
+  </div>
+  <p id="notes"></p>
+</main>
+<script type="module" src="js/proof.js"></script>
+</body>
+</html>
