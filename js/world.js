@@ -145,7 +145,7 @@ for (const { skel, hm, ox, oy } of loaded) {
       const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length + oy;
       if (cx < xMin + (xMax - xMin) * 0.13 || cx > xMax - (xMax - xMin) * 0.13 ||
           cy < yMin + (yMax - yMin) * 0.13 || cy > yMax - (yMax - yMin) * 0.13) return;
-      const base = Math.max(heightAt(cx, cy), 0.5), top = base + b.h;
+      const base = Math.max(heightAt(cx, cy), 0.5), top = base + b.h * 2.1;
       const pal = palFor(territory.dominantAt(cx, cy));
       const c = pal[bi % pal.length];
       const flat = []; pts.forEach(p => flat.push(p[0], p[1]));
