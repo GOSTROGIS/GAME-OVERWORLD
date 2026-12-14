@@ -448,7 +448,7 @@ renderer.setAnimationLoop(() => {
   controls.update();
   const camDist = camera.position.distanceTo(controls.target);
   if (location.search.includes('debug')) document.getElementById('hud').textContent =
-    `v56 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
+    `v57 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
   scene.fog.near = camDist * 2.4; scene.fog.far = camDist * 7;
   const wantFar = Math.max(300000, camDist * 30);
   if (Math.abs(camera.far - wantFar) / wantFar > 0.25) { camera.far = wantFar; camera.near = Math.max(2, camDist / 500); camera.updateProjectionMatrix(); }
