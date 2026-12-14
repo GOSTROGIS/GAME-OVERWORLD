@@ -357,7 +357,7 @@ const label = s => s.inworld ? `${s.inworld} · ${s.name}` : s.name;
 for (const s of settlements) {
   const marker = new THREE.Mesh(new THREE.SphereGeometry(420, 12, 12),
     new THREE.MeshBasicMaterial({ color: skinFor(s).accent }));
-  marker.position.set(s.x, 700, -s.y);
+  marker.position.set(s.x, (s.h || 0) + 320, -s.y);
   scene.add(marker); markers.push(marker);
   const el = document.createElement('div');
   el.className = 'label';
@@ -447,6 +447,8 @@ addEventListener('resize', () => {
 renderer.setAnimationLoop(() => {
   controls.update();
   const camDist = camera.position.distanceTo(controls.target);
+  if (location.search.includes('debug')) document.getElementById('hud').textContent =
+    `v55 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
   scene.fog.near = camDist * 2.4; scene.fog.far = camDist * 7;
   const wantFar = Math.max(300000, camDist * 30);
   if (Math.abs(camera.far - wantFar) / wantFar > 0.25) { camera.far = wantFar; camera.near = Math.max(2, camDist / 500); camera.updateProjectionMatrix(); }
