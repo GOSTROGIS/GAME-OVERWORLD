@@ -341,7 +341,7 @@ for (const { skel, hm, ox, oy } of loaded) {
 
 // settlement markers, labels, fly-to (all regions, one map)
 const labels = [], markers = [];
-const APPROACH = { 'Last Bed Hospice': [-500, 2600, 3600], 'Hearthmere': [-1900, 2400, 3400], 'Ninth Mile Inn': [-600, 1700, 2500], 'Mirror-Salt Court': [-1300, 1050, 2000], 'Cairnmarket': [-850, 800, 1400], 'Smothered Kiln': [-1300, 1050, 2000] };
+const APPROACH = { 'Last Bed Hospice': [-500, 2600, 3600], 'Hearthmere': [-1900, 2400, 3400], 'Ninth Mile Inn': [-600, 1700, 2500], 'Mirror-Salt Court': [-1700, 1600, 3400], 'Cairnmarket': [-520, 520, 950], 'Smothered Kiln': [-1700, 1600, 3400] };
 const label = s => s.inworld ? `${s.inworld} · ${s.name}` : s.name;
 for (const s of settlements) {
   const marker = new THREE.Mesh(new THREE.SphereGeometry(420, 12, 12),
@@ -412,7 +412,7 @@ for (let i = 0; i < 60; i++) {
   let worst = 0;
   for (const v of corners) {
     const p = v.clone().project(camera);
-    worst = Math.max(worst, Math.abs(p.x) / 1.25, p.y > 0 ? p.y / 0.80 : -p.y / 0.98);
+    worst = Math.max(worst, Math.abs(p.x) / 2.3, p.y > 0 ? p.y / 0.95 : -p.y / 0.99);
   }
   if (worst <= 1.001) break;
   dist *= Math.max(1.02, worst);
@@ -453,7 +453,7 @@ renderer.setAnimationLoop(() => {
     const lx = Math.min(box.clientWidth - half, Math.max(half, (v.x * 0.5 + 0.5) * box.clientWidth));
     let show = v.z < 1 && (primary || camDist < 130000) && sy > 96 && near;
     if (show && camDist >= 130000) { // overview declutter: no stacked labels
-      if (shown.some(([sx, syy]) => Math.abs(sx - lx) < 170 && Math.abs(syy - sy) < 30)) show = false;
+      if (shown.some(([sx, syy]) => Math.abs(sx - lx) < 230 && Math.abs(syy - sy) < 46)) show = false;
       else shown.push([lx, sy]);
     }
     el.style.display = show ? 'block' : 'none';
