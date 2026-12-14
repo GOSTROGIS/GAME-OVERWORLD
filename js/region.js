@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import earcut from 'earcut';
-import { territoryField, skinFor, noiseTexture } from './skins.js?v=6';
+import { territoryField, skinFor, noiseTexture } from './skins.js?v=7';
 
 const slug = new URLSearchParams(location.search).get('r') || 'gloamharbor';
 const [skel, hm, manifest] = await Promise.all([
