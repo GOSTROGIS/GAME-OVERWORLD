@@ -106,7 +106,7 @@ for (const { skel, hm, ox, oy } of loaded) {
       const ex = Math.min(c, n - 1 - c) / n, ey = Math.min(r, n - 1 - r) / n;
       const wob = Math.sin(x * 0.00035 + Math.sin(y * 0.00027) * 2.1) *
                   Math.cos(y * 0.00031 + Math.sin(x * 0.00023) * 1.7);
-      const edge = Math.min(1, Math.max(0, (Math.min(ex, ey) + wob * 0.035) / 0.22));
+      const edge = Math.min(1, Math.max(0, (Math.min(ex, ey) + wob * 0.06) / 0.24));
       const fade = edge * edge * (3 - 2 * edge);
       h = 0.2 + (Math.max(h, -8) - 0.2) * fade;
       pos.push(x, h, -y);
@@ -374,7 +374,8 @@ renderer.setAnimationLoop(() => {
   for (const { el, pos, primary } of labels) {
     const v = pos.clone().project(camera);
     const sy = (-v.y * 0.5 + 0.5) * box.clientHeight;
-    el.style.display = v.z < 1 && (primary || camDist < 130000) && sy > 96 ? 'block' : 'none';
+    const near = pos.distanceTo(controls.target) < Math.max(60000, camDist * 2.4);
+    el.style.display = v.z < 1 && (primary || camDist < 130000) && sy > 96 && near ? 'block' : 'none';
     const half = el.offsetWidth / 2 + 4;
     const lx = Math.min(box.clientWidth - half, Math.max(half, (v.x * 0.5 + 0.5) * box.clientWidth));
     el.style.left = lx + 'px';
