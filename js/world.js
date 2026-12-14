@@ -181,7 +181,7 @@ for (const { skel, hm, ox, oy } of loaded) {
       const skinW = h < 0.5 ? 0.08 : h < 2 ? 0.85 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
       tmp.lerp(tint, skinW * Math.max(fade, 0.35));
       col.push(tmp.r, tmp.g, tmp.b);
-      uv.push(x / 420, y / 420);
+      uv.push((x - xMin) / 420, (y - yMin) / 420);
     }
     for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) {
       const a = r * n + c, b = a + 1, d = a + n, e = d + 1;
@@ -215,7 +215,7 @@ for (const { skel, hm, ox, oy } of loaded) {
       const flat = []; sp.forEach(p => flat.push(p[0], p[1]));
       const tris = earcut(flat);
       const roofStart = vi;
-      sp.forEach(p => { pos.push(p[0] + ox, top, -(p[1] + oy)); col.push(c.r * 0.72, c.g * 0.72, c.b * 0.72); uv.push((p[0] + ox) / 55, (p[1] + oy) / 55); });
+      sp.forEach(p => { pos.push(p[0] + ox, top, -(p[1] + oy)); col.push(c.r * 0.72, c.g * 0.72, c.b * 0.72); uv.push(p[0] / 55, p[1] / 55); });
       vi += sp.length;
       for (let t = 0; t < tris.length; t += 3) idx.push(roofStart + tris[t], roofStart + tris[t + 2], roofStart + tris[t + 1]);
       for (let i = 0; i < sp.length; i++) {
@@ -224,7 +224,7 @@ for (const { skel, hm, ox, oy } of loaded) {
         pos.push(p[0] + ox, gb, -(p[1] + oy), q[0] + ox, gb, -(q[1] + oy),
                  q[0] + ox, top, -(q[1] + oy), p[0] + ox, top, -(p[1] + oy));
         for (let k = 0; k < 4; k++) col.push(c.r, c.g, c.b);
-        uv.push((p[0] + ox) / 55, gb / 55, (q[0] + ox) / 55, gb / 55, (q[0] + ox) / 55, top / 55, (p[0] + ox) / 55, top / 55);
+        uv.push(p[0] / 55, gb / 55, q[0] / 55, gb / 55, q[0] / 55, top / 55, p[0] / 55, top / 55);
         idx.push(vi, vi + 1, vi + 2, vi, vi + 2, vi + 3); vi += 4;
       }
     });
