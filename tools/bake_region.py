@@ -192,7 +192,7 @@ n = 2 ** z
 px = ((lons + 180) / 360 * n * 256 - x0 * 256).astype(int)
 py = ((1 - np.arcsinh(np.tan(np.radians(lats))) / np.pi) / 2 * n * 256 - y0 * 256).astype(int)
 px = np.clip(px, 0, mosaic.shape[1] - 1); py = np.clip(py, 0, mosaic.shape[0] - 1)
-grid = np.rint(mosaic[np.ix_(py, px)]).astype(np.int16)  # row 0 = north edge
+grid = np.clip(np.rint(mosaic[np.ix_(py, px)]), -12, 6000).astype(np.int16)  # row 0 = north; clamp terrarium no-data pits
 hm = {"region": SLUG, "bbox": BBOX, "grid": GRID,
       "encoding": "base64 Int16 little-endian metres, row-major, row 0 = north",
       "min": int(grid.min()), "max": int(grid.max()),
