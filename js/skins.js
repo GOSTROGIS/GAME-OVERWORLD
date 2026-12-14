@@ -32,6 +32,8 @@ export const SKINS = {
   'Milehouse Row': { ground: 0x544a3c, roof: [0x86745a, 0x64543f, 0xa48e6e], tree: 0x2a4030, accent: 0xe2d2ac, motif: 'milehouse' },
   "Surveyor's Bench": { ground: 0x7a6a4e, roof: [0xa8946e, 0x867452, 0xc4b088], tree: 0x3c4c30, accent: 0xe8d8a8, motif: 'survey bench' },
   'Chainage End': { ground: 0x6e6046, roof: [0x9c8862, 0x7a684a, 0xb8a27c], tree: 0x34442c, accent: 0xdec898, motif: 'chainage' },
+  'Pelt Landing': { ground: 0x5a5c42, roof: [0x8a7a5c, 0x6a5c44, 0xa89474], tree: 0x2c4230, accent: 0xd8c090, motif: 'pelt landing' },
+  'Antler Grove': { ground: 0x52583e, roof: [0x7e7054, 0x60543e, 0x9c8a68], tree: 0x283e2c, accent: 0xccb484, motif: 'antler grove' },
   'Dunmire Ferry':   { ground: 0x424e42, roof: [0x6a7264, 0x5a6254, 0x7a8272], tree: 0x22342a, accent: 0xa8b8a0, motif: 'dun mire, ferry grey' },
   'Oyster Parish': { ground: 0x5a5a42, roof: [0x8a8462, 0x6a6448, 0xa8a282], tree: 0x2e4a3a, accent: 0xd4cfa0, motif: 'oyster shell' },
   'Shoalwater Steps': { ground: 0x4a5a52, roof: [0x6a7a72, 0x4e5e56, 0x8a9a92], tree: 0x24443a, accent: 0xa0d4c8, motif: 'shoal steps' },
