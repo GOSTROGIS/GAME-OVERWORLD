@@ -109,9 +109,10 @@ async function buildRegion(r) {
     [skel, hm] = await Promise.all([
       fetch(r.skeleton + '?v=1').then(x => x.json()),
       fetch(r.heightmap + '?v=1').then(x => x.json())]);
-  } catch { r.loading = false; return; }
+  } catch (e) { r.loading = false; document.getElementById('hud').textContent = 'stream failed: ' + e.message; return; }
   const { ox, oy } = r;
-  const group = new THREE.Group(); r.group = group; group.add(group);
+  const group = new THREE.Group(); r.group = group; scene.add(group);
+  try {
   const [S, W, N, E] = skel.bbox, lat0 = skel.origin.lat, lon0 = skel.origin.lon;
   const kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
   const xMin = (W - lon0) * kx + ox, xMax = (E - lon0) * kx + ox;
@@ -324,6 +325,7 @@ async function buildRegion(r) {
     group.add(trees);
     lodGroups.push({ slug: r.slug, mesh: trees, cx: (xMin + xMax) / 2, cy: (yMin + yMax) / 2, range: 80000 });
   }
+  } catch (e) { document.getElementById('hud').textContent = 'build failed ' + r.slug + ': ' + e.message; dropRegion(r); }
   r.loading = false;
 }
 function dropRegion(r) {
@@ -444,7 +446,7 @@ renderer.setAnimationLoop(() => {
   }
   const camDist = camera.position.distanceTo(controls.target);
   if (location.search.includes('debug')) document.getElementById('hud').textContent =
-    `v69 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
+    `v70 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length} built ${loaded.filter(r=>r.group).map(r=>r.slug).join(',')}`;
   scene.fog.near = camDist * 2.4; scene.fog.far = camDist * 7;
   const wantFar = Math.max(300000, camDist * 30);
   if (Math.abs(camera.far - wantFar) / wantFar > 0.25) { camera.far = wantFar; camera.near = Math.max(2, camDist / 500); camera.updateProjectionMatrix(); }
