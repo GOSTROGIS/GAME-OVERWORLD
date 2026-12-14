@@ -1,0 +1,279 @@
+// Unified world map: every baked region in ONE scene, one shared metre
+// frame anchored at Hearthmere (Squamish). Regions sit at their real
+// relative geography; faction territory weights are computed globally
+// across all settlements, so skins blend seamlessly across region seams.
+// Terrain edges skirt down to the base plane so patches merge into the
+// world instead of floating as cut-outs. New regions: add one entry to
+// REGIONS and they stitch in.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import earcut from 'earcut';
+import { territoryField, skinFor, noiseTexture } from './skins.js?v=2';
+
+const WORLD_ORIGIN = { lat: 49.6980743, lon: -123.155861 }; // Hearthmere
+const REGIONS = [
+  { slug: 'howe-sound', skeleton: 'data/proof-howe-sound.json?v=2', heightmap: 'data/proof-heightmap.json?v=2' },
+  { slug: 'gloamharbor', skeleton: 'data/regions/gloamharbor-skeleton.json?v=1', heightmap: 'data/regions/gloamharbor-heightmap.json?v=1' },
+  { slug: 'washhouse-row', skeleton: 'data/regions/washhouse-row-skeleton.json?v=1', heightmap: 'data/regions/washhouse-row-heightmap.json?v=1' },
+  { slug: 'rushlight-fen', skeleton: 'data/regions/rushlight-fen-skeleton.json?v=1', heightmap: 'data/regions/rushlight-fen-heightmap.json?v=1' },
+];
+const kxW = 111320 * Math.cos(WORLD_ORIGIN.lat * Math.PI / 180), kyW = 110540;
+const worldXY = (lat, lon) => [(lon - WORLD_ORIGIN.lon) * kxW, (lat - WORLD_ORIGIN.lat) * kyW];
+
+const loaded = [];
+for (const r of REGIONS) {
+  try {
+    const [skel, hm] = await Promise.all([
+      fetch(r.skeleton).then(x => { if (!x.ok) throw new Error(r.slug); return x.json(); }),
+      fetch(r.heightmap).then(x => { if (!x.ok) throw new Error(r.slug); return x.json(); }),
+    ]);
+    const [ox, oy] = worldXY(skel.origin.lat, skel.origin.lon);
+    loaded.push({ ...r, skel, hm, ox, oy });
+  } catch { /* region not baked yet — stitches in when it lands */ }
+}
+
+// global settlement list in world coordinates -> one territory field
+const settlements = [];
+for (const { skel, ox, oy } of loaded)
+  for (const s of skel.settlements)
+    settlements.push({ ...s, x: s.x + ox, y: s.y + oy });
+const territory = territoryField(settlements);
+const grain = noiseTexture();
+
+const box = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(box.clientWidth, box.clientHeight);
+box.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x10181d);
+scene.fog = new THREE.Fog(0x10181d, 90000, 520000);
+const camera = new THREE.PerspectiveCamera(55, box.clientWidth / box.clientHeight, 20, 900000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.maxPolarAngle = Math.PI * 0.49;
+scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x2c2418, 1.15));
+const sun = new THREE.DirectionalLight(0xffe3b3, 2.2);
+sun.position.set(-60000, 90000, 30000);
+scene.add(sun);
+
+// base plane: the unbuilt world between regions (sea/lowland dark)
+{
+  const base = new THREE.Mesh(new THREE.PlaneGeometry(900000, 900000),
+    new THREE.MeshLambertMaterial({ color: 0x14262e }));
+  base.rotation.x = -Math.PI / 2; base.position.y = -14;
+  scene.add(base);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(900000, 900000),
+    new THREE.MeshLambertMaterial({ color: 0x14333d, transparent: true, opacity: 0.9 }));
+  sea.rotation.x = -Math.PI / 2; sea.position.y = 0.6;
+  scene.add(sea);
+}
+
+let totalBuildings = 0, totalTrees = 0;
+const bounds = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
+
+for (const { skel, hm, ox, oy } of loaded) {
+  const [S, W, N, E] = skel.bbox, lat0 = skel.origin.lat, lon0 = skel.origin.lon;
+  const kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
+  const xMin = (W - lon0) * kx + ox, xMax = (E - lon0) * kx + ox;
+  const yMin = (S - lat0) * ky + oy, yMax = (N - lat0) * ky + oy;
+  bounds.x0 = Math.min(bounds.x0, xMin); bounds.x1 = Math.max(bounds.x1, xMax);
+  bounds.y0 = Math.min(bounds.y0, yMin); bounds.y1 = Math.max(bounds.y1, yMax);
+  const G = hm.grid;
+  const raw = Uint8Array.from(atob(hm.data), c => c.charCodeAt(0));
+  const grid = new Int16Array(raw.buffer);
+  const heightAt = (x, y) => { // world coords
+    const col = Math.min(G - 1, Math.max(0, (x - xMin) / (xMax - xMin) * (G - 1)));
+    const row = Math.min(G - 1, Math.max(0, (yMax - y) / (yMax - yMin) * (G - 1)));
+    const c0 = Math.floor(col), r0 = Math.floor(row);
+    const c1 = Math.min(G - 1, c0 + 1), r1 = Math.min(G - 1, r0 + 1);
+    const fx = col - c0, fy = row - r0;
+    const a = grid[r0 * G + c0], b = grid[r0 * G + c1], c = grid[r1 * G + c0], d = grid[r1 * G + c1];
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  };
+
+  // terrain with skirted, fading edges
+  {
+    const step = 3, n = Math.floor((G - 1) / step) + 1;
+    const pos = [], col = [], idx = [], uv = [], tint = new THREE.Color(), tmp = new THREE.Color();
+    const cLow = new THREE.Color(0x39543a), cForest = new THREE.Color(0x24402c),
+          cRock = new THREE.Color(0x6b6259), cSnow = new THREE.Color(0xe8e4da),
+          cShore = new THREE.Color(0x8a7a5c), cBase = new THREE.Color(0x1a2c30);
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const x = xMin + (xMax - xMin) * c / (n - 1);
+      const y = yMax - (yMax - yMin) * r / (n - 1);
+      let h = heightAt(x, y);
+      // edge fade: last 6% of the patch sinks to the base plane
+      const ex = Math.min(c, n - 1 - c) / n, ey = Math.min(r, n - 1 - r) / n;
+      const edge = Math.min(1, Math.min(ex, ey) / 0.06);
+      const fade = edge * edge * (3 - 2 * edge);
+      h = -12 + (Math.max(h, -8) + 12) * fade;
+      pos.push(x, h, -y);
+      if (h < 2) tmp.copy(cShore);
+      else if (h < 350) tmp.copy(cLow).lerp(cForest, h / 350);
+      else if (h < 1400) tmp.copy(cForest).lerp(cRock, (h - 350) / 1050);
+      else tmp.copy(cRock).lerp(cSnow, Math.min(1, (h - 1400) / 700));
+      territory.groundAt(x, y, tint);
+      const skinW = h < 2 ? 0.35 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
+      tmp.lerp(tint, skinW * fade).lerp(cBase, (1 - fade) * 0.85);
+      col.push(tmp.r, tmp.g, tmp.b);
+      uv.push(x / 420, y / 420);
+    }
+    for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) {
+      const a = r * n + c, b = a + 1, d = a + n, e = d + 1;
+      idx.push(a, d, b, b, d, e);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain })));
+  }
+
+  // buildings, skin palette by global territory
+  {
+    const pos = [], col = [], idx = [], uv = []; let vi = 0;
+    const cache = new Map();
+    const palFor = skin => { if (!cache.has(skin)) cache.set(skin, skin.roof.map(h => new THREE.Color(h))); return cache.get(skin); };
+    skel.buildings.forEach((b, bi) => {
+      const pts = b.p; if (pts.length < 3) return;
+      const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length + ox;
+      const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length + oy;
+      const base = Math.max(heightAt(cx, cy), 0.5), top = base + b.h;
+      const pal = palFor(territory.dominantAt(cx, cy));
+      const c = pal[bi % pal.length];
+      const flat = []; pts.forEach(p => flat.push(p[0], p[1]));
+      const tris = earcut(flat);
+      const roofStart = vi;
+      pts.forEach(p => { pos.push(p[0] + ox, top, -(p[1] + oy)); col.push(c.r * 0.72, c.g * 0.72, c.b * 0.72); uv.push((p[0] + ox) / 55, (p[1] + oy) / 55); });
+      vi += pts.length;
+      for (let t = 0; t < tris.length; t += 3) idx.push(roofStart + tris[t], roofStart + tris[t + 2], roofStart + tris[t + 1]);
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i], q = pts[(i + 1) % pts.length];
+        const gb = Math.max(heightAt(p[0] + ox, p[1] + oy), 0.5) - 1;
+        pos.push(p[0] + ox, gb, -(p[1] + oy), q[0] + ox, gb, -(q[1] + oy),
+                 q[0] + ox, top, -(q[1] + oy), p[0] + ox, top, -(p[1] + oy));
+        for (let k = 0; k < 4; k++) col.push(c.r, c.g, c.b);
+        uv.push((p[0] + ox) / 55, gb / 55, (q[0] + ox) / 55, gb / 55, (q[0] + ox) / 55, top / 55, (p[0] + ox) / 55, top / 55);
+        idx.push(vi, vi + 1, vi + 2, vi, vi + 2, vi + 3); vi += 4;
+      }
+    });
+    totalBuildings += skel.counts.buildings;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain })));
+  }
+
+  // roads + water lines
+  const lines = (list, color, lift, filter) => {
+    const pos = [];
+    for (const item of list) {
+      const pts = item.p || item;
+      if (filter && !filter(item)) continue;
+      for (let i = 0; i + 1 < pts.length; i++)
+        for (const p of [pts[i], pts[i + 1]])
+          pos.push(p[0] + ox, Math.max(heightAt(p[0] + ox, p[1] + oy), 0.8) + lift, -(p[1] + oy));
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    scene.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color })));
+  };
+  lines(skel.roads, 0xd8c9a3, 2.5, r => ['motorway', 'trunk', 'primary', 'secondary'].includes(r.c));
+  lines(skel.roads, 0x8f8574, 2, r => !['motorway', 'trunk', 'primary', 'secondary'].includes(r.c));
+  lines(skel.waterLines, 0x3d7ea6, 1.5);
+  lines(skel.coastline, 0xd8c9a3, 1.5);
+
+  // trees inside real forest polygons, territory-coloured
+  {
+    let seed = 1234567;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    const inPoly = (x, y, poly) => {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [xi, yi] = poly[i], [xj, yj] = poly[j];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+      }
+      return inside;
+    };
+    const polys = skel.forest.map(p => {
+      const xs = p.map(q => q[0]), ys = p.map(q => q[1]);
+      return { p, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    }).filter(o => o.p.length > 3);
+    const spots = [];
+    for (let attempt = 0; polys.length && attempt < 70000 && spots.length < 12000; attempt++) {
+      const o = polys[Math.floor(rnd() * polys.length)];
+      const x = o.x0 + rnd() * (o.x1 - o.x0), y = o.y0 + rnd() * (o.y1 - o.y0);
+      const h = heightAt(x + ox, y + oy);
+      if (h < 3 || h > 1350) continue;
+      if (Math.abs(heightAt(x + ox + 40, y + oy) - h) + Math.abs(heightAt(x + ox, y + oy + 40) - h) > 55) continue;
+      if (inPoly(x, y, o.p)) spots.push([x + ox, h, y + oy]);
+    }
+    totalTrees += spots.length;
+    const cone = new THREE.ConeGeometry(9, 34, 5); cone.translate(0, 17, 0);
+    const trees = new THREE.InstancedMesh(cone, new THREE.MeshLambertMaterial({ color: 0xffffff }), spots.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3();
+    spots.forEach(([x, h, y], i) => {
+      const sc = 0.7 + rnd() * 0.9;
+      m.compose(new THREE.Vector3(x, h - 1, -y), q, sv.set(sc, sc, sc));
+      trees.setMatrixAt(i, m);
+      trees.setColorAt(i, territory.treeAt(x, y, new THREE.Color()));
+    });
+    if (trees.instanceColor) trees.instanceColor.needsUpdate = true;
+    scene.add(trees);
+  }
+}
+
+// settlement markers, labels, fly-to (all regions, one map)
+const labels = [];
+const label = s => s.inworld ? `${s.inworld} · ${s.name}` : s.name;
+for (const s of settlements) {
+  const marker = new THREE.Mesh(new THREE.SphereGeometry(420, 12, 12),
+    new THREE.MeshBasicMaterial({ color: skinFor(s).accent }));
+  marker.position.set(s.x, 700, -s.y);
+  scene.add(marker);
+  const el = document.createElement('div');
+  el.className = 'label';
+  el.style.borderColor = '#' + skinFor(s).accent.toString(16).padStart(6, '0');
+  el.textContent = label(s);
+  box.appendChild(el);
+  labels.push({ el, pos: marker.position.clone() });
+  const btn = document.createElement('button');
+  btn.textContent = label(s);
+  btn.onclick = () => {
+    camera.position.set(s.x - 6500, 4200, -s.y + 8500);
+    controls.target.set(s.x, 100, -s.y);
+  };
+  document.getElementById('fly').appendChild(btn);
+}
+
+const cx = (bounds.x0 + bounds.x1) / 2, cy = (bounds.y0 + bounds.y1) / 2;
+const span = Math.max(bounds.x1 - bounds.x0, bounds.y1 - bounds.y0);
+camera.position.set(cx - span * 0.34, span * 0.52, -cy + span * 0.62);
+controls.target.set(cx, 0, -cy);
+document.getElementById('stats').innerHTML =
+  `<strong>The Hollow March — one world</strong><br>` +
+  `${loaded.length} regions stitched · ${settlements.length} faction areas · ` +
+  `${totalBuildings.toLocaleString()} buildings · ${totalTrees.toLocaleString()} trees`;
+document.getElementById('notes').textContent =
+  'Every baked region on one map at real relative geography, anchored at Hearthmere. ' +
+  'Faction skins blend across region seams; terrain edges fade into the unbuilt world. ' +
+  'New regions stitch in by adding one entry to the region list.';
+
+addEventListener('resize', () => {
+  camera.aspect = box.clientWidth / box.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(box.clientWidth, box.clientHeight);
+});
+renderer.setAnimationLoop(() => {
+  controls.update();
+  for (const { el, pos } of labels) {
+    const v = pos.clone().project(camera);
+    el.style.display = v.z < 1 ? 'block' : 'none';
+    el.style.left = (v.x * 0.5 + 0.5) * box.clientWidth + 'px';
+    el.style.top = (-v.y * 0.5 + 0.5) * box.clientHeight + 'px';
+  }
+  renderer.render(scene, camera);
+});
