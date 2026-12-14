@@ -341,7 +341,7 @@ for (const { skel, hm, ox, oy } of loaded) {
 
 // settlement markers, labels, fly-to (all regions, one map)
 const labels = [], markers = [];
-const APPROACH = { 'Last Bed Hospice': [-500, 2600, 3600], 'Hearthmere': [-1900, 2400, 3400], 'Ninth Mile Inn': [-600, 1700, 2500], 'Mirror-Salt Court': [-1700, 1600, 3400], 'Cairnmarket': [-520, 520, 950], 'Smothered Kiln': [-1700, 1600, 3400] };
+const APPROACH = { 'Last Bed Hospice': [-500, 2600, 3600], 'Hearthmere': [-1900, 2400, 3400], 'Ninth Mile Inn': [-600, 1700, 2500], 'Mirror-Salt Court': [-1700, 2900, 3400, 1400], 'Cairnmarket': [-900, 1500, 1900, 420], 'Smothered Kiln': [-1700, 1600, 3400, 300], 'Pale Measure': [-1900, 2900, 2700, 1400], 'White Meridian': [-1900, 3400, 2700, 1900], 'Unclaimed Fields': [-1900, 3800, 2700, 2400], 'Blind Serai': [-1900, 2800, 2700, 1300], 'Salt Watch Gate': [-1900, 3200, 2700, 1700], 'White Wells': [-1900, 2400, 2700, 900], 'Far Mile Depot': [-1900, 2600, 2700, 1100], 'Court Common (circuit)': [-1900, 2800, 2700, 1300] };
 const label = s => s.inworld ? `${s.inworld} · ${s.name}` : s.name;
 for (const s of settlements) {
   const marker = new THREE.Mesh(new THREE.SphereGeometry(420, 12, 12),
@@ -359,7 +359,7 @@ for (const s of settlements) {
   btn.onclick = () => {
     const ap = APPROACH[s.inworld] || [-1900, 1900, 2700];
     camera.position.set(s.x + ap[0], ap[1], -s.y + ap[2]);
-    controls.target.set(s.x, 100, -s.y);
+    controls.target.set(s.x, ap[3] || 100, -s.y);
   };
   document.getElementById('fly').appendChild(btn);
 }
@@ -385,7 +385,7 @@ for (const s of settlements) if (MOUTHS.includes(s.inworld)) {
   const dark = new THREE.Mesh(new THREE.CircleGeometry(340, 24),
     new THREE.MeshBasicMaterial({ color: 0x05080a }));
   dark.position.y = 525; gate.add(dark);
-  gate.position.set(s.x + 180, 0, -s.y - 260);
+  gate.position.set(s.x + 180, 0, -s.y + 700);
   gate.rotation.y = -Math.PI / 5;
   scene.add(gate);
 }
