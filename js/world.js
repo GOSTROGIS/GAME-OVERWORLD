@@ -235,6 +235,7 @@ for (const { skel, hm, ox, oy } of loaded) {
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx); geo.computeVertexNormals();
     const bMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain }));
+    bMesh.frustumCulled = false;
     scene.add(bMesh);
     lodGroups.push({ mesh: bMesh, cx: (xMin + xMax) / 2, cy: (yMin + yMax) / 2, range: 110000 });
   }
