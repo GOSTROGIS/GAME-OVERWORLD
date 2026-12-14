@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Hollow March — Overworld Atlas</title>
+<meta name="description" content="The overworld of The Hollow March: every faction homed on a real place's skeleton, connected by real forests, rivers, coasts and roads. Every being original; no generic filler.">
+<link rel="stylesheet" href="css/atlas.css">
+</head>
+<body>
+<header>
+  <h1>The Hollow March <span>Overworld Atlas</span></h1>
+  <p class="tagline">Real places as skeleton, original souls. Every character and enemy
+  has depth — no generic filler anywhere. The Sill Yard is merely the proving ground;
+  this is the world they earn a place in.</p>
+  <nav>
+    <a href="https://gostrogis.github.io/GAME/fight/">Sill Yard</a>
+    <a href="https://gostrogis.github.io/GAME/factions/">Faction registers</a>
+    <a href="https://gostrogis.github.io/GAME/models/">Model gallery</a>
+    <a href="https://github.com/GOSTROGIS/GAME">GAME repo</a>
+    <a href="https://github.com/GOSTROGIS/GAME-factionless-studio">Factionless studio</a>
+    <a href="https://github.com/GOSTROGIS/GAME-enemy-studio">Enemy studio</a>
+    <a href="https://github.com/GOSTROGIS/GAME-afterward-studio">Afterward studio</a>
+    <a href="https://github.com/GOSTROGIS/GAME-OVERWORLD">This repo</a>
+  </nav>
+</header>
+
+<main>
+  <section id="map-section">
+    <h2>World graph</h2>
+    <p id="map-note">Settlements appear here as each faction is homed on a real place.
+    Routes follow real forest belts, rivers, coasts, passes and roads.</p>
+    <canvas id="map" width="1200" height="560" aria-label="Overworld map"></canvas>
+    <div id="detail" hidden></div>
+  </section>
+
+  <section id="factions-section">
+    <h2>Factions <span id="faction-count"></span></h2>
+    <p>Reconciled from the GAME faction registers. Each faction gets a reviewed
+    profile and a real-world home whose geography fits its life.</p>
+    <input id="filter" type="search" placeholder="Filter factions, regions…" aria-label="Filter factions">
+    <div id="factions"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Built on SlipCurve GIS + Landbraid funnel data and free/open sources
+  (© OpenStreetMap contributors, ODbL, where used). Provenance and licences are
+  recorded per settlement in <a href="data/world.json">data/world.json</a>.</p>
+</footer>
+<script src="js/atlas.js"></script>
+</body>
+</html>
