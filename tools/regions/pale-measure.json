@@ -1,0 +1,34 @@
+{
+ "title": "Pale Measure \u2014 Great Salt Lake valley",
+ "bbox": [
+  40.62,
+  -112.05,
+  40.95,
+  -111.75
+ ],
+ "origin": [
+  40.76,
+  -111.89
+ ],
+ "settlements": [
+  {
+   "name": "Salt Lake City, UT",
+   "inworld": "Pale Measure",
+   "lat": 40.76,
+   "lon": -111.89
+  },
+  {
+   "name": "Murray, UT",
+   "inworld": "Weigh House Rows",
+   "lat": 40.66,
+   "lon": -111.89
+  },
+  {
+   "name": "Bountiful, UT",
+   "inworld": "Cathedral Terraces",
+   "lat": 40.89,
+   "lon": -111.88
+  }
+ ],
+ "respect": "Shoshone and Ute territory; valley, lake shore and built form are skeleton only, inhabitants and names original."
+}

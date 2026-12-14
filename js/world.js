@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import earcut from 'earcut';
-import { territoryField, skinFor, noiseTexture } from './skins.js?v=12';
+import { territoryField, skinFor, noiseTexture } from './skins.js?v=13';
 
 const WORLD_ORIGIN = { lat: 49.6980743, lon: -123.155861 }; // Hearthmere
 const REGIONS = [
@@ -23,6 +23,17 @@ const REGIONS = [
   { slug: 'court-common', skeleton: 'data/regions/court-common-skeleton.json?v=1', heightmap: 'data/regions/court-common-heightmap.json?v=1' },
   { slug: 'cinderward', skeleton: 'data/regions/cinderward-skeleton.json?v=1', heightmap: 'data/regions/cinderward-heightmap.json?v=1' },
   { slug: 'anchor-field', skeleton: 'data/regions/anchor-field-skeleton.json?v=1', heightmap: 'data/regions/anchor-field-heightmap.json?v=1' },
+  { slug: 'smothered-kiln', skeleton: 'data/regions/smothered-kiln-skeleton.json?v=1', heightmap: 'data/regions/smothered-kiln-heightmap.json?v=1' },
+  { slug: 'cairnmarket', skeleton: 'data/regions/cairnmarket-skeleton.json?v=1', heightmap: 'data/regions/cairnmarket-heightmap.json?v=1' },
+  { slug: 'rime-lantern', skeleton: 'data/regions/rime-lantern-skeleton.json?v=1', heightmap: 'data/regions/rime-lantern-heightmap.json?v=1' },
+  { slug: 'ebb-strand', skeleton: 'data/regions/ebb-strand-skeleton.json?v=1', heightmap: 'data/regions/ebb-strand-heightmap.json?v=1' },
+  { slug: 'pale-measure', skeleton: 'data/regions/pale-measure-skeleton.json?v=1', heightmap: 'data/regions/pale-measure-heightmap.json?v=1' },
+  { slug: 'mirror-salt', skeleton: 'data/regions/mirror-salt-skeleton.json?v=1', heightmap: 'data/regions/mirror-salt-heightmap.json?v=1' },
+  { slug: 'blind-serai', skeleton: 'data/regions/blind-serai-skeleton.json?v=1', heightmap: 'data/regions/blind-serai-heightmap.json?v=1' },
+  { slug: 'white-wells', skeleton: 'data/regions/white-wells-skeleton.json?v=1', heightmap: 'data/regions/white-wells-heightmap.json?v=1' },
+  { slug: 'salt-watch', skeleton: 'data/regions/salt-watch-skeleton.json?v=1', heightmap: 'data/regions/salt-watch-heightmap.json?v=1' },
+  { slug: 'white-meridian', skeleton: 'data/regions/white-meridian-skeleton.json?v=1', heightmap: 'data/regions/white-meridian-heightmap.json?v=1' },
+  { slug: 'unclaimed-fields', skeleton: 'data/regions/unclaimed-fields-skeleton.json?v=1', heightmap: 'data/regions/unclaimed-fields-heightmap.json?v=1' },
   { slug: 'dunmire-ferry', skeleton: 'data/regions/dunmire-ferry-skeleton.json?v=1', heightmap: 'data/regions/dunmire-ferry-heightmap.json?v=1' },
   { slug: 'sluice-chapel', skeleton: 'data/regions/sluice-chapel-skeleton.json?v=1', heightmap: 'data/regions/sluice-chapel-heightmap.json?v=1' },
   { slug: 'rushlight-fen', skeleton: 'data/regions/rushlight-fen-skeleton.json?v=1', heightmap: 'data/regions/rushlight-fen-heightmap.json?v=1' },
@@ -66,12 +77,49 @@ const sun = new THREE.DirectionalLight(0xffe3b3, 2.2);
 sun.position.set(-60000, 90000, 30000);
 scene.add(sun);
 
-// base plane: the unbuilt world between regions (sea/lowland dark)
+// base terrain: one continuous real landmass under every region patch,
+// territory-blended, so regions merge seamlessly instead of floating in void
 {
-  const base = new THREE.Mesh(new THREE.PlaneGeometry(900000, 900000),
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(6000000, 6000000),
     new THREE.MeshLambertMaterial({ color: 0x14333d }));
-  base.rotation.x = -Math.PI / 2; base.position.y = -6;
-  scene.add(base);
+  sea.rotation.x = -Math.PI / 2; sea.position.y = -25;
+  scene.add(sea);
+  try {
+    const hm = await fetch('data/base-heightmap.json?v=1').then(x => x.json());
+    const [S, W, N, E] = hm.bbox, G = hm.grid;
+    const raw = Uint8Array.from(atob(hm.data), c => c.charCodeAt(0));
+    const grid = new Int16Array(raw.buffer);
+    const pos = [], col = [], idx = [], uv = [], tint = new THREE.Color(), tmp = new THREE.Color();
+    const cLow = new THREE.Color(0x39543a), cForest = new THREE.Color(0x24402c),
+          cRock = new THREE.Color(0x6b6259), cSnow = new THREE.Color(0xe8e4da),
+          cShore = new THREE.Color(0x8a7a5c), cSea = new THREE.Color(0x1d4a5a);
+    for (let r = 0; r < G; r++) for (let c = 0; c < G; c++) {
+      const lat = N - (N - S) * r / (G - 1), lon = W + (E - W) * c / (G - 1);
+      const [x, y] = worldXY(lat, lon);
+      const h = grid[r * G + c] - 15; // sit just under region patches
+      pos.push(x, h, -y);
+      if (h < 0.5) tmp.copy(cSea);
+      else if (h < 2) tmp.copy(cShore).lerp(cLow, (h - 0.5) / 1.5);
+      else if (h < 350) tmp.copy(cLow).lerp(cForest, h / 350);
+      else if (h < 1400) tmp.copy(cForest).lerp(cRock, (h - 350) / 1050);
+      else tmp.copy(cRock).lerp(cSnow, Math.min(1, (h - 1400) / 700));
+      territory.groundAt(x, y, tint);
+      const skinW = h < 0.5 ? 0.08 : h < 2 ? 0.85 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
+      tmp.lerp(tint, skinW);
+      col.push(tmp.r, tmp.g, tmp.b);
+      uv.push(x / 420, y / 420);
+    }
+    for (let r = 0; r < G - 1; r++) for (let c = 0; c < G - 1; c++) {
+      const a = r * G + c, b = a + 1, d = a + G, e = d + 1;
+      idx.push(a, d, b, b, d, e);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain })));
+  } catch { /* base not baked yet */ }
 }
 
 let totalBuildings = 0, totalTrees = 0;
@@ -124,7 +172,7 @@ for (const { skel, hm, ox, oy } of loaded) {
       else tmp.copy(cRock).lerp(cSnow, Math.min(1, (h - 1400) / 700));
       territory.groundAt(x, y, tint);
       const skinW = h < 0.5 ? 0.08 : h < 2 ? 0.85 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
-      tmp.lerp(tint, skinW * fade).lerp(cBase, 1 - Math.min(1, fade * 2.2));
+      tmp.lerp(tint, skinW * Math.max(fade, 0.35));
       col.push(tmp.r, tmp.g, tmp.b);
       uv.push(x / 420, y / 420);
     }
