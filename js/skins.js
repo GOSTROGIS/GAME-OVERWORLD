@@ -8,15 +8,15 @@ import * as THREE from 'three';
 
 // keyed by in-world settlement name; fallback is a hashed skin
 export const SKINS = {
-  'Ember Gate':      { ground: 0x5a4232, roof: [0x6e4a38, 0x7d5640, 0x5d3f30], tree: 0x2c3a26, accent: 0xe07b39, motif: 'ember ash, slag roofs' },
-  'Hearthmere':      { ground: 0x4d5a38, roof: [0x9a7a54, 0x8a6a48, 0xa8895e], tree: 0x27452e, accent: 0xd9a441, motif: 'hearth amber, timber' },
-  'Rootshade':       { ground: 0x2e4d34, roof: [0x5d6b4a, 0x4c5c3e, 0x6b7a54], tree: 0x1c3d26, accent: 0x7fb069, motif: 'moss, root-dark green' },
-  'Gloamharbor':     { ground: 0x3a4d4a, roof: [0x5a6b6e, 0x4a5c60, 0x68787a], tree: 0x22382e, accent: 0x4fb3a9, motif: 'gloam teal, wet slate' },
+  'Ember Gate':      { ground: 0x6e4526, roof: [0x9a5a34, 0xaa683c, 0x864c2c], tree: 0x2c3a26, accent: 0xe07b39, motif: 'ember ash, slag roofs' },
+  'Hearthmere':      { ground: 0x5c6636, roof: [0xb08a4e, 0xa07a42, 0xc09a5a], tree: 0x27452e, accent: 0xd9a441, motif: 'hearth amber, timber' },
+  'Rootshade':       { ground: 0x24543a, roof: [0x4e6e42, 0x40603a, 0x5c7e4e], tree: 0x1c3d26, accent: 0x7fb069, motif: 'moss, root-dark green' },
+  'Gloamharbor':     { ground: 0x2e5250, roof: [0x4e7a7e, 0x406a6e, 0x5c8a8e], tree: 0x22382e, accent: 0x4fb3a9, motif: 'gloam teal, wet slate' },
   'Lowtide Warrens': { ground: 0x55604a, roof: [0x8a8266, 0x7a7258, 0x98906e], tree: 0x2e4028, accent: 0xc2b280, motif: 'mudflat khaki' },
   'North Jetty':     { ground: 0x4a5a5e, roof: [0x707a7c, 0x606a6c, 0x7e888a], tree: 0x26383a, accent: 0x9fd8e8, motif: 'jetty stone, sea glass' },
-  'Washhouse Row':   { ground: 0x46525e, roof: [0x8fa3b8, 0x7c92a8, 0xa3b5c6], tree: 0x24382e, accent: 0xdfe9f2, motif: 'slate blue, soap white' },
-  'Inlet Foot':      { ground: 0x4d5c46, roof: [0x94866a, 0x84755c, 0xa49478], tree: 0x2a4530, accent: 0xb8c97a, motif: 'inlet reed, weathered wood' },
-  'Cove of Bells':   { ground: 0x3e5648, roof: [0x6e7f6a, 0x5e705c, 0x7e8f78], tree: 0x1f4030, accent: 0xe8d28a, motif: 'bell bronze, cove green' },
+  'Washhouse Row':   { ground: 0x3e5468, roof: [0xa8c4dc, 0x94b4d0, 0xbcd4e8], tree: 0x24382e, accent: 0xdfe9f2, motif: 'slate blue, soap white' },
+  'Inlet Foot':      { ground: 0x52683e, roof: [0xa8946a, 0x98845c, 0xb8a478], tree: 0x2a4530, accent: 0xb8c97a, motif: 'inlet reed, weathered wood' },
+  'Cove of Bells':   { ground: 0x2e5c4a, roof: [0x5e8a6a, 0x4e7a5c, 0x6e9a78], tree: 0x1f4030, accent: 0xe8d28a, motif: 'bell bronze, cove green' },
   'Rushlight Fen':   { ground: 0x5c6242, roof: [0xa39a6e, 0x938a5e, 0xb3aa7e], tree: 0x35482a, accent: 0xf2d16b, motif: 'rushlight gold, fen reed' },
   'Dunmire Ferry':   { ground: 0x424e42, roof: [0x6a7264, 0x5a6254, 0x7a8272], tree: 0x22342a, accent: 0xa8b8a0, motif: 'dun mire, ferry grey' },
   'Sluice Chapel':   { ground: 0x3f5058, roof: [0x647882, 0x546872, 0x748892], tree: 0x24383c, accent: 0x7fc4d8, motif: 'lock water, chapel stone' },
@@ -97,7 +97,7 @@ export function noiseTexture() {
     const a = coarse[cy * 32 + cx], b = coarse[cy * 32 + (cx + 1) % 32];
     const c = coarse[((cy + 1) % 32) * 32 + cx], d = coarse[((cy + 1) % 32) * 32 + (cx + 1) % 32];
     const smooth = a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
-    const v = 205 + smooth * 38 + rnd() * 14 + Math.sin((x + y * 2) * 0.11) * 4;
+    const v = 168 + smooth * 66 + rnd() * 22 + Math.sin((x + y * 2) * 0.11) * 4;
     const i = (y * S + x) * 4;
     img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.min(255, v);
     img.data[i + 3] = 255;

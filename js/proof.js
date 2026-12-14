@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import earcut from 'earcut';
-import { territoryField, skinFor, noiseTexture } from './skins.js?v=1';
+import { territoryField, skinFor, noiseTexture } from './skins.js?v=2';
 
 const [skel, hm] = await Promise.all([
   fetch('data/proof-howe-sound.json?v=2').then(r => r.json()),
@@ -66,7 +66,7 @@ scene.add(sun);
     // faction area skin: ground tint blended across territory edges,
     // strongest in the lowlands where the faction actually lives
     territory.groundAt(x, y, tint);
-    const skinW = h < 2 ? 0.25 : Math.max(0, 0.62 - Math.max(0, h - 250) / 1100);
+    const skinW = h < 2 ? 0.35 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
     tmp.lerp(tint, skinW);
     col.push(tmp.r, tmp.g, tmp.b);
     uv.push(x / 420, y / 420);
