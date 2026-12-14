@@ -355,7 +355,7 @@ for (const { skel, hm, ox, oy } of loaded) {
 
 // settlement markers, labels, fly-to (all regions, one map)
 const labels = [], markers = [];
-const APPROACH = { 'Last Bed Hospice': [-500, 2600, 3600], 'Hearthmere': [-1900, 2400, 3400], 'Ninth Mile Inn': [-600, 1700, 2500], 'Mirror-Salt Court': [-1700, 2900, 3400, 1400], 'Smothered Kiln': [-1700, 1600, 3400, 300], 'Pale Measure': [-1900, 2900, 2700, 1400], 'White Meridian': [-1900, 3400, 2700, 1900], 'Unclaimed Fields': [-1900, 3800, 2700, 2400], 'Blind Serai': [-1900, 2800, 2700, 1300], 'Salt Watch Gate': [-1900, 3200, 2700, 1700], 'White Wells': [-1900, 2400, 2700, 900], 'Court Common (circuit)': [-1900, 2800, 2700, 1300] };
+const APPROACH = { 'Last Bed Hospice': [-500, 2600, 3600], 'Hearthmere': [-1900, 2400, 3400], 'Ninth Mile Inn': [-600, 1700, 2500], 'Mirror-Salt Court': [-900, 2100, 1700, 1400], 'Smothered Kiln': [-900, 1100, 1700, 300] };
 const label = s => s.inworld ? `${s.inworld} · ${s.name}` : s.name;
 for (const s of settlements) {
   const marker = new THREE.Mesh(new THREE.SphereGeometry(420, 12, 12),
@@ -451,7 +451,7 @@ renderer.setAnimationLoop(() => {
   controls.update();
   const camDist = camera.position.distanceTo(controls.target);
   if (location.search.includes('debug')) document.getElementById('hud').textContent =
-    `v58 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
+    `v59 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
   scene.fog.near = camDist * 2.4; scene.fog.far = camDist * 7;
   const wantFar = Math.max(300000, camDist * 30);
   if (Math.abs(camera.far - wantFar) / wantFar > 0.25) { camera.far = wantFar; camera.near = Math.max(2, camDist / 500); camera.updateProjectionMatrix(); }
