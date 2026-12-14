@@ -220,7 +220,26 @@ for (const { skel, hm, ox, oy } of loaded) {
   };
   lines(skel.roads, 0xd8c9a3, 2.5, r => ['motorway', 'trunk', 'primary', 'secondary'].includes(r.c));
   lines(skel.roads, 0x8f8574, 2, r => !['motorway', 'trunk', 'primary', 'secondary'].includes(r.c));
-  lines(skel.waterLines, 0x3d7ea6, 1.5);
+  // water ribbons: channels as filled strips, not dashes
+  {
+    const pos = [], idx = []; let vi = 0;
+    for (const item of skel.waterLines) {
+      const pts = item.p || item;
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+        if (len < 60) continue;
+        const nx = -dy / len * 22, ny = dx / len * 22;
+        pos.push(a[0] + nx + ox, 1.0, -(a[1] + ny + oy), a[0] - nx + ox, 1.0, -(a[1] - ny + oy),
+                 b[0] - nx + ox, 1.0, -(b[1] - ny + oy), b[0] + nx + ox, 1.0, -(b[1] + ny + oy));
+        idx.push(vi, vi + 1, vi + 2, vi, vi + 2, vi + 3); vi += 4;
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x24566b })));
+  }
   lines(skel.coastline, 0xd8c9a3, 1.5);
 
   // trees inside real forest polygons, territory-coloured
