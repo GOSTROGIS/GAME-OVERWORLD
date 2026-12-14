@@ -28,6 +28,8 @@ export const SKINS = {
   'Darkwater Crossing': { ground: 0x24382e, roof: [0x3c4c42, 0x2a382f, 0x4e6054], tree: 0x10241a, accent: 0x7fb8a8, motif: 'darkwater' },
   'Linen Fields': { ground: 0x8a8a72, roof: [0xd8d4c2, 0xb8b49c, 0xece8d8], tree: 0x3a5238, accent: 0xf2ecd8, motif: 'linen fields' },
   'Canyon Gate': { ground: 0x4a5248, roof: [0x6a7264, 0x4c544a, 0x828a7c], tree: 0x1e3a28, accent: 0xc8d8b8, motif: 'canyon gate' },
+  "Widow's Landing": { ground: 0x4c4438, roof: [0x7a6a52, 0x5a4c38, 0x96866a], tree: 0x24382a, accent: 0xd8c8a0, motif: 'widow landing' },
+  'Milehouse Row': { ground: 0x544a3c, roof: [0x86745a, 0x64543f, 0xa48e6e], tree: 0x2a4030, accent: 0xe2d2ac, motif: 'milehouse' },
   'Dunmire Ferry':   { ground: 0x424e42, roof: [0x6a7264, 0x5a6254, 0x7a8272], tree: 0x22342a, accent: 0xa8b8a0, motif: 'dun mire, ferry grey' },
   'Oyster Parish': { ground: 0x5a5a42, roof: [0x8a8462, 0x6a6448, 0xa8a282], tree: 0x2e4a3a, accent: 0xd4cfa0, motif: 'oyster shell' },
   'Shoalwater Steps': { ground: 0x4a5a52, roof: [0x6a7a72, 0x4e5e56, 0x8a9a92], tree: 0x24443a, accent: 0xa0d4c8, motif: 'shoal steps' },
