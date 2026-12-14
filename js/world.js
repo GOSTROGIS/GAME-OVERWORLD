@@ -448,6 +448,8 @@ renderer.setAnimationLoop(() => {
   controls.update();
   const camDist = camera.position.distanceTo(controls.target);
   scene.fog.near = camDist * 2.4; scene.fog.far = camDist * 7;
+  const wantFar = Math.max(300000, camDist * 30);
+  if (Math.abs(camera.far - wantFar) / wantFar > 0.25) { camera.far = wantFar; camera.near = Math.max(2, camDist / 500); camera.updateProjectionMatrix(); }
   const ms = Math.min(1, Math.max(0.06, camDist / 260000));
   for (const mk of markers) mk.scale.setScalar(ms);
   for (const d of discs) d.visible = camDist > 120000;
