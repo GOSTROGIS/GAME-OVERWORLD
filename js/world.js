@@ -102,7 +102,9 @@ for (const { skel, hm, ox, oy } of loaded) {
       let h = heightAt(x, y);
       // edge fade: last 6% of the patch sinks to the base plane
       const ex = Math.min(c, n - 1 - c) / n, ey = Math.min(r, n - 1 - r) / n;
-      const edge = Math.min(1, Math.min(ex, ey) / 0.22);
+      const wob = Math.sin(x * 0.00035 + Math.sin(y * 0.00027) * 2.1) *
+                  Math.cos(y * 0.00031 + Math.sin(x * 0.00023) * 1.7);
+      const edge = Math.min(1, Math.max(0, (Math.min(ex, ey) + wob * 0.035) / 0.22));
       const fade = edge * edge * (3 - 2 * edge);
       h = 0.2 + (Math.max(h, -8) - 0.2) * fade;
       pos.push(x, h, -y);
@@ -166,6 +168,23 @@ for (const { skel, hm, ox, oy } of loaded) {
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx); geo.computeVertexNormals();
     scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain })));
+  }
+
+  // water polygon surfaces
+  {
+    const pos = [], idx = []; let vi = 0;
+    for (const poly of skel.waterPolygons) {
+      if (poly.length < 3) continue;
+      const flat = []; poly.forEach(p => flat.push(p[0], p[1]));
+      const tris = earcut(flat);
+      poly.forEach(p => pos.push(p[0] + ox, 1.1, -(p[1] + oy)));
+      for (let t = 0; t < tris.length; t += 3) idx.push(vi + tris[t], vi + tris[t + 2], vi + tris[t + 1]);
+      vi += poly.length;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x1d4a5a })));
   }
 
   // roads + water lines
