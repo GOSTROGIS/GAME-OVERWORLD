@@ -123,7 +123,7 @@ scene.add(sun);
       else if (h < 1400) tmp.copy(cForest).lerp(cRock, (h - 350) / 1050);
       else tmp.copy(cRock).lerp(cSnow, Math.min(1, (h - 1400) / 700));
       territory.groundAt(x, y, tint);
-      const skinW = h < 0.5 ? 0.08 : h < 2 ? 0.85 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
+      const skinW = h < 2 ? 0 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
       tmp.lerp(tint, skinW);
       col.push(tmp.r, tmp.g, tmp.b);
       uv.push(c / 6, r / 6);
@@ -460,7 +460,7 @@ renderer.setAnimationLoop(() => {
   controls.update();
   const camDist = camera.position.distanceTo(controls.target);
   if (location.search.includes('debug')) document.getElementById('hud').textContent =
-    `v63 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
+    `v64 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
   scene.fog.near = camDist * 2.4; scene.fog.far = camDist * 7;
   const wantFar = Math.max(300000, camDist * 30);
   if (Math.abs(camera.far - wantFar) / wantFar > 0.25) { camera.far = wantFar; camera.near = Math.max(2, camDist / 500); camera.updateProjectionMatrix(); }
