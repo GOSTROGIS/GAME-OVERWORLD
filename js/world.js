@@ -373,11 +373,12 @@ renderer.setAnimationLoop(() => {
   }
   for (const { el, pos, primary } of labels) {
     const v = pos.clone().project(camera);
-    el.style.display = v.z < 1 && (primary || camDist < 130000) ? 'block' : 'none';
+    const sy = (-v.y * 0.5 + 0.5) * box.clientHeight;
+    el.style.display = v.z < 1 && (primary || camDist < 130000) && sy > 96 ? 'block' : 'none';
     const half = el.offsetWidth / 2 + 4;
     const lx = Math.min(box.clientWidth - half, Math.max(half, (v.x * 0.5 + 0.5) * box.clientWidth));
     el.style.left = lx + 'px';
-    el.style.top = (-v.y * 0.5 + 0.5) * box.clientHeight + 'px';
+    el.style.top = sy + 'px';
   }
   renderer.render(scene, camera);
 });
