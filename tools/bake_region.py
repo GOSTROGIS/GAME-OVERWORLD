@@ -33,7 +33,7 @@ def overpass(name, query):
     cache = CACHE / f"{name}.json"
     if cache.exists():
         print(name, "cached"); return json.loads(cache.read_text())
-    for attempt in range(6):
+    for attempt in range(3):
         for ep in ENDPOINTS:
             try:
                 r = requests.post(ep, data={"data": query}, headers=UA, timeout=300)
@@ -173,9 +173,9 @@ for ty in range(y0, y1 + 1):
         cache = CACHE / f"terr-{z}-{tx}-{ty}.png"
         if not cache.exists():
             r = None
-            for attempt in range(6):
+            for attempt in range(3):
                 try:
-                    r = requests.get(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{tx}/{ty}.png",
+                    r = requests.get(f"https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{tx}/{ty}.png",
                                      headers=UA, timeout=60)
                     if r.status_code < 500: break
                 except requests.RequestException as e:
@@ -183,9 +183,12 @@ for ty in range(y0, y1 + 1):
                     import time; time.sleep(5 * (attempt + 1))
             if r is None or r.status_code >= 500:
                 print("tile unreachable, parent fallback", tx, ty)
-                r = requests.get(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z-1}/{tx//2}/{ty//2}.png",
-                                 headers=UA, timeout=60)
-                if r.status_code == 200:
+                try:
+                    r = requests.get(f"https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z-1}/{tx//2}/{ty//2}.png",
+                                     headers=UA, timeout=60)
+                except requests.RequestException:
+                    r = None
+                if r is not None and r.status_code == 200:
                     parent = Image.open(io.BytesIO(r.content)).convert("RGB")
                     qx, qy = (tx % 2) * 128, (ty % 2) * 128
                     parent.crop((qx, qy, qx + 128, qy + 128)).resize((256, 256)).save(cache)
@@ -196,7 +199,7 @@ for ty in range(y0, y1 + 1):
                 cache.write_bytes(r.content)
             elif r is not None:  # missing tile in dataset: upscale parent z-1 quadrant
                 print("missing terrarium tile", tx, ty, r.status_code, "- parent fallback")
-                pr = requests.get(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z-1}/{tx//2}/{ty//2}.png",
+                pr = requests.get(f"https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z-1}/{tx//2}/{ty//2}.png",
                                   headers=UA, timeout=60); pr.raise_for_status()
                 parent = Image.open(io.BytesIO(pr.content)).convert("RGB")
                 qx, qy = (tx % 2) * 128, (ty % 2) * 128
