@@ -61,7 +61,7 @@ scene.add(sun);
 // base plane: the unbuilt world between regions (sea/lowland dark)
 {
   const base = new THREE.Mesh(new THREE.PlaneGeometry(900000, 900000),
-    new THREE.MeshLambertMaterial({ color: 0x14262e }));
+    new THREE.MeshLambertMaterial({ color: 0x14333d }));
   base.rotation.x = -Math.PI / 2; base.position.y = -14;
   scene.add(base);
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(900000, 900000),
@@ -110,14 +110,15 @@ for (const { skel, hm, ox, oy } of loaded) {
       const fade = edge * edge * (3 - 2 * edge);
       h = 0.2 + (Math.max(h, -8) - 0.2) * fade;
       pos.push(x, h, -y);
-      if (h < 2) tmp.copy(cShore);
+      if (h < 0.5) tmp.copy(cShore);
+      else if (h < 2) tmp.copy(cShore).lerp(cLow, (h - 0.5) / 1.5);
       else if (h < 350) tmp.copy(cLow).lerp(cForest, h / 350);
       else if (h < 1400) tmp.copy(cForest).lerp(cRock, (h - 350) / 1050);
       else tmp.copy(cRock).lerp(cSnow, Math.min(1, (h - 1400) / 700));
       territory.groundAt(x, y, tint);
-      const skinW = h < 2 ? 0.65 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
-      tmp.lerp(tint, skinW * fade).lerp(cBase, 1 - Math.min(1, fade * 2.9));
-      col.push(tmp.r, tmp.g, tmp.b, fade);
+      const skinW = h < 2 ? 0.85 : Math.max(0, 0.88 - Math.max(0, h - 300) / 900);
+      tmp.lerp(tint, skinW * fade).lerp(cBase, 1 - fade);
+      col.push(tmp.r, tmp.g, tmp.b);
       uv.push(x / 420, y / 420);
     }
     for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) {
@@ -126,11 +127,10 @@ for (const { skel, hm, ox, oy } of loaded) {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx); geo.computeVertexNormals();
-    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial(
-      { vertexColors: true, map: grain, transparent: true, depthWrite: false })));
+    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain })));
   }
 
   // buildings, skin palette by global territory
@@ -166,11 +166,10 @@ for (const { skel, hm, ox, oy } of loaded) {
     totalBuildings += skel.counts.buildings;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx); geo.computeVertexNormals();
-    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial(
-      { vertexColors: true, map: grain, transparent: true, depthWrite: false })));
+    scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain })));
   }
 
   // roads + water lines
@@ -182,6 +181,7 @@ for (const { skel, hm, ox, oy } of loaded) {
       const mx = (xMax - xMin) * 0.26, my = (yMax - yMin) * 0.26;
       for (let i = 0; i + 1 < pts.length; i++) {
         const a = pts[i], b = pts[i + 1];
+        if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 90) continue;
         const inside = p => p[0] + ox > xMin + mx && p[0] + ox < xMax - mx &&
                             p[1] + oy > yMin + my && p[1] + oy < yMax - my;
         if (!inside(a) || !inside(b)) continue;
