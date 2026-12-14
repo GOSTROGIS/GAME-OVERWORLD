@@ -14,6 +14,8 @@ const WORLD_ORIGIN = { lat: 49.6980743, lon: -123.155861 }; // Hearthmere
 // Stability: overview loads only the 18 KB index + base landmass.
 // Region detail (78 MB of skeletons total) streams in on approach
 // and is disposed when left behind. Never load the whole world at once.
+const kxW = 111320 * Math.cos(WORLD_ORIGIN.lat * Math.PI / 180), kyW = 110540;
+const worldXY = (lat, lon) => [(lon - WORLD_ORIGIN.lon) * kxW, (lat - WORLD_ORIGIN.lat) * kyW];
 const index = await fetch('data/index.json?v=1').then(x => x.json());
 const loaded = index.map(r => {
   const [ox, oy] = worldXY(r.origin.lat, r.origin.lon);
@@ -442,7 +444,7 @@ renderer.setAnimationLoop(() => {
   }
   const camDist = camera.position.distanceTo(controls.target);
   if (location.search.includes('debug')) document.getElementById('hud').textContent =
-    `v68 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
+    `v69 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length}`;
   scene.fog.near = camDist * 2.4; scene.fog.far = camDist * 7;
   const wantFar = Math.max(300000, camDist * 30);
   if (Math.abs(camera.far - wantFar) / wantFar > 0.25) { camera.far = wantFar; camera.near = Math.max(2, camDist / 500); camera.updateProjectionMatrix(); }
