@@ -15,8 +15,7 @@ const [skel, hm, manifest] = await Promise.all([
 document.title = `${skel.title} · The Hollow March Overworld`;
 document.getElementById('region-title').textContent = skel.title;
 document.getElementById('manifest-link').href = `data/regions/${slug}.json`;
-if (manifest && manifest.respect)
-  document.getElementById('respect').textContent = manifest.respect;
+
 const [S, W, N, E] = skel.bbox, lat0 = skel.origin.lat, lon0 = skel.origin.lon;
 const kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
 const xMin = (W - lon0) * kx, xMax = (E - lon0) * kx;

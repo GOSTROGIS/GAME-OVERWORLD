@@ -10,15 +10,14 @@
 #scene{position:relative;height:78vh;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0e1418}
 #scene canvas{display:block}
 .label{position:absolute;transform:translate(-50%,-130%);background:rgba(20,17,13,.85);color:var(--ink);
- border:1px solid var(--accent);border-radius:999px;padding:.1rem .6rem;font-size:.8rem;pointer-events:none;white-space:nowrap}
-#hud{position:absolute;left:.8rem;top:.8rem;background:rgba(20,17,13,.85);border:1px solid var(--line);
- border-radius:8px;padding:.6rem .8rem;font-size:.85rem;max-width:22rem}
+ border:1px solid var(--accent);border-radius:999px;padding:.05rem .45rem;font-size:.68rem;pointer-events:none;white-space:nowrap}
+#hud{position:absolute;left:.5rem;top:.5rem;background:rgba(20,17,13,.78);border:1px solid var(--line);
+ border-radius:8px;padding:.4rem .55rem;font-size:.72rem;max-width:min(19rem,72vw)}
 #hud button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;
- padding:.2rem .7rem;margin:.15rem .1rem;cursor:pointer;font:inherit;font-size:.85rem}
+ padding:.12rem .5rem;margin:.12rem .08rem 0 0;cursor:pointer;font:inherit;font-size:.72rem}
 #hud button:hover{border-color:var(--accent);color:var(--accent)}
-#attrib{position:absolute;right:.8rem;bottom:.6rem;font-size:.72rem;color:#cfc4a8;background:rgba(20,17,13,.7);
- padding:.2rem .5rem;border-radius:6px;max-width:34rem;text-align:right}
-#attrib a{color:var(--accent)}
+#sources{font-size:.68rem;opacity:.55;margin-top:.3rem}
+#sources a{color:inherit}
 </style>
 <script type="importmap">
 {"imports":{
@@ -42,12 +41,9 @@
   <div id="scene">
     <div id="hud"><div id="stats">Surveying the march…</div>
       <div id="fly"></div></div>
-    <div id="attrib">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) ·
-    Elevation: Terrain Tiles by Mapzen (Tilezen) via AWS Open Data — CDEM © Natural Resources Canada
-    (Open Government Licence – Canada), USGS 3DEP/GMTED2010/SRTM, NOAA ETOPO1.
-    Building heights inferred where OSM has none. <span id="respect"></span></div>
   </div>
   <p id="notes"></p>
+  <p id="sources">Skeleton data: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL) · elevation: Mapzen Terrain Tiles via AWS Open Data (CDEM/USGS/NOAA) · full provenance in the region manifest.</p>
 </main>
 <script>
 addEventListener('error', e => {
