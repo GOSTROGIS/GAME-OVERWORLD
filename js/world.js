@@ -302,7 +302,7 @@ for (const s of settlements) {
   const btn = document.createElement('button');
   btn.textContent = label(s);
   btn.onclick = () => {
-    camera.position.set(s.x - 1500, 950, -s.y + 2100);
+    camera.position.set(s.x - 1900, 1200, -s.y + 2600);
     controls.target.set(s.x, 100, -s.y);
   };
   document.getElementById('fly').appendChild(btn);
@@ -320,16 +320,16 @@ const MOUTHS = ['Dunmire Ferry', 'Hollow Abbey', 'Innermost Village', 'Smothered
 for (const s of settlements) if (MOUTHS.includes(s.inworld)) {
   const gate = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ color: 0xd8b36a, emissive: 0x664d18 });
-  for (const dx of [-700, 700]) {
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(240, 1900, 240), mat);
-    pillar.position.set(dx, 950, 0); gate.add(pillar);
+  for (const dx of [-380, 380]) {
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(130, 1050, 130), mat);
+    pillar.position.set(dx, 525, 0); gate.add(pillar);
   }
-  const arch = new THREE.Mesh(new THREE.TorusGeometry(700, 130, 8, 20, Math.PI), mat);
-  arch.position.y = 1900; gate.add(arch);
-  const dark = new THREE.Mesh(new THREE.CircleGeometry(640, 24),
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(380, 70, 8, 20, Math.PI), mat);
+  arch.position.y = 1050; gate.add(arch);
+  const dark = new THREE.Mesh(new THREE.CircleGeometry(340, 24),
     new THREE.MeshBasicMaterial({ color: 0x05080a }));
-  dark.position.y = 950; gate.add(dark);
-  gate.position.set(s.x + 700, 0, -s.y + 700);
+  dark.position.y = 525; gate.add(dark);
+  gate.position.set(s.x + 520, 0, -s.y + 520);
   gate.rotation.y = Math.PI / 4;
   scene.add(gate);
 }
