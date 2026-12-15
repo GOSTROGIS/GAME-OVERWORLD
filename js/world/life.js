@@ -1,0 +1,355 @@
+// The town alive: people at their trade doors, smoke and steam,
+// banners in the wind, birds over the river, ash in the air.
+// NPC bodies are simple instanced figures in trade colours —
+// peoples/forms work replaces them with named souls at the same
+// SpawnPoints; the simulation (idle, wander home ground, return)
+// is the contract they will inherit. Everything here is a
+// handful of instanced meshes and two Points clouds, updated on
+// the CPU for a few dozen bodies: phone-cheap by design.
+
+import * as THREE from 'three';
+import { hash2 } from './surfaces.js?v=6';
+import { clothMaterial, glowMaterial } from './materials.js?v=8';
+
+// Cloak colours by trade: mourning black and penny gold carry
+// Cairnmarket; each trade keeps a muted working colour.
+const CLOAK = {
+  inn: 0x6e4a2c, tavern: 0x5e3a34, eatery: 0x77603c, bakery: 0x8a7350,
+  market: 0x7a6234, smith: 0x4c3a30, wainwright: 0x5c4a34,
+  healer: 0xb8b4a4, apothecary: 0x4e5e4a, stable: 0x5a4630,
+  mill: 0x6a6250, warehouse: 0x54504a, temple: 0x3c3a44,
+  mourner: 0x242228, scribe: 0x3e4a5a, guildhall: 0x4a3c28,
+  bathhouse: 0x5e6e72, theatre: 0x3a2c44, civic: 0x4c4438,
+  historic: 0x5c5244, recreation: 0x4e5c3e, other: 0x5c4c3a,
+};
+const SKIN_TONES = [0xc9a37e, 0xa87c58, 0x8a6248, 0xd8b490, 0x74523c];
+
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+}
+
+// Pure NPC simulation: idle at the door, wander the home ground,
+// come back. Deterministic per seed so tests can pin behaviour.
+export class NpcSim {
+  constructor(spawns, { cap = 44, centre = [0, 0], radius = 800 } = {}) {
+    const rand = rng(20261215);
+    const doors = spawns
+      .filter(s => (s.kind === 'trade' || s.kind === 'civic')
+        && Math.hypot(s.p[0] - centre[0], s.p[1] - centre[1]) <= radius)
+      .sort((a, b) => Math.hypot(a.p[0] - centre[0], a.p[1] - centre[1])
+                    - Math.hypot(b.p[0] - centre[0], b.p[1] - centre[1]));
+    this.npcs = [];
+    for (const s of doors) {
+      if (this.npcs.length >= cap) break;
+      // One figure per door, doors thinned so the street is
+      // peopled, not queued.
+      if (this.npcs.some(n => Math.hypot(n.home[0] - s.p[0], n.home[1] - s.p[1]) < 16))
+        continue;
+      const a = rand() * Math.PI * 2, d = 2 + rand() * 4;
+      this.npcs.push({
+        trade: s.trade || 'other',
+        home: [s.p[0], s.p[1]],
+        x: s.p[0] + Math.cos(a) * d, y: s.p[1] + Math.sin(a) * d,
+        tx: 0, ty: 0, state: 'idle', timer: rand() * 6,
+        heading: rand() * Math.PI * 2, speed: 0,
+        phase: rand() * Math.PI * 2,
+        cloak: CLOAK[s.trade] ?? CLOAK.other,
+        skin: SKIN_TONES[Math.floor(rand() * SKIN_TONES.length)],
+        lantern: rand() < 0.3,
+        scale: 0.92 + rand() * 0.16,
+      });
+    }
+    this.rand = rand;
+  }
+  update(dt) {
+    for (const n of this.npcs) {
+      n.timer -= dt;
+      if (n.state === 'idle') {
+        n.speed = 0;
+        if (n.timer <= 0) {
+          const a = this.rand() * Math.PI * 2;
+          const d = 4 + this.rand() * 13;
+          n.tx = n.home[0] + Math.cos(a) * d;
+          n.ty = n.home[1] + Math.sin(a) * d;
+          n.state = 'walk';
+        }
+      } else {
+        const dx = n.tx - n.x, dy = n.ty - n.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 0.6 || n.timer < -22) {
+          n.state = 'idle';
+          n.timer = 2.5 + this.rand() * 7;
+          n.speed = 0;
+        } else {
+          n.speed = 1.15;
+          n.heading = Math.atan2(dx, dy);
+          n.x += dx / dist * n.speed * dt;
+          n.y += dy / dist * n.speed * dt;
+          n.phase += dt * 6.4;
+        }
+      }
+    }
+  }
+}
+
+export function buildLife(ctx, spawns, { touch = false } = {}) {
+  const group = new THREE.Group();
+  const sim = new NpcSim(spawns, { cap: touch ? 30 : 44 });
+  const npcs = sim.npcs;
+  const counts = { npcs: npcs.length, banners: 0, birds: 0, emitters: 0 };
+
+  // ---- instanced bodies: cloak, head, hood, arms, lantern ----
+  const parts = {};
+  if (npcs.length) {
+    const cloakGeo = new THREE.ConeGeometry(0.42, 1.5, 8);
+    cloakGeo.translate(0, 0.75, 0);
+    const headGeo = new THREE.SphereGeometry(0.21, 10, 8);
+    headGeo.translate(0, 1.62, 0);
+    const hoodGeo = new THREE.ConeGeometry(0.3, 0.55, 8);
+    hoodGeo.translate(0, 1.78, 0);
+    const armGeo = new THREE.CylinderGeometry(0.09, 0.11, 0.78, 5);
+    armGeo.translate(0, -0.34, 0);
+    const lampGeo = new THREE.OctahedronGeometry(0.13);
+    const clothMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.96, envMapIntensity: 0.3 });
+    const skinMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.8, envMapIntensity: 0.3 });
+    const mk = (geo, mat) => {
+      const mesh = new THREE.InstancedMesh(geo, mat, npcs.length);
+      mesh.frustumCulled = false;
+      mesh.castShadow = true;
+      group.add(mesh);
+      return mesh;
+    };
+    parts.cloak = mk(cloakGeo, clothMat);
+    parts.head = mk(headGeo, skinMat);
+    parts.hood = mk(hoodGeo, clothMat);
+    parts.armL = mk(armGeo, clothMat);
+    parts.armR = mk(armGeo, clothMat);
+    parts.lamp = mk(lampGeo, glowMaterial('rushlight'));
+    npcs.forEach((n, i) => {
+      const cloak = new THREE.Color(n.cloak)
+        .multiplyScalar(0.85 + hash2(n.home[0], n.home[1], 161) * 0.35);
+      parts.cloak.setColorAt(i, cloak);
+      parts.hood.setColorAt(i, cloak.clone().multiplyScalar(1.18));
+      parts.armL.setColorAt(i, cloak);
+      parts.armR.setColorAt(i, cloak);
+      parts.head.setColorAt(i, new THREE.Color(n.skin));
+    });
+    for (const mesh of Object.values(parts))
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+
+  // ---- smoke / steam ----
+  const emitters = spawns
+    .filter(s => ['smith', 'mill', 'bakery', 'bathhouse', 'healer', 'inn']
+      .includes(s.trade)
+      && Math.hypot(s.p[0], s.p[1]) <= 800)
+    .filter((s, i, a) => a.findIndex(q =>
+      Math.hypot(q.p[0] - s.p[0], q.p[1] - s.p[1]) < 55) === i)
+    .slice(0, touch ? 10 : 16)
+    .map(s => ({
+      x: s.p[0], y: s.p[1],
+      steam: ['bathhouse', 'healer'].includes(s.trade),
+      phase: hash2(s.p[0], s.p[1], 162) * 10,
+    }));
+  counts.emitters = emitters.length;
+  const PER = 20;
+  let smoke = null, smokePos = null;
+  if (emitters.length) {
+    const total = emitters.length * PER;
+    smokePos = new Float32Array(total * 3);
+    const smokeCol = new Float32Array(total * 3);
+    emitters.forEach((em, ei) => {
+      const c = em.steam ? [0.82, 0.86, 0.88] : [0.24, 0.23, 0.22];
+      for (let i = 0; i < PER; i++) smokeCol.set(c, (ei * PER + i) * 3);
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(smokePos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(smokeCol, 3));
+    smoke = new THREE.Points(g, new THREE.PointsMaterial({
+      size: 5.2, vertexColors: true, transparent: true, opacity: 0.30,
+      depthWrite: false, sizeAttenuation: true,
+    }));
+    smoke.frustumCulled = false;
+    group.add(smoke);
+  }
+
+  // ---- ash motes drifting through the air ----
+  const ASH = touch ? 220 : 420;
+  const ashPos = new Float32Array(ASH * 3);
+  const ashSeed = new Float32Array(ASH * 2);
+  {
+    const rand = rng(777);
+    for (let i = 0; i < ASH; i++) {
+      ashPos.set([(rand() - 0.5) * 110, rand() * 26, (rand() - 0.5) * 110], i * 3);
+      ashSeed.set([rand() * 10, 0.4 + rand() * 0.9], i * 2);
+    }
+  }
+  const ashGeo = new THREE.BufferGeometry();
+  ashGeo.setAttribute('position', new THREE.Float32BufferAttribute(ashPos, 3));
+  const ash = new THREE.Points(ashGeo, new THREE.PointsMaterial({
+    color: 0xcfc8b8, size: 0.5, transparent: true, opacity: 0.55,
+    depthWrite: false, sizeAttenuation: true,
+  }));
+  ash.frustumCulled = false;
+  group.add(ash);
+
+  // ---- birds: dark wings circling over town and river ----
+  const BIRDS = touch ? 10 : 16;
+  counts.birds = BIRDS;
+  const birdGeo = new THREE.BufferGeometry();
+  birdGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+    0, 0, 0.55, -1.15, 0.18, -0.35, 0, 0, -0.15,
+    0, 0, 0.55, 0, 0, -0.15, 1.15, 0.18, -0.35,
+  ], 3));
+  birdGeo.computeVertexNormals();
+  const birds = new THREE.InstancedMesh(birdGeo,
+    new THREE.MeshBasicMaterial({ color: 0x1e2226, side: THREE.DoubleSide }),
+    BIRDS);
+  birds.frustumCulled = false;
+  group.add(birds);
+  const flocks = [
+    { cx: -120, cy: 160, r: 150, h: 62, speed: 0.055 },
+    { cx: 260, cy: -240, r: 210, h: 84, speed: -0.042 },
+  ];
+
+  // ---- animated banners at civic/market doors ----
+  const bannerDoors = spawns
+    .filter(s => ['guildhall', 'market', 'temple', 'theatre', 'inn', 'civic']
+      .includes(s.trade) && Math.hypot(s.p[0], s.p[1]) <= 700)
+    .filter((s, i, a) => a.findIndex(q =>
+      Math.hypot(q.p[0] - s.p[0], q.p[1] - s.p[1]) < 70) === i)
+    .slice(0, touch ? 8 : 14);
+  const banners = [];
+  {
+    const poleGeo = new THREE.CylinderGeometry(0.06, 0.08, 4.6, 5);
+    poleGeo.translate(0, 2.3, 0);
+    const poles = new THREE.InstancedMesh(poleGeo,
+      new THREE.MeshStandardMaterial({ color: 0x4a3826, roughness: 1 }),
+      Math.max(1, bannerDoors.length));
+    poles.frustumCulled = false;
+    const m = new THREE.Matrix4();
+    bannerDoors.forEach((s, i) => {
+      const g = Math.max(ctx.heightAt(s.p[0], s.p[1]), ctx.waterLevel + 0.2);
+      m.makeTranslation(s.p[0] + 3.2, g, -(s.p[1] + 1.5));
+      poles.setMatrixAt(i, m);
+      const geo = new THREE.PlaneGeometry(1.05, 1.9, 6, 5);
+      const posAttr = geo.getAttribute('position');
+      const cols = new Float32Array(posAttr.count * 3);
+      const gold = new THREE.Color(0xd8b36a), veil = new THREE.Color(0x242228);
+      for (let vi = 0; vi < posAttr.count; vi++) {
+        const f = (posAttr.array[vi * 3 + 1] + 0.95) / 1.9; // 0 bottom
+        const c = f > 0.55 ? gold : veil;
+        cols.set([c.r, c.g, c.b], vi * 3);
+      }
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+      const mesh = new THREE.Mesh(geo, clothMaterial());
+      mesh.position.set(s.p[0] + 3.2, g + 3.55, -(s.p[1] + 1.5));
+      mesh.rotation.y = hash2(s.p[0], s.p[1], 163) * Math.PI;
+      mesh.frustumCulled = false;
+      group.add(mesh);
+      banners.push({ mesh, base: Float32Array.from(posAttr.array),
+                     phase: hash2(s.p[0], s.p[1], 164) * 9 });
+    });
+    if (bannerDoors.length) group.add(poles);
+    counts.banners = banners.length;
+  }
+
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(),
+        e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
+  const setPart = (mesh, i, x, y, z, ry, scale, rx = 0) => {
+    e.set(rx, ry, 0, 'YXZ'); q.setFromEuler(e);
+    v.set(x, y, z); s3.set(scale, scale, scale);
+    m4.compose(v, q, s3);
+    mesh.setMatrixAt(i, m4);
+  };
+
+  function update(dt, t, player) {
+    sim.update(dt);
+    npcs.forEach((n, i) => {
+      const g = Math.max(ctx.heightAt(n.x, n.y), ctx.waterLevel - 0.4);
+      const bob = n.speed > 0 ? Math.abs(Math.sin(n.phase)) * 0.07
+        : Math.sin(t * 1.4 + n.phase) * 0.015;
+      const ry = -n.heading;
+      setPart(parts.cloak, i, n.x, g + bob, -n.y, ry, n.scale);
+      setPart(parts.head, i, n.x, g + bob, -n.y, ry, n.scale);
+      setPart(parts.hood, i, n.x, g + bob, -n.y, ry, n.scale);
+      const swing = n.speed > 0 ? Math.sin(n.phase) * 0.55 : Math.sin(t * 1.1 + n.phase) * 0.06;
+      const sx = Math.cos(n.heading), sy = -Math.sin(n.heading);
+      setPart(parts.armL, i, n.x - sx * 0.42 * n.scale, g + 1.42 * n.scale + bob,
+              -(n.y - sy * 0.42 * n.scale), ry, n.scale, swing);
+      setPart(parts.armR, i, n.x + sx * 0.42 * n.scale, g + 1.42 * n.scale + bob,
+              -(n.y + sy * 0.42 * n.scale), ry, n.scale, -swing);
+      const lampScale = n.lantern ? n.scale : 0.0001;
+      setPart(parts.lamp, i,
+        n.x + Math.sin(n.heading) * 0.45 + sx * 0.42,
+        g + 0.95 * n.scale + bob,
+        -(n.y + Math.cos(n.heading) * 0.45 + sy * 0.42), ry, lampScale);
+    });
+    for (const mesh of Object.values(parts)) mesh.instanceMatrix.needsUpdate = true;
+
+    if (smoke) {
+      emitters.forEach((em, ei) => {
+        const g = Math.max(ctx.heightAt(em.x, em.y), ctx.waterLevel) + 6.5;
+        for (let i = 0; i < PER; i++) {
+          const f = ((t * 0.07 + em.phase + i / PER) % 1);
+          const drift = f * f * 26;
+          smokePos.set([
+            em.x + Math.sin(f * 9 + em.phase) * (0.6 + f * 3) + drift * 0.55,
+            g + f * 17,
+            -(em.y + Math.cos(f * 7 + em.phase) * (0.6 + f * 3) - drift * 0.3),
+          ], (ei * PER + i) * 3);
+        }
+      });
+      smoke.geometry.getAttribute('position').needsUpdate = true;
+    }
+    // ash wraps in a box around the player
+    ash.position.set(player.x, Math.max(ctx.heightAt(player.x, player.y),
+      ctx.waterLevel), -player.y);
+    for (let i = 0; i < ASH; i++) {
+      const j = i * 3;
+      ashPos[j] += dt * (1.6 + ashSeed[i * 2 + 1]);
+      ashPos[j + 1] -= dt * ashSeed[i * 2 + 1] * 0.85;
+      ashPos[j + 2] += dt * Math.sin(t * 0.7 + ashSeed[i * 2]) * 0.7;
+      if (ashPos[j] > 55) ashPos[j] -= 110;
+      if (ashPos[j + 1] < 0) ashPos[j + 1] += 26;
+      if (ashPos[j + 2] > 55) ashPos[j + 2] -= 110;
+      if (ashPos[j + 2] < -55) ashPos[j + 2] += 110;
+    }
+    ash.geometry.getAttribute('position').needsUpdate = true;
+
+    for (let i = 0; i < BIRDS; i++) {
+      const flock = flocks[i % flocks.length];
+      const a = t * flock.speed + i * 0.83;
+      const r = flock.r * (0.75 + (i % 5) * 0.13);
+      const x = flock.cx + Math.cos(a) * r;
+      const y = flock.cy + Math.sin(a) * r;
+      const h = Math.max(ctx.heightAt(x, y), ctx.waterLevel) + flock.h
+        + Math.sin(t * 0.5 + i) * 4;
+      const heading = Math.atan2(-Math.sin(a) * Math.sign(flock.speed),
+                                 Math.cos(a) * Math.sign(flock.speed));
+      const flap = 0.55 + Math.abs(Math.sin(t * 6 + i * 1.7)) * 0.9;
+      e.set(0, -heading, 0, 'YXZ'); q.setFromEuler(e);
+      v.set(x, h, -y); s3.set(1.5, flap * 1.5, 1.5);
+      m4.compose(v, q, s3);
+      birds.setMatrixAt(i, m4);
+    }
+    birds.instanceMatrix.needsUpdate = true;
+
+    for (const b of banners) {
+      const attr = b.mesh.geometry.getAttribute('position');
+      for (let vi = 0; vi < attr.count; vi++) {
+        const bx = b.base[vi * 3], by = b.base[vi * 3 + 1];
+        const hang = (0.95 - by) / 1.9; // freer at the hem
+        attr.array[vi * 3 + 2] =
+          Math.sin(t * 2.6 + b.phase + bx * 4 + by * 2) * 0.16 * hang
+          + Math.sin(t * 5.1 + b.phase) * 0.05 * hang;
+      }
+      attr.needsUpdate = true;
+    }
+  }
+
+  return { group, update, sim, counts };
+}

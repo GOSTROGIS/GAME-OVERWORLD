@@ -8,9 +8,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
-import { loadRegion, normalizeLayers } from './data.js?v=2';
-import * as B from './builders.js?v=7';
-import { initTextures, updateWater, textureStatus } from './materials.js?v=7';
+import { loadRegion, normalizeLayers } from './data.js?v=3';
+import * as B from './builders.js?v=8';
+import { initTextures, updateWater, textureStatus, flickerGlow }
+  from './materials.js?v=8';
+import { buildLife } from './life.js?v=1';
+import { planProps, loadProps } from './props.js?v=1';
+import { networkCensus } from './networks.js?v=1';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
 
@@ -67,7 +71,7 @@ async function boot() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMappingExposure = 1.08;
   // PBR surfaces (materials.js): maps attach as they load, vertex
   // colour carries the world until then, and index tiling corrects
   // texture.repeat whenever it arrives — boot never waits on it.
@@ -75,18 +79,20 @@ async function boot() {
   box.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x27383f);
-  scene.fog = new THREE.Fog(0x27383f, 850, 9500);
+  // Ash grade: grey-teal air, fog closing sooner, sun dulled.
+  // Despair is the weather here, not a filter over a clean town.
+  scene.background = new THREE.Color(0x2c3438);
+  scene.fog = new THREE.Fog(0x2c3438, 620, 6800);
   const camera = new THREE.PerspectiveCamera(58, box.clientWidth / box.clientHeight, 0.1, 30000);
   // Fill light so shadow-side walls read textured, not near-black:
   // bright hemisphere with a warm (not dark-brown) ground bounce,
   // a soft ambient, and an IBL environment the PBR surfaces'
   // envMapIntensity can actually use.
-  scene.add(new THREE.HemisphereLight(0xd6e6f2, 0x77644c, 1.45));
-  scene.add(new THREE.AmbientLight(0x93a7b8, 0.32));
+  scene.add(new THREE.HemisphereLight(0xc4d2dc, 0x6a5c48, 1.28));
+  scene.add(new THREE.AmbientLight(0x8a9aa8, 0.28));
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  const sun = new THREE.DirectionalLight(0xffd9a0, 2.5);
+  const sun = new THREE.DirectionalLight(0xf2d3a0, 2.15);
   sun.castShadow = true;
   sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048);
   Object.assign(sun.shadow.camera,
@@ -129,6 +135,23 @@ async function boot() {
     }
   };
   addSpawns(sections[10]);
+
+  // The town alive: people at trade doors, smoke, banners,
+  // birds, ash. Props stream in lazily from the assets funnel.
+  const life = buildLife(ctx, sections[10], { touch });
+  scene.add(life.group);
+  let propsStatus = { loaded: [], failed: [], placements: 0 };
+  let propsGroup = null;
+  const startProps = () => {
+    const placements = planProps({ spawns: sections[10] });
+    loadProps(placements, ctx).then(({ group, status }) => {
+      propsGroup = group;
+      propsStatus = status;
+      scene.add(group);
+    }).catch(() => { propsStatus = { loaded: [], failed: ['load'], placements: placements.length }; });
+  };
+  if (window.requestIdleCallback) requestIdleCallback(startProps, { timeout: 4000 });
+  else setTimeout(startProps, 1200);
 
   // ---- chunk streaming ----
   // Features are bucketed into 500 m chunks per system; chunk
@@ -281,7 +304,15 @@ async function boot() {
         for (const obj of c.group.children)
           obj.visible = d < (obj.userData.lodRange || 2000);
       }
+      if (propsGroup) for (const obj of propsGroup.children) {
+        const c = obj.userData.centre || [0, 0];
+        obj.visible = Math.hypot(c[0] - player.x, c[1] - player.y) < 560;
+      }
     }
+  });
+  world.addSystem('life', (w, dt) => {
+    if (!paused) life.update(dt, w.time, player);
+    flickerGlow(w.time);
   });
   world.addSystem('hud', () => {
     if (input.consume('pause')) setPaused(!paused);
@@ -313,7 +344,10 @@ async function boot() {
 
   hud.loading.classList.add('done');
   window.__hm = { ready: true, player, world, spawns, chunks, cfg,
-                  sections, input, setPaused, textureStatus };
+                  sections, input, setPaused, textureStatus,
+                  life: life.counts, npcs: life.sim.npcs,
+                  networks: networkCensus(sections[6], sections[7]),
+                  propsStatus: () => propsStatus };
   let last = performance.now(), bob = 0;
   renderer.setAnimationLoop(now => {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;

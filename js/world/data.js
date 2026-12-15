@@ -23,7 +23,7 @@ export const REGIONS = {
   cairnmarket: {
     slug: 'cairnmarket',
     title: 'Cairnmarket',
-    tagline: 'The river is loud here. Walk.',
+    tagline: 'Ash on the roofs. The river is loud here.',
     faction: 'Cairnmarket',
     playRadius: 3200,          // metres from origin kept as walkable world
     // In the street among the houses (8 m from the nearest wall,

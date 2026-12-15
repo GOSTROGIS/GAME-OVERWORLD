@@ -91,5 +91,26 @@ const existingPoints = [
      'prop plan deterministic');
   const slugs = new Set(plan.map(p => p.slug));
   ok(slugs.size >= 6, `prop variety (${slugs.size} models)`);
-  console.log(`test-life: ${n} checks passed`);
+  }
+
+// NPC simulation + ambient life build
+{
+  const L = await import('../js/world/life.js');
+  const sim = new L.NpcSim(spawns, { cap: 44 });
+  ok(sim.npcs.length >= 8, `npcs at doors (${sim.npcs.length})`);
+  ok(sim.npcs.every(n => n.cloak !== undefined && n.trade), 'npc trade colours');
+  const start = sim.npcs.map(n => [n.x, n.y]);
+  for (let i = 0; i < 60 * 30; i++) sim.update(1 / 60);
+  const moved = sim.npcs.filter((n, i) =>
+    Math.hypot(n.x - start[i][0], n.y - start[i][1]) > 1).length;
+  ok(moved >= sim.npcs.length / 2, `npcs wander (${moved}/${sim.npcs.length})`);
+  ok(sim.npcs.every(n => Math.hypot(n.x - n.home[0], n.y - n.home[1]) < 24),
+     'npcs stay on home ground');
+  const ctx = { heightAt: () => 325, waterLevel: 319.4 };
+  const life = L.buildLife(ctx, spawns, {});
+  ok(life.counts.npcs >= 8 && life.counts.birds > 0 && life.counts.emitters > 0,
+     `life counts ${JSON.stringify(life.counts)}`);
+  life.update(1 / 60, 10, { x: 0, y: 0 }); // must not throw headless
+  ok(true, 'life update runs');
 }
+console.log(`test-life: ${n} checks passed`);

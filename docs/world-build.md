@@ -7,10 +7,16 @@ Unity clone."
 First playable slice: **Cairnmarket** — `walk.html` in this repo,
 https://gostrogis.github.io/HOLLOW-MARCH-OVERWORLD/walk.html
 Third-person traveller on the town street, walk/run/jump/fly, ground
-clamp, building collision, river, forest, roads, the old networks
-(power/water/telecom), lit trade lanterns with interact lines, faction
-skin, controller/touch/keyboard input. Live copy is story-plain; this
-document carries the engineering.
+clamp, building collision, river, forest, roads, the old networks as
+in-world systems (bell-wire, signal thread, ember mains, clear
+veins, under-roads, rushlights), lit trade lanterns with interact
+lines, faction skin, controller/touch/keyboard input. The town is
+ruined and alive: decay-shaped houses (ragged, sagging, holed,
+collapsed, rubble, grime, boarded and lit openings), faction
+banners and cairns, instanced asset props at trade doors, people
+idling and wandering at their doors, smoke and steam, animated
+banners, birds, ash in the air, lantern flicker. Live copy is
+story-plain; this document carries the engineering.
 
 ## Why Cairnmarket first, not Washhouse Row
 
@@ -58,6 +64,9 @@ Scene (World: systems ticked fixed 60 Hz + per-frame)
 | `js/world/surfaces.js` | PBR surface catalogue (texture funnel interface, fallback tiling/tones), wall/roof/road selection, terrain splat weights, tint maths. Pure, node-tested. |
 | `js/world/materials.js` | Shared MeshStandardMaterial per surface; maps attach only on load, vertex colour is the fallback; terrain splat shader; scrolling water normal. |
 | `js/world/main.js` | Bootstrap, chunk streaming/LOD system, HUD/prompt system, camera (third/first person), sun/shadow follow, pause. |
+| `js/world/networks.js` | Town network synthesis: fills missing utility systems through the town from the street plan (bell-wire, signal thread, ember mains, clear veins, under-roads, rushlights); real funnel records kept, served towns not duplicated. Pure, node-tested. |
+| `js/world/props.js` | Asset props: curated HOLLOW-MARCH-ASSETS GLB catalogue, deterministic placement at trade doors, lazy instanced loading with texture-surface material swap. |
+| `js/world/life.js` | Ambient life: NPC idle/wander simulation at SpawnPoints (instanced bodies in trade colours), smoke/steam, ash motes, birds, animated banners. |
 | `tools/test-world.mjs` | Node tests for the renderer-free core (ECS, input incl. gamepad edges, heightfield, collision). Run before every publish. |
 | `tools/test-materials.mjs` | Node tests for surfaces/materials/builders UV generation (three/earcut stubbed in `tools/stubs/`). Run before every publish. |
 
@@ -85,7 +94,7 @@ close-up surfaces (walls, roofs, timber).
 | 2 roads | draped ribbons, width/colour by class | live |
 | 4 water, 9 waterways | surfaces/ribbons at river level | live |
 | 5 landuse (layers funnel) | typed faint ground lines, LOD-culled, capped | live, lazy-loaded |
-| 6 utility lines, 7 utility points | power/telecom elevated + instanced poles/masts; water/sewer/gas ground channels | live |
+| 6 utility lines, 7 utility points | every type as its in-world system: sagging bell-wire/signal spans, wire-shrines, mast beacons, ember pipe + vents, clear-vein channel + standpipes/sentries, under-road channel + iron mouths, rushlights; missing town systems synthesized from streets | live |
 | 10 places/spawns | settlement + trade + civic/historic spawn entities, lantern posts, interact lines | live (hooks) |
 | 11 trees | instanced trunk+canopy | **stand-in**: deterministic scatter inside section-13 forest polygons + slope stands, shaped as section-11 records `{p, h}` |
 | 13 landcover | forest polygons drive tree scatter + terrain tint | live |
@@ -157,8 +166,9 @@ needs a licence audit first (`docs/pipeline.md`).
    sections ≥15 for forest stands/dungeon mouths/territory, public
    packs excluding utilities/parcels/restricted data. This slice's
    adapter is the seam where format-5 packs will plug in.
-4. No navmesh (collision is footprint push-out), no interiors, no
-   NPC bodies yet — spawn hooks are ready for peoples/forms.
+4. No navmesh (collision is footprint push-out), no interiors.
+   NPC bodies are simple instanced figures at the spawn hooks;
+   named souls from peoples/forms replace them there.
 5. Building heights in Cairnmarket are all `inferred` in the skeleton
    (flagged, never silently guessed); true-scale massing inherits
    that uncertainty.

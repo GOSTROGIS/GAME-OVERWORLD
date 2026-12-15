@@ -148,7 +148,11 @@ export class LineBasicMaterial extends Material {}
 export class PointsMaterial extends Material {}
 
 export class Object3D {
-  constructor() { this.children = []; this.userData = {}; this.visible = true; }
+  constructor() {
+    this.children = []; this.userData = {}; this.visible = true;
+    this.position = new Vector3(); this.rotation = new Euler();
+    this.scale = new Vector3(1, 1, 1);
+  }
   add(...objs) { this.children.push(...objs); return this; }
 }
 export class Group extends Object3D {}
@@ -166,6 +170,7 @@ export class InstancedMesh extends Object3D {
   constructor(geometry, material, count) {
     super(); this.geometry = geometry; this.material = material; this.count = count;
     this.instanceColor = null;
+    this.instanceMatrix = { needsUpdate: false };
   }
   setMatrixAt(i, m) { (this.matrices ??= [])[i] = m.pos; }
   setColorAt(i, c) { (this.instanceColor ??= { needsUpdate: false, colors: [] }).colors[i] = c; }
