@@ -109,7 +109,7 @@ async function buildRegion(r) {
     [skel, hm, util] = await Promise.all([
       fetch(r.skeleton + '?v=1').then(x => x.json()),
       fetch(r.heightmap + '?v=1').then(x => x.json()),
-      fetch(`data/regions/${r.slug}-utilities.json?v=1`).then(x => x.ok ? x.json() : null).catch(() => null)]);
+      fetch(`https://gostrogis.github.io/HOLLOW-MARCH-UTILITIES/data/${r.slug}.json`).then(x => x.ok ? x.json() : null).catch(() => null)]);
   } catch (e) { r.loading = false; document.getElementById('hud').textContent = 'stream failed: ' + e.message; return; }
   const { ox, oy } = r;
   const group = new THREE.Group(); r.group = group; scene.add(group);
@@ -484,7 +484,7 @@ renderer.setAnimationLoop(() => {
   }
   const camDist = camera.position.distanceTo(controls.target);
   if (location.search.includes('debug')) document.getElementById('hud').textContent =
-    `v72 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length} built ${loaded.filter(r=>r.group).map(r=>r.slug).join(',')}`;
+    `v73 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length} built ${loaded.filter(r=>r.group).map(r=>r.slug).join(',')}`;
   scene.fog.near = camDist * 2.4; scene.fog.far = camDist * 7;
   const wantFar = Math.max(300000, camDist * 30);
   if (Math.abs(camera.far - wantFar) / wantFar > 0.25) { camera.far = wantFar; camera.near = Math.max(2, camDist / 500); camera.updateProjectionMatrix(); }
