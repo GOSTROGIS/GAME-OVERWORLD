@@ -23,7 +23,8 @@ CACHE = Path.home() / "workspace/game-overworld-research/utility-cache"
 CACHE.mkdir(parents=True, exist_ok=True)
 UA = {"User-Agent": "HOLLOW-MARCH-OVERWORLD utilities bake (github.com/GOSTROGIS/HOLLOW-MARCH-OVERWORLD)"}
 ENDPOINTS = ["https://overpass-api.de/api/interpreter",
-             "https://overpass.kumi.systems/api/interpreter"]
+             "https://overpass.kumi.systems/api/interpreter",
+             "https://overpass.private.coffee/api/interpreter"]
 BUDGET = 400_000
 
 # Catalogue ArcGIS services (unrestricted, OGL) by region slug.
@@ -53,7 +54,7 @@ def overpass(name, query):
             try:
                 r = requests.post(ep, data={"data": query}, headers=UA, timeout=300)
                 if r.status_code == 200 and len(r.text) > 100:
-                    cache.write_text(r.text); return r.json()
+                    data = r.json(); cache.write_text(r.text); return data
                 print(name, ep, r.status_code)
             except Exception as e:
                 print(name, ep, e)
@@ -216,6 +217,10 @@ def bake(slug, bbox, origin):
 
 if __name__ == "__main__":
     want = sys.argv[1:] or None
-    summary = [bake(s, b, o) for s, b, o in regions() if not want or s in want]
+    summary = []
+    for s, b, o in regions():
+        if want and s not in want: continue
+        try: summary.append(bake(s, b, o))
+        except Exception as e: print("SKIP", s, e)
     (ROOT / "data/utilities-index.json").write_text(json.dumps(summary, indent=1))
     print("total bytes", sum(s["bytes"] for s in summary))
