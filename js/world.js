@@ -296,7 +296,7 @@ async function buildRegion(r) {
     for (const [t, list] of Object.entries(byType)) {
       const [color, lift] = UTIL[t] || UTIL.other;
       const pos = [];
-      for (const l of list) for (let i = 0; i + 1 < l.p.length; i++) {
+      for (const l of list) for (let i = 0; i + 1 < l.p.length; i++) { if (Math.abs(l.p[i][0])>30000||Math.abs(l.p[i][1])>30000||Math.abs(l.p[i+1][0])>30000||Math.abs(l.p[i+1][1])>30000) continue;
         for (const p of [l.p[i], l.p[i + 1]])
           pos.push(p[0] + ox, Math.max(heightAt(p[0] + ox, p[1] + oy), 0.8) + lift, -(p[1] + oy));
       }
@@ -304,7 +304,7 @@ async function buildRegion(r) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       const mesh = new THREE.LineSegments(geo,
-        new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.85 }));
+        new THREE.LineBasicMaterial({ color, transparent: true, opacity: 1 }));
       mesh.frustumCulled = false;
       group.add(mesh);
       lodGroups.push({ slug: r.slug, mesh, cx: (xMin + xMax) / 2, cy: (yMin + yMax) / 2, range: 90000 });
@@ -313,7 +313,7 @@ async function buildRegion(r) {
     for (const p of util.points) if (p.k !== 'pole') (pByType[p.t] ??= []).push(p);
     for (const [t, list] of Object.entries(pByType)) {
       const [color] = UTIL[t] || UTIL.other;
-      const geo = new THREE.OctahedronGeometry(26);
+      const geo = new THREE.OctahedronGeometry(46);
       const mesh = new THREE.InstancedMesh(geo,
         new THREE.MeshBasicMaterial({ color }), list.length);
       const m = new THREE.Matrix4();
@@ -484,7 +484,7 @@ renderer.setAnimationLoop(() => {
   }
   const camDist = camera.position.distanceTo(controls.target);
   if (location.search.includes('debug')) document.getElementById('hud').textContent =
-    `v71 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length} built ${loaded.filter(r=>r.group).map(r=>r.slug).join(',')}`;
+    `v72 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length} built ${loaded.filter(r=>r.group).map(r=>r.slug).join(',')}`;
   scene.fog.near = camDist * 2.4; scene.fog.far = camDist * 7;
   const wantFar = Math.max(300000, camDist * 30);
   if (Math.abs(camera.far - wantFar) / wantFar > 0.25) { camera.far = wantFar; camera.near = Math.max(2, camDist / 500); camera.updateProjectionMatrix(); }
