@@ -8,8 +8,8 @@
 // the CPU for a few dozen bodies: phone-cheap by design.
 
 import * as THREE from 'three';
-import { hash2 } from './surfaces.js?v=7';
-import { clothMaterial, glowMaterial } from './materials.js?v=9';
+import { hash2 } from './surfaces.js?v=8';
+import { clothMaterial, glowMaterial } from './materials.js?v=10';
 
 // Cloak colours by trade: mourning black and penny gold carry
 // Cairnmarket; each trade keeps a muted working colour.
@@ -179,34 +179,61 @@ export function buildLife(ctx, spawns,
       phase: hash2(s.p[0], s.p[1], 162) * 10,
     }));
   // Chimneys over the opening street, guaranteed in frame.
-  for (const [d, lat] of [[26, 7], [44, -8], [16, -9]]) {
+  for (const [d, lat] of [[18, 5], [30, -6], [42, 6], [24, -5]]) {
     const [x, y] = ahead(d, lat);
     emitters.unshift({ x, y, steam: false, phase: d * 0.37 });
   }
   counts.emitters = emitters.length;
-  const PER = 20;
-  let smoke = null, smokePos = null;
+  const PER = 30;
+  let smoke = null, smokePos = null, smokeSize = null, smokeAlpha = null;
   if (emitters.length) {
     const total = emitters.length * PER;
     smokePos = new Float32Array(total * 3);
+    smokeSize = new Float32Array(total);
+    smokeAlpha = new Float32Array(total);
     const smokeCol = new Float32Array(total * 3);
     emitters.forEach((em, ei) => {
-      const c = em.steam ? [0.82, 0.86, 0.88] : [0.24, 0.23, 0.22];
+      // Noxious dark smoke; steam sickly pale-green.
+      const c = em.steam ? [0.55, 0.62, 0.55] : [0.10, 0.09, 0.10];
       for (let i = 0; i < PER; i++) smokeCol.set(c, (ei * PER + i) * 3);
     });
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(smokePos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(smokeCol, 3));
-    smoke = new THREE.Points(g, new THREE.PointsMaterial({
-      size: 7.5, vertexColors: true, transparent: true, opacity: 0.44,
-      depthWrite: false, sizeAttenuation: true,
+    g.setAttribute('aSize', new THREE.Float32BufferAttribute(smokeSize, 1));
+    g.setAttribute('aAlpha', new THREE.Float32BufferAttribute(smokeAlpha, 1));
+    // Square PointsMaterial sprites read as ash squares, not
+    // smoke (audit). Soft radial falloff in the fragment
+    // shader, per-particle size growth + alpha fade over the
+    // plume life: a column that billows and dissolves.
+    smoke = new THREE.Points(g, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      vertexShader: `
+        attribute float aSize; attribute float aAlpha;
+        varying vec3 vCol; varying float vA;
+        void main() {
+          vCol = color; vA = aAlpha;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = aSize * 620.0 / max(1.0, -mv.z);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        varying vec3 vCol; varying float vA;
+        void main() {
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          float a = smoothstep(1.0, 0.15, d) * vA;
+          if (a < 0.003) discard;
+          gl_FragColor = vec4(vCol, a);
+        }`,
+      vertexColors: true,
     }));
     smoke.frustumCulled = false;
+    smoke.renderOrder = 5;
     group.add(smoke);
   }
 
   // ---- ash motes drifting through the air ----
-  const ASH = touch ? 220 : 420;
+  const ASH = touch ? 340 : 680;
   const ashPos = new Float32Array(ASH * 3);
   const ashSeed = new Float32Array(ASH * 2);
   {
@@ -218,8 +245,21 @@ export function buildLife(ctx, spawns,
   }
   const ashGeo = new THREE.BufferGeometry();
   ashGeo.setAttribute('position', new THREE.Float32BufferAttribute(ashPos, 3));
+  const ashCanvas = typeof document !== 'undefined'
+    ? document.createElement('canvas') : null;
+  if (ashCanvas) ashCanvas.width = ashCanvas.height = 32;
+  if (ashCanvas) {
+    const g2 = ashCanvas.getContext('2d');
+    const grad = g2.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,0.45)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g2.fillStyle = grad; g2.fillRect(0, 0, 32, 32);
+  }
+  const ashTex = ashCanvas ? new THREE.CanvasTexture(ashCanvas) : null;
   const ash = new THREE.Points(ashGeo, new THREE.PointsMaterial({
-    color: 0xcfc8b8, size: 0.5, transparent: true, opacity: 0.55,
+    color: 0xb8a888, size: 0.42, transparent: true, opacity: 0.6,
+    map: ashTex, alphaTest: 0.01,
     depthWrite: false, sizeAttenuation: true,
   }));
   ash.frustumCulled = false;
@@ -351,18 +391,23 @@ export function buildLife(ctx, spawns,
 
     if (smoke) {
       emitters.forEach((em, ei) => {
-        const g = Math.max(ctx.heightAt(em.x, em.y), ctx.waterLevel) + 6.5;
+        const g = Math.max(ctx.heightAt(em.x, em.y), ctx.waterLevel) + 7.2;
         for (let i = 0; i < PER; i++) {
-          const f = ((t * 0.07 + em.phase + i / PER) % 1);
-          const drift = f * f * 26;
+          const f = ((t * 0.055 + em.phase + i / PER) % 1);
+          const drift = f * f * 30;
+          const j = ei * PER + i;
           smokePos.set([
-            em.x + Math.sin(f * 9 + em.phase) * (0.6 + f * 3) + drift * 0.55,
-            g + f * 17,
-            -(em.y + Math.cos(f * 7 + em.phase) * (0.6 + f * 3) - drift * 0.3),
-          ], (ei * PER + i) * 3);
+            em.x + Math.sin(f * 9 + em.phase) * (0.5 + f * 3.4) + drift * 0.55,
+            g + f * 23,
+            -(em.y + Math.cos(f * 7 + em.phase) * (0.5 + f * 3.4) - drift * 0.3),
+          ], j * 3);
+          smokeSize[j] = 2.2 + f * 10.5;
+          smokeAlpha[j] = 0.62 * Math.sin(Math.PI * Math.min(1, f * 1.15));
         }
       });
       smoke.geometry.getAttribute('position').needsUpdate = true;
+      smoke.geometry.getAttribute('aSize').needsUpdate = true;
+      smoke.geometry.getAttribute('aAlpha').needsUpdate = true;
     }
     // ash wraps in a box around the player
     ash.position.set(player.x, Math.max(ctx.heightAt(player.x, player.y),

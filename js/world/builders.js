@@ -20,12 +20,12 @@ import earcut from 'earcut';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, clothMaterial,
-} from './materials.js?v=9';
+} from './materials.js?v=10';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif,
-} from './surfaces.js?v=7';
+} from './surfaces.js?v=8';
 
 export const CHUNK = 500;
 export const chunkKey = (x, y) => Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK);
@@ -306,10 +306,10 @@ export function buildBuildings(ctx, buildings) {
     const leanX = Math.cos(leanA) * decay.lean, leanY = Math.sin(leanA) * decay.lean;
     const topAt = pts.map((p, i) => {
       const r = hash2(p[0], p[1], 59);
-      const drop = decay.state === 'collapsed'
+      const drop = decay.wallState === 'collapsed'
         ? (r < 0.55 ? b.height * (0.30 + r * 0.75) : b.height * r * 0.20)
-        : decay.state === 'ruined' ? b.height * r * 0.30
-        : decay.state === 'weathered' ? b.height * r * 0.13 : b.height * r * 0.02;
+        : decay.wallState === 'ruined' ? b.height * r * 0.16
+        : decay.wallState === 'weathered' ? b.height * r * 0.06 : b.height * r * 0.01;
       return {
         x: p[0] + leanX + (hash2(p[0], p[1], 60) - 0.5) * decay.jitter,
         y: p[1] + leanY + (hash2(p[0], p[1], 61) - 0.5) * decay.jitter,
@@ -370,7 +370,41 @@ export function buildBuildings(ctx, buildings) {
         : roofSurface === 'roof_tin' ? 0 : 0.47;
       const rows = courseLen ? Math.max(2, Math.round(slopeLen / courseLen)) : 1;
       const lipTint = roofTint.map(c => c * 0.38);
-      const under = decay.holeChance > 0 ? buckets.get('timber_beam#underlay') : null;
+      const under = decay.roofState !== 'sound'
+        ? buckets.get('timber_beam#underlay') : null;
+      // Deliberate missing sections, not confetti holes: audit
+      // read small course-block holes + brown underlay as
+      // clipping over an intact roof. Each ruined roof loses
+      // 1-3 large rectangular sections (whole segment(s) x most
+      // of the slope) exposing near-black interior 0.55 m below
+      // the slope plane and bare rafters spanning the gap.
+      // Collapsed roofs also cave: one segment range drops
+      // toward the eave as a fallen slope, fascia gone there.
+      const patchCount = decay.roofState === 'collapsed' ? 3
+        : decay.roofState === 'ruined' ? 2
+        : decay.roofState === 'weathered'
+          ? (hash2(b.cx, b.cy, 130) < 0.65 ? 1 : 0) : 0;
+      const patches = [];
+      for (let pi = 0; pi < patchCount; pi++) {
+        const pSide = hash2(b.cx + pi * 7, b.cy, 131) < 0.5 ? -1 : 1;
+        const segSpan = decay.roofState === 'collapsed'
+          ? 1 + Math.floor(hash2(b.cx, b.cy + pi, 132) * 2) : 1;
+        const s0 = Math.floor(hash2(b.cx + pi, b.cy + pi * 3, 133)
+          * Math.max(1, segs - segSpan + 1));
+        const rFrac = 0.45 + hash2(b.cx, b.cy + pi * 5, 134) * 0.55;
+        const r0 = Math.floor(hash2(b.cx + pi * 11, b.cy, 135)
+          * Math.max(1, rows * (1 - rFrac)));
+        patches.push({ side: pSide, s0, s1: s0 + segSpan - 1,
+                       r0, r1: Math.min(rows - 1, r0 + Math.ceil(rows * rFrac)) });
+      }
+      const inPatch = (side, s, row) => patches.some(p =>
+        p.side === side && s >= p.s0 && s <= p.s1
+        && row >= p.r0 && row <= p.r1);
+      const cave = decay.roofState === 'collapsed' ? {
+        side: hash2(b.cx, b.cy, 136) < 0.5 ? -1 : 1,
+        s0: Math.floor(hash2(b.cx, b.cy, 137) * Math.max(1, segs - 1)),
+      } : null;
+      if (cave) cave.s1 = Math.min(segs - 1, cave.s0 + 1);
       for (const side of [-1, 1]) {
         const bEave = side < 0 ? bMin - over : bMax + over;
         for (let s = 0; s < segs; s++) {
@@ -384,30 +418,52 @@ export function buildBuildings(ctx, buildings) {
           const dropAt = a => {
             const f = (a - aMin) / Math.max(1, plan.length);
             let d = decay.sag * Math.sin(Math.PI * Math.min(1, Math.max(0, f)));
-            if (decay.state === 'collapsed') {
+            if (decay.roofState === 'collapsed') {
               const past = decay.breakSide > 0 ? f - decay.breakAt
                 : decay.breakAt - f;
               if (past > 0) d += Math.min(rise * 0.95, past * rise * 2.2);
             }
             return d;
           };
+          const caved = cave && cave.side === side
+            && s >= cave.s0 && s <= cave.s1;
           const at = (a, f) => pt(a, bMid + (bEave - bMid) * f,
             eave + rise * (1 - f) - dropAt(a) * (1 - f * 0.5)
+            - (caved ? (0.9 + decay.roofLevel * 1.1) * f * f : 0)
             + (hash2(a * 3, side * 7 + f * 13, 70) - 0.5) * decay.jitter * 0.7);
-          if (under) { // dark interior under holed courses
+          if (under) { // near-black interior well below the slope
             const c = [at(a0, 1), at(a1, 1), at(a1, 0), at(a0, 0)]
-              .map(p => [p[0], p[1] - 0.22, p[2]]);
+              .map(p => [p[0], p[1] - 0.55, p[2]]);
             const uv = [[u0, vEave], [u1, vEave], [u1, 0], [u0, 0]];
-            if (side < 0) quad(under, c, uv, [0.13, 0.11, 0.09]);
+            if (side < 0) quad(under, c, uv, [0.045, 0.038, 0.032]);
             else quad(under, [c[1], c[0], c[3], c[2]],
-                      [uv[1], uv[0], uv[3], uv[2]], [0.13, 0.11, 0.09]);
+                      [uv[1], uv[0], uv[3], uv[2]], [0.045, 0.038, 0.032]);
+          }
+          // Rafters spanning each missing section: bare timbers
+          // ridge-to-eave across the gap, some snapped short.
+          for (const p of patches) {
+            if (p.side !== side || s < p.s0 || s > p.s1) continue;
+            const rb2 = buckets.get('rotting_wood#rafter');
+            const fTop = p.r0 / rows, fBot = (p.r1 + 1) / rows;
+            for (let ra = a0 + 0.45; ra < a1; ra += 0.9) {
+              const snapped = hash2(ra * 5, b.cy + side, 138) < 0.3;
+              const fEnd = snapped ? fTop + (fBot - fTop) * 0.55 : fBot;
+              const hi = at(ra, fTop), lo = at(ra, fEnd);
+              const w2 = 0.055;
+              const dirA = [ux * w2, 0, uy * w2];
+              const corners = [
+                [lo[0] - dirA[0], lo[1] - 0.10, lo[2] - dirA[2]],
+                [lo[0] + dirA[0], lo[1] - 0.10, lo[2] + dirA[2]],
+                [hi[0] + dirA[0], hi[1] - 0.10, hi[2] + dirA[2]],
+                [hi[0] - dirA[0], hi[1] - 0.10, hi[2] - dirA[2]]];
+              quad(rb2, side < 0 ? corners
+                     : [corners[1], corners[0], corners[3], corners[2]],
+                   [[0, 0], [0.1, 0], [0.1, 1.6], [0, 1.6]],
+                   [0.42, 0.34, 0.26]);
+            }
           }
           for (let row = 0; row < rows; row++) {
-            // Holes come in patches (segment x course-block), not
-            // confetti: a slipped section, a stove-in corner.
-            const hole = hash2(b.cx + s * 17 + side * 101,
-                               b.cy + Math.floor(row / 3) * 31, 76);
-            if (hole < decay.holeChance * 0.6) continue;
+            if (inPatch(side, s, row)) continue;
             const f0 = row / rows, f1 = (row + 1) / rows; // 0 ridge, 1 eave
             const hi0 = at(a0, f0), hi1 = at(a1, f0);
             const lo0 = at(a0, f1), lo1 = at(a1, f1);
@@ -425,7 +481,8 @@ export function buildBuildings(ctx, buildings) {
           const eave1 = pt(a1, bEave, eave - dropAt(a1) * 0.5);
           // fascia: the eave's thickness, read from street level;
           // collapsed spans lose it in patches
-          if (decay.state === 'collapsed'
+          if (caved || inPatch(side, s, rows - 1)) continue;
+          if (decay.roofState === 'collapsed'
               && hash2(b.cx + s, b.cy, 77) < 0.4) continue;
           const drop = 0.22;
           const f0 = [eave0[0], eave0[1] - drop, eave0[2]];
@@ -444,7 +501,7 @@ export function buildBuildings(ctx, buildings) {
       // the collapsed end's gable is bitten down
       for (const end of [aMin, aMax]) {
         const endF = end === aMin ? 0 : 1;
-        const bitten = decay.state === 'collapsed'
+        const bitten = decay.roofState === 'collapsed'
           && ((decay.breakSide > 0 && endF > decay.breakAt)
               || (decay.breakSide < 0 && endF < decay.breakAt));
         const apexH = eave + rise * (bitten ? 0.35 : 1) - decay.sag * 0.4;
@@ -481,10 +538,6 @@ export function buildBuildings(ctx, buildings) {
       }
     }
 
-    // Walls, walking the perimeter so texture runs unbroken round.
-    // Segmented (~4.5 m) with a grime-darkened lower band, ragged
-    // tops, openings, grime patches, banners and lean-tos hung on
-    // the longest edge.
     let perimeter = 0;
     let longest = null;
     for (let i = 0; i < pts.length; i++) {
@@ -492,6 +545,53 @@ export function buildBuildings(ctx, buildings) {
       const edge = Math.hypot(q[0] - p[0], q[1] - p[1]);
       if (!longest || edge > longest.edge) longest = { i, edge, p, q };
     }
+    // Horned ridge finials: curved dark timbers at the gable
+    // apexes on a share of houses — silhouettes against the sky.
+    if (!plan.flat && hash2(b.cx, b.cy, 142) < 0.34) {
+      const hb = buckets.get('dead_bark#horn');
+      for (const end of [plan.aMin, plan.aMax]) {
+        const apex = [plan.ux * end + plan.vx * ((plan.bMin + plan.bMax) / 2),
+                      eave + rise - decay.sag * 0.4,
+                      plan.uy * end + plan.vy * ((plan.bMin + plan.bMax) / 2)];
+        for (const hs of [-1, 1]) {
+          let px = apex[0], py = apex[1], pz = apex[2];
+          for (let segI = 0; segI < 3; segI++) {
+            const nx2 = px + plan.vx * hs * 0.22, nz2 = pz + plan.vy * hs * 0.22;
+            const ny2 = py + 0.34 - segI * 0.07;
+            const w2 = 0.07 - segI * 0.018;
+            quad(hb,
+              [[px - w2, py, pz], [px + w2, py, pz],
+               [nx2 + w2, ny2, nz2], [nx2 - w2, ny2, nz2]],
+              [[0, 0], [0.1, 0], [0.1, 0.3], [0, 0.3]],
+              [0.30, 0.26, 0.24]);
+            px = nx2; py = ny2; pz = nz2;
+          }
+        }
+      }
+    }
+    // Occult sigil scratched glowing on some walls (violet for
+    // demonic kits, ember-red elsewhere): a small diamond mark.
+    if (longest && hash2(b.cx, b.cy, 143) < 0.20) {
+      const { p, q, edge } = longest;
+      const nx = (q[1] - p[1]) / edge, ny = -(q[0] - p[0]) / edge;
+      const f = 0.3 + hash2(b.cx, b.cy, 144) * 0.4;
+      const cxp = p[0] + (q[0] - p[0]) * f + nx * 0.07;
+      const cyp = p[1] + (q[1] - p[1]) * f + ny * 0.07;
+      const cy = b.ground + 1.9, r = 0.34;
+      const sb = buckets.get(kit === 'demonic-cyberpunk' ? 'glow:sigil' : 'glow:blood');
+      const dx = (q[0] - p[0]) / edge, dy = (q[1] - p[1]) / edge;
+      const ptS = (along, up) => [cxp + dx * along, up, cyp + dy * along];
+      quad(sb, [ptS(0, cy - r), ptS(r, cy), ptS(0, cy + r), ptS(-r, cy)],
+           [[0, 0], [1, 0], [1, 1], [0, 1]], [1, 1, 1]);
+      quad(sb, [ptS(-r * 0.7, cy - 0.05), ptS(r * 0.7, cy - 0.05),
+                ptS(r * 0.7, cy + 0.05), ptS(-r * 0.7, cy + 0.05)],
+           [[0, 0], [1, 0], [1, 1], [0, 1]], [1, 1, 1]);
+    }
+
+    // Walls, walking the perimeter so texture runs unbroken round.
+    // Segmented (~4.5 m) with a grime-darkened lower band, ragged
+    // tops, openings, grime patches, banners and lean-tos hung on
+    // the longest edge.
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i], q = pts[(i + 1) % pts.length];
       const tp = topAt[i], tq = topAt[(i + 1) % pts.length];
@@ -572,9 +672,10 @@ export function buildBuildings(ctx, buildings) {
             [[0, 0], [0.6, 0], [0.6, 0.8], [0, 0.8]], wallTint.map(c => c * 0.55));
           const roll = hash2(cxp * 3, cyp + r * 7, 87);
           const boardedP = 0.14 + decay.level * 0.45;
-          const litP = decay.state === 'collapsed' ? 0.02 : 0.20;
+          const litP = decay.wallState === 'collapsed' ? 0.02 : 0.20;
           const inner = isDoor ? buckets.get('rotting_wood#door')
             : roll < boardedP ? buckets.get('rotting_wood#boarded')
+            : roll < boardedP + litP * 0.35 ? buckets.get('glow:blood')
             : roll < boardedP + litP ? buckets.get('glow:window')
             : buckets.get('glow:darkGlass');
           quad(inner,
@@ -629,7 +730,7 @@ export function buildBuildings(ctx, buildings) {
     }
     // Lean-to against the longest edge on some houses
     if (longest && longest.edge > 7 && hash2(b.cx, b.cy, 90) < 0.26
-        && decay.state !== 'collapsed') {
+        && decay.wallState !== 'collapsed') {
       const { p, q, edge } = longest;
       const nx = (q[1] - p[1]) / edge, ny = -(q[0] - p[0]) / edge;
       const f0 = 0.15 + hash2(b.cx, b.cy, 91) * 0.3, f1 = f0 + 0.38;
@@ -666,8 +767,8 @@ export function buildBuildings(ctx, buildings) {
         [[0, 0], [1, 0], [1, 1], [0, 1]], accentTint);
     }
     // Rubble + debris at the foot, scaled by decay
-    const rubbleN = decay.state === 'collapsed' ? 26
-      : decay.state === 'ruined' ? 16 : decay.state === 'weathered' ? 8 : 2;
+    const rubbleN = decay.roofState === 'collapsed' ? 26
+      : decay.roofState === 'ruined' ? 16 : decay.roofState === 'weathered' ? 8 : 2;
     for (let i = 0; i < rubbleN; i++) {
       const p = pts[Math.floor(hash2(b.cx + i, b.cy, 95) * pts.length) % pts.length];
       const dirx = p[0] - b.cx, diry = p[1] - b.cy;
@@ -679,7 +780,7 @@ export function buildBuildings(ctx, buildings) {
       const kind = hash2(cxp, cyp, 99);
       const surf = kind < 0.55 ? 'ruined_stone#rubble'
         : kind < 0.8 ? 'rotting_wood#debris' : 'ash_dirt#rubble';
-      const r = 0.42 + hash2(cxp, cyp, 100) * (decay.state === 'collapsed' ? 1.5 : 0.95);
+      const r = 0.42 + hash2(cxp, cyp, 100) * (decay.roofState === 'collapsed' ? 1.5 : 0.95);
       chunk(buckets.get(surf), cxp, cyp, g - 0.05, r, r * (0.45 + hash2(cxp, cyp, 101) * 0.5),
             hash2(cxp, cyp, 102) * 6.28,
             wallTint.map(c => c * (0.75 + hash2(cxp, cyp, 103) * 0.4)),
@@ -708,8 +809,13 @@ export function buildRoads(ctx, roads) {
     const [width, hex] = ROAD[road.c] || ROAD.unclassified;
     const surface = roadSurface(road.c);
     const tile = fallbackTiling(surface);
-    const tint = tintOf(new THREE.Color(hex), 0.45);
-    const ashTint = tintOf(new THREE.Color(0x6b655c), 0.4);
+    // Dark wet mud, decisively: diffuse means measured pale
+    // (mud 118,98,72; ash 93,92,88) and tintOf() normalises
+    // brightness to ~1, so streets rendered pale clean strips.
+    // Explicit dark multipliers instead — no normalisation.
+    const dark = surface === 'cobble' || surface === 'worn_stone' ? 0.46 : 0.32;
+    const tint = [dark, dark * 0.92, dark * 0.82];
+    const ashTint = [0.30, 0.29, 0.27];
     const half = width / 2, pts = road.p;
     let along = 0;
     for (let i = 0; i + 1 < pts.length; i++) {
@@ -726,7 +832,7 @@ export function buildRoads(ctx, roads) {
         const h1 = Math.max(ctx.heightAt(x1, y1), ctx.waterLevel - 0.2) + 0.14;
         // Ash drifted over the street in patches; edges ragged by
         // per-step hash so the drift never bands cleanly.
-        const ashy = hash2(x0, y0, 111) < 0.48;
+        const ashy = hash2(x0, y0, 111) < 0.30;
         const b = buckets.get(ashy ? 'ash_dirt' : surface);
         const segTint = ashy ? ashTint : tint;
         b.pos.push(x0 + nx, h0, -(y0 + ny), x0 - nx, h0, -(y0 - ny),
@@ -738,6 +844,53 @@ export function buildRoads(ctx, roads) {
         b.uv.push(-half / segTile, v0, half / segTile, v0, half / segTile, v1, -half / segTile, v1);
         b.idx.push(b.vi, b.vi + 1, b.vi + 2, b.vi, b.vi + 2, b.vi + 3);
         b.vi += 4;
+        // Wheel ruts: two dark glossy tracks along the street,
+        // standing-water gloss (wet_rut rough 0.16). Offset in
+        // the normal direction; slight wander per step so the
+        // tracks weave like cart traffic, not tram lines.
+        {
+          const rb = buckets.get('wet_rut');
+          const rutTile = fallbackTiling('wet_rut');
+          const ux2 = nx / half, uy2 = ny / half;
+          for (const sideSign of [-1, 1]) {
+            const offC = sideSign * Math.min(0.85, half * 0.45)
+              + (hash2(x0, y0, 117 + sideSign) - 0.5) * 0.35;
+            const rw = 0.34;
+            const corners = [
+              [x0 + ux2 * (offC - rw), h0 + 0.035, y0 + uy2 * (offC - rw)],
+              [x0 + ux2 * (offC + rw), h0 + 0.035, y0 + uy2 * (offC + rw)],
+              [x1 + ux2 * (offC + rw), h1 + 0.035, y1 + uy2 * (offC + rw)],
+              [x1 + ux2 * (offC - rw), h1 + 0.035, y1 + uy2 * (offC - rw)]];
+            for (const c of corners) {
+              rb.pos.push(c[0], c[1], -c[2]);
+              rb.col.push(0.42, 0.40, 0.38);
+            }
+            const rv0 = wrapUv(along / rutTile, 64);
+            const rv1 = rv0 + (len / steps) / rutTile;
+            rb.uv.push(0, rv0, 0.17, rv0, 0.17, rv1, 0, rv1);
+            rb.idx.push(rb.vi, rb.vi + 1, rb.vi + 2,
+                        rb.vi, rb.vi + 2, rb.vi + 3);
+            rb.vi += 4;
+          }
+          // Puddle: glossy dark patch filling the street width
+          // in places, poisoned sheen tint.
+          if (hash2(x0, y0, 119) < 0.22) {
+            const pw = half * (0.55 + hash2(x0, y0, 120) * 0.4);
+            const corners = [
+              [x0 + ux2 * -pw, h0 + 0.045, y0 + uy2 * -pw],
+              [x0 + ux2 * pw, h0 + 0.045, y0 + uy2 * pw],
+              [x1 + ux2 * pw, h1 + 0.045, y1 + uy2 * pw],
+              [x1 + ux2 * -pw, h1 + 0.045, y1 + uy2 * -pw]];
+            for (const c of corners) {
+              rb.pos.push(c[0], c[1], -c[2]);
+              rb.col.push(0.30, 0.38, 0.34);
+            }
+            rb.uv.push(0, 0, 0.5, 0, 0.5, 0.5, 0, 0.5);
+            rb.idx.push(rb.vi, rb.vi + 1, rb.vi + 2,
+                        rb.vi, rb.vi + 2, rb.vi + 3);
+            rb.vi += 4;
+          }
+        }
         // Debris in the mud: fallen stone and timber chunks in
         // the roadway, frequent enough that no street reads swept.
         if (hash2(x0, y0, 112) < 0.62) {
@@ -838,7 +991,7 @@ export function buildForest(ctx, trees) {
   // A share of the stand is dead: pale snags in dead_bark with
   // bare branch cones and no canopy. The rest keep territory
   // colour, desaturated toward ash-grey near the town.
-  const dead = trees.map((t, i) => hash2(t.p[0], t.p[1], 121) < 0.20);
+  const dead = trees.map((t, i) => hash2(t.p[0], t.p[1], 121) < 0.40);
   const liveN = dead.filter(d => !d).length, deadN = trees.length - liveN;
   const trunks = new THREE.InstancedMesh(trunkGeo,
     surfaceMaterial('bark', { vertexColors: false }), Math.max(1, liveN));
@@ -855,7 +1008,7 @@ export function buildForest(ctx, trees) {
   let li = 0, di = 0;
   trees.forEach((t, i) => {
     const sc = t.h / 10;
-    const lean = (hash2(t.p[0], t.p[1], 122) - 0.5) * 0.14;
+    const lean = (hash2(t.p[0], t.p[1], 122) - 0.5) * 0.30;
     e.set(lean, (i * 2.399) % (Math.PI * 2), lean * 0.7); q.setFromEuler(e);
     v.set(t.p[0], t.ground - 0.3, -t.p[1]);
     if (dead[i]) {

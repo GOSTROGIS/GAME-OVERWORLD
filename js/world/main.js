@@ -9,10 +9,10 @@ import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { loadRegion, normalizeLayers } from './data.js?v=3';
-import * as B from './builders.js?v=9';
+import * as B from './builders.js?v=10';
 import { initTextures, updateWater, textureStatus, flickerGlow }
-  from './materials.js?v=9';
-import { buildLife } from './life.js?v=2';
+  from './materials.js?v=10';
+import { buildLife } from './life.js?v=3';
 import { planProps, loadProps } from './props.js?v=2';
 import { networkCensus } from './networks.js?v=1';
 import { Player } from './player.js';
@@ -71,7 +71,7 @@ async function boot() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.0;
   // PBR surfaces (materials.js): maps attach as they load, vertex
   // colour carries the world until then, and index tiling corrects
   // texture.repeat whenever it arrives — boot never waits on it.
@@ -79,20 +79,20 @@ async function boot() {
   box.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  // Ash grade: grey-teal air, fog closing sooner, sun dulled.
-  // Despair is the weather here, not a filter over a clean town.
-  scene.background = new THREE.Color(0x2c3438);
-  scene.fog = new THREE.Fog(0x2c3438, 620, 6800);
+  // Noxious grade: sickly green-violet air, fog closing sooner,
+  // sun dulled to a bruised glow. Despair is the weather here.
+  scene.background = new THREE.Color(0x232b26);
+  scene.fog = new THREE.Fog(0x27302a, 420, 5200);
   const camera = new THREE.PerspectiveCamera(58, box.clientWidth / box.clientHeight, 0.1, 30000);
   // Fill light so shadow-side walls read textured, not near-black:
   // bright hemisphere with a warm (not dark-brown) ground bounce,
   // a soft ambient, and an IBL environment the PBR surfaces'
   // envMapIntensity can actually use.
-  scene.add(new THREE.HemisphereLight(0xc4d2dc, 0x6a5c48, 1.28));
-  scene.add(new THREE.AmbientLight(0x8a9aa8, 0.28));
+  scene.add(new THREE.HemisphereLight(0xa8b89a, 0x4a3c34, 1.15));
+  scene.add(new THREE.AmbientLight(0x7a7a8e, 0.24));
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  const sun = new THREE.DirectionalLight(0xf2d3a0, 2.15);
+  const sun = new THREE.DirectionalLight(0xd8c49a, 1.85);
   sun.castShadow = true;
   sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048);
   Object.assign(sun.shadow.camera,

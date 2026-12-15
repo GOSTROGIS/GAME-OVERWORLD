@@ -21,7 +21,7 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=7';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=8';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;
@@ -127,7 +127,7 @@ export function surfaceMaterial(name, { vertexColors = true, ao = true } = {}) {
     roughness: surf.rough,
     metalness: surf.metal ?? 0,
     vertexColors,
-    envMapIntensity: 0.45,
+    envMapIntensity: surf.env ?? 0.45,
     // grime patches sit a hair off the wall; polygon offset keeps
     // them from z-fighting without floating visibly.
     ...(name === 'grime_mold_decal'
@@ -138,7 +138,7 @@ export function surfaceMaterial(name, { vertexColors = true, ao = true } = {}) {
   matCache.set(key, mat);
   const base = surf.base ?? name;
   const maps = surf.maps ?? ['diff', 'nor', 'rough', 'ao'];
-  if (maps.includes('diff')) loadMap(name, 'diff', name, tex => {
+  if (maps.includes('diff')) loadMap(surf.diffBase ? base : name, 'diff', name, tex => {
     mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true;
   });
   if (maps.includes('nor')) loadMap(base, 'nor', name, tex => {
@@ -224,6 +224,7 @@ export function clothMaterial() {
 const GLOW = {
   window: 0xffb85c, rushlight: 0xffd98a, ember: 0xff6a2a,
   signal: 0xb48ce8, bell: 0xffe2a0, darkGlass: 0x14181c,
+  blood: 0xff2a1a, sigil: 0x9a4dff,
 };
 export function glowMaterial(kind) {
   const key = 'glow|' + kind;
@@ -241,6 +242,8 @@ export function flickerGlow(t) {
   set('ember', 0.75 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.4)));
   set('signal', 0.35 + 1.15 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.6), 6));
   set('bell', 0.85 + 0.25 * Math.sin(t * 0.9));
+  set('blood', 0.7 + 0.5 * (0.5 + 0.5 * Math.sin(t * 1.7 + 2.0)));
+  set('sigil', 0.5 + 0.9 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.8), 3));
   const lamp = matCache.get('lantern');
   if (lamp) lamp.color.setHex(0xffc46b)
     .multiplyScalar(0.9 + 0.14 * Math.sin(t * 9.1 + Math.sin(t * 4.3)));
@@ -255,8 +258,8 @@ let waterTex = null;
 export function waterMaterial() {
   if (matCache.has('water')) return matCache.get('water');
   const mat = new THREE.MeshStandardMaterial({
-    color: 0x1a4d63, transparent: true, opacity: 0.86,
-    roughness: 0.14, metalness: 0, envMapIntensity: 0.7,
+    color: 0x14382e, transparent: true, opacity: 0.9,
+    roughness: 0.08, metalness: 0.05, envMapIntensity: 1.1,
   });
   matCache.set('water', mat);
   loadMap('cliff_rock', 'nor', 'water', tex => {
@@ -474,20 +477,38 @@ export function terrainMaterial(waterLevel) {
         vec3 hmRockCol = mix(hmRockTex, vec3(hmRockLum), 0.6)
                        * vec3(0.60, 0.59, 0.58) * hmRockMacro * hmStrata;
         vec3 hmFallback = vColor; // full flat-palette albedo
-        // Dead ground: grass desaturated hard, with ash/dead
-        // patches breaking through in hard-edged cells — bright
-        // green read as a kept lawn in the spawn audit.
+        // Dead ground, majority blighted near town. Evidence:
+        // grass diffuse mean is saturated green (96,109,48);
+        // the old 0.62 desat then multiplied by territory vTint
+        // (hue-normalised, green-boosting) put the saturation
+        // straight back, and the dead colour vec3(0.30,...) in
+        // linear space was brighter than the grass itself.
+        // Now: near-full desat, no territory tint on grass, dead
+        // threshold low so blight is the majority, dead colour
+        // dark in linear terms. Sickly green-violet cast overall.
         vec3 hmGrassTex = texture2D(uGrassDiff, vGroundUv / uTiling.x).rgb;
         float hmGrassLum = dot(hmGrassTex, vec3(0.2126, 0.7152, 0.0722));
-        vec3 hmGrassCol = mix(hmGrassTex, vec3(hmGrassLum), 0.62)
-                        * vec3(0.72, 0.74, 0.66);
-        float hmDead = step(0.52, hmNoise(vGroundUv / 13.0) * 0.6
-                                 + hmNoise(vGroundUv / 4.5) * 0.4);
-        hmGrassCol = mix(hmGrassCol, vec3(0.30, 0.26, 0.19)
-          * (0.7 + 0.6 * hmNoise(vGroundUv / 3.0)), hmDead * 0.85);
+        vec3 hmGrassCol = mix(hmGrassTex, vec3(hmGrassLum), 0.88)
+                        * vec3(0.46, 0.52, 0.40);
+        float hmDeadN = hmNoise(vGroundUv / 13.0) * 0.6
+                      + hmNoise(vGroundUv / 4.5) * 0.4;
+        float hmDead = step(0.38, hmDeadN);
+        hmGrassCol = mix(hmGrassCol, vec3(0.050, 0.042, 0.028)
+          * (0.7 + 0.7 * hmNoise(vGroundUv / 3.0)), hmDead * 0.94);
+        // Poisoned sheen patches: violet-green iridescence where
+        // the blight noise runs highest.
+        float hmPoison = step(0.72, hmNoise(vGroundUv / 9.0 + 47.0));
+        hmGrassCol = mix(hmGrassCol, vec3(0.035, 0.075, 0.045),
+                         hmPoison * 0.55);
+        vec3 hmForestTex = texture2D(uForestDiff, hmRot(vGroundUv, 0.7) / uTiling.y).rgb;
+        float hmForestLum = dot(hmForestTex, vec3(0.2126, 0.7152, 0.0722));
+        vec3 hmForestCol = mix(hmForestTex, vec3(hmForestLum), 0.82)
+                         * vec3(0.42, 0.48, 0.38);
+        hmForestCol = mix(hmForestCol, vec3(0.040, 0.036, 0.026),
+                          hmDead * 0.9);
         vec3 hmAlbedo =
-            hmW.x * mix(hmFallback * vec3(0.62, 0.64, 0.55), hmGrassCol * vTint, uHasDiff.x)
-          + hmW.y * mix(hmFallback, texture2D(uForestDiff, hmRot(vGroundUv, 0.7) / uTiling.y).rgb * vTint, uHasDiff.y)
+            hmW.x * mix(hmFallback * vec3(0.36, 0.40, 0.30), hmGrassCol, uHasDiff.x)
+          + hmW.y * mix(hmFallback * vec3(0.34, 0.38, 0.30), hmForestCol, uHasDiff.y)
           + hmW.z * mix(hmFallback * vec3(0.55, 0.54, 0.53) * hmRockMacro * hmStrata,
                         hmRockCol * mix(vTint, vec3(1.03, 1.0, 0.97), 0.8), uHasDiff.z)
           + hmW.w * mix(hmFallback, texture2D(uSnowDiff,   vGroundUv / uTiling.w).rgb * mix(vTint, vec3(1.02), 0.85), uHasDiff.w)

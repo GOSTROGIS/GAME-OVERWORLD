@@ -146,6 +146,8 @@ export class MeshLambertMaterial extends Material {}
 export class MeshBasicMaterial extends Material {}
 export class LineBasicMaterial extends Material {}
 export class PointsMaterial extends Material {}
+export class ShaderMaterial extends Material {}
+export class CanvasTexture { constructor(canvas) { this.canvas = canvas; } }
 
 export class Object3D {
   constructor() {

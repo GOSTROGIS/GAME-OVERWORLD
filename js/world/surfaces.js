@@ -26,6 +26,11 @@ export const SURFACES = {
   forest_floor:  { tiling: 5, rough: 1.0,  fallback: 0x33482e },
   dirt:          { tiling: 4, rough: 1.0,  fallback: 0x8a7355 },
   mud:           { tiling: 4, rough: 0.85, fallback: 0x5e4c38 },
+  // Wet wheel ruts / puddles: mud diffuse borrowed, near-gloss
+  // roughness so standing water catches the sky. Diffuse mean
+  // measured pale tan (118,98,72) — builders tint it right down.
+  wet_rut:       { tiling: 4, rough: 0.16, fallback: 0x2e241a,
+                   base: 'mud', diffBase: true, env: 1.0 },
   rock:          { tiling: 8.5, rough: 0.92, fallback: 0x6e6257 },
   cliff_rock:    { tiling: 10, rough: 0.95, fallback: 0x655a4e },
   snow:          { tiling: 8, rough: 0.55, fallback: 0xe6e0d2 },
@@ -186,20 +191,30 @@ export function accentForMotif(motif = '') {
 export function decayProfile(cx, cy) {
   const roll = hash2(cx, cy, 51);
   const level = Math.min(1, 0.30 + Math.pow(roll, 1.1) * 0.85);
-  // Audit evidence (spawn cone, Cairnmarket): the old thresholds
-  // left 13/27 cone buildings sound and every wall clean. Sound
-  // is now the rare kept house; weathered/ruined are the town.
-  const state = roll > 0.78 ? 'collapsed'
-    : roll > 0.32 ? 'ruined'
-    : roll > 0.06 ? 'weathered' : 'sound';
+  // Physically ordered decay (Gabriel: "The roof is intact, but
+  // the stone below is falling apart — illogical"). Roofs fail
+  // FIRST and worst: shingles slip, thatch rots, ridges sag and
+  // slopes cave long before masonry gives. Walls crumble after,
+  // stone last of all. One roll drives both, roof thresholds
+  // strictly ahead of wall thresholds, so roofState >= wallState
+  // for every building — never an intact roof over ruined stone.
+  const roofState = roll > 0.52 ? 'collapsed'
+    : roll > 0.16 ? 'ruined'
+    : roll > 0.03 ? 'weathered' : 'sound';
+  const wallState = roll > 0.88 ? 'collapsed'
+    : roll > 0.55 ? 'ruined'
+    : roll > 0.20 ? 'weathered' : 'sound';
+  const state = wallState;
   return {
-    level, state,
-    sag: (state === 'sound' ? 0.08 : 0.22 + level * 0.75)
+    level, state, roofState, wallState,
+    roofLevel: Math.min(1, level * 1.3 + 0.18),
+    wallLevel: Math.max(0, level - 0.22),
+    sag: (roofState === 'sound' ? 0.08 : 0.30 + level * 0.95)
       * (0.6 + hash2(cx, cy, 52) * 0.8),          // metres of ridge dip
     jitter: 0.08 + level * 0.42,                  // ragged-edge metres
-    lean: (hash2(cx, cy, 53) - 0.5) * level * 1.1, // top offset, metres
-    holeChance: state === 'collapsed' ? 0.55
-      : state === 'ruined' ? 0.34 : state === 'weathered' ? 0.14 : 0.02,
+    lean: (hash2(cx, cy, 53) - 0.5) * Math.max(0, level - 0.25) * 1.1,
+    holeChance: roofState === 'collapsed' ? 0.55
+      : roofState === 'ruined' ? 0.34 : roofState === 'weathered' ? 0.14 : 0.02,
     breakAt: 0.35 + hash2(cx, cy, 54) * 0.45,     // collapsed-end position
     breakSide: hash2(cx, cy, 55) < 0.5 ? -1 : 1,
   };
@@ -235,11 +250,16 @@ export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '' }) 
     surface = pool[pool.length - 1][0];
     for (const [name, cum] of pool) if (r < cum) { surface = name; break; }
   }
-  // Ruin takes the surface with probability rising in decay level;
-  // a collapsed house almost never wears a clean wall.
-  const ruinP = decay.state === 'collapsed' ? 1.0
-    : decay.state === 'ruined' ? 0.95
-    : decay.state === 'weathered' ? 0.90 : 0.45;
+  // Walls crumble after roofs, stone last: masonry surfaces
+  // resist the ruined form until wall decay is advanced, while
+  // timber/plaster rot early. A wall only reads ruined once
+  // its roof is already worse (decayProfile ordering).
+  const stone = ['stone_wall', 'brick', 'concrete', 'moss_stone',
+    'salt_white_stone', 'violet_dark_stone'].includes(surface);
+  let ruinP = decay.wallState === 'collapsed' ? 1.0
+    : decay.wallState === 'ruined' ? 0.9
+    : decay.wallState === 'weathered' ? 0.62 : 0.18;
+  if (stone && decay.wallState !== 'collapsed') ruinP *= 0.45;
   if (RUINED_FORM[surface] && hash2(cx, cy, 56) < ruinP)
     return RUINED_FORM[surface];
   return surface;
@@ -252,8 +272,9 @@ export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '' }) 
 // holed, and sagging in the geometry to match.
 export function pickRoofSurface({ cx, cy, area = 100, roofHex = 0x4a3826 }) {
   const decay = decayProfile(cx, cy);
-  const brokenP = decay.state === 'collapsed' ? 0.92
-    : decay.state === 'ruined' ? 0.72 : decay.state === 'weathered' ? 0.38 : 0.06;
+  const brokenP = decay.roofState === 'collapsed' ? 0.97
+    : decay.roofState === 'ruined' ? 0.88
+    : decay.roofState === 'weathered' ? 0.58 : 0.10;
   if (hash2(cx, cy, 57) < brokenP) return 'broken_roof';
   const r = ((roofHex >> 16) & 255) / 255, g = ((roofHex >> 8) & 255) / 255,
         b = (roofHex & 255) / 255;

@@ -77,7 +77,18 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
     big.add(S.pickWallSurface({ cx: i * 31, cy: i * 17, area: 2000, height: 8 }));
   ok([...big].every(w => ['metal_siding', 'concrete', 'rust_metal', 'brick', 'rust_streak_iron', 'spalling_concrete', 'heavy_rust', 'ruined_stone'].includes(w)),
     'big buildings wear works materials');
-  ok(S.pickRoofSurface({ cx: 148, cy: -76, roofHex: 0xe8ece0 }) === 'roof_tin', 'pale roof tin');
+  {
+    // pale roofs read tin when the roof has not failed yet;
+    // roofs fail first, so most pale roofs are broken_roof now
+    let tin = 0, broken = 0;
+    for (let i = 0; i < 400; i++) {
+      const r = S.pickRoofSurface({ cx: i * 19.1, cy: i * -23.7, roofHex: 0xe8ece0 });
+      if (r === 'roof_tin') tin++;
+      if (r === 'broken_roof') broken++;
+    }
+    ok(tin > 10, `pale roof tin exists (${tin}/400)`);
+    ok(broken > tin, `broken roofs outnumber intact tin (${broken} vs ${tin})`);
+  }
   ok(['roof_shingle', 'thatch', 'broken_roof'].includes(
     S.pickRoofSurface({ cx: 5, cy: 5, roofHex: 0x4a3826 })), 'dark roof shingle/thatch');
   // kits: Black Signal demonic, Rivet/Kiln rusty ferrous, Cairnmarket penny
@@ -105,8 +116,8 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
       const w = S.pickWallSurface({ cx: i * 17.3, cy: i * -11.1, motif: 'cairn stone, penny gold' });
       if (['rotting_wood', 'dilapidated_plaster', 'ruined_stone'].includes(w)) ruinedWalls++;
     }
-    ok(broken > 180 && broken < 380, `broken roofs ${broken}/530`);
-    ok(ruinedWalls > 280, `ruined walls ${ruinedWalls}/530`);
+    ok(broken > 380 && broken < 500, `broken roofs majority, roofs fail first ${broken}/530`);
+    ok(ruinedWalls > 140 && ruinedWalls < broken, `walls crumble after roofs ${ruinedWalls}/530`);
   }
   ok(S.roadSurface('primary') === 'cobble' && S.roadSurface('residential') === 'mud'
     && S.roadSurface('track') === 'dirt' && S.roadSurface('path') === 'mud'
@@ -242,6 +253,23 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   ok([...townSurfaces].some(x => x.includes('#rubble') || x.includes('#debris')),
      'rubble/debris bucketed');
   ok([...townSurfaces].some(x => x === 'cloth'), 'banners bucketed');
+  ok([...townSurfaces].some(x => x.includes('#underlay')),
+     'dark interior under missing roof sections');
+  ok([...townSurfaces].some(x => x.includes('#rafter')),
+     'exposed rafters across roof gaps');
+  // decay physically ordered: roof always at least as bad as walls
+  {
+    const rank = { sound: 0, weathered: 1, ruined: 2, collapsed: 3 };
+    let roofBad = 0, wallBad = 0;
+    for (let i = 0; i < 2000; i++) {
+      const d = S.decayProfile(i * 13.7, i * -7.3);
+      ok(rank[d.roofState] >= rank[d.wallState],
+         'roof decay >= wall decay (no intact roof over ruined stone)');
+      if (rank[d.roofState] >= 2) roofBad++;
+      if (rank[d.wallState] >= 2) wallBad++;
+    }
+    ok(roofBad > wallBad * 1.8, `roofs fail first (${roofBad} vs ${wallBad})`);
+  }
   ok([...townSurfaces].some(x => x.startsWith('glow:')), 'openings bucketed');
   let verts = 0;
   for (const mesh of town.children) {
@@ -251,7 +279,7 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
     ok(mesh.castShadow && mesh.receiveShadow, 'building shadows');
     verts += g.attributes.position.count;
     // tints are light multipliers, never the old dark albedo
-    for (const c of g.attributes.color.array) ok(c > 0.08 && c < 1.4, 'tint range (course lips dark)');
+    for (const c of g.attributes.color.array) ok(c > 0.03 && c < 1.4, 'tint range (dark interior under holes)');
   }
   // roofs are split into course rows (dark lip tint per row), so
   // vertex count is well above the old single-quad slope
@@ -280,9 +308,15 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
     { c: 'residential', p: [[0, 50], [400, 50]] },
     { c: 'path', p: [[0, 90], [200, 90]] },
   ]);
-  ok(roads.children.length >= 3 && roads.children.length <= 7,
+  ok(roads.children.length >= 3 && roads.children.length <= 9,
      'roads bucketed by class surface (+ ash drift)');
   ok(roads.children.some(m => m.userData.surface === 'cobble'), 'cobble bucket');
+  ok(roads.children.some(m => m.userData.surface === 'wet_rut'),
+     'wheel ruts/puddles bucketed');
+  // roads dark wet mud: every road tint well under pale
+  for (const mesh of roads.children)
+    for (const c of mesh.geometry.attributes.color.array)
+      ok(c < 0.55, 'road tint dark (no pale strips)');
   for (const mesh of roads.children) {
     const v = mesh.geometry.attributes.uv.array.filter((_, i) => i % 2 === 1);
     ok(Math.max(...v) < 76, 'road v wrapped small');
