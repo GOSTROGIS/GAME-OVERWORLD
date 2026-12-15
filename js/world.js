@@ -104,12 +104,14 @@ const bounds = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
 async function buildRegion(r) {
   if (r.group || r.loading) return;
   r.loading = true;
-  let skel, hm, util = null;
+  let skel, hm, util = null, biz = null, lay = null;
   try {
-    [skel, hm, util] = await Promise.all([
+    [skel, hm, util, biz, lay] = await Promise.all([
       fetch(r.skeleton + '?v=1').then(x => x.json()),
       fetch(r.heightmap + '?v=1').then(x => x.json()),
-      fetch(`https://gostrogis.github.io/HOLLOW-MARCH-UTILITIES/data/${r.slug}.json`).then(x => x.ok ? x.json() : null).catch(() => null)]);
+      fetch(`https://gostrogis.github.io/HOLLOW-MARCH-UTILITIES/data/${r.slug}.json`).then(x => x.ok ? x.json() : null).catch(() => null),
+      fetch(`https://gostrogis.github.io/HOLLOW-MARCH-BUSINESSES/data/${r.slug}.json`).then(x => x.ok ? x.json() : null).catch(() => null),
+      fetch(`https://gostrogis.github.io/HOLLOW-MARCH-LAYERS/data/${r.slug}.json`).then(x => x.ok ? x.json() : null).catch(() => null)]);
   } catch (e) { r.loading = false; document.getElementById('hud').textContent = 'stream failed: ' + e.message; return; }
   const { ox, oy } = r;
   const group = new THREE.Group(); r.group = group; scene.add(group);
@@ -328,6 +330,51 @@ async function buildRegion(r) {
     }
   }
 
+  // trades and the wider country: shops, shrines, iron roads, drowned ground
+  const markerSet = (pts, color, size, lift) => {
+    if (!pts.length) return;
+    const mesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(size),
+      new THREE.MeshBasicMaterial({ color }), pts.length);
+    const m = new THREE.Matrix4();
+    pts.forEach((p, i) => { m.makeTranslation(p[0] + ox,
+      Math.max(heightAt(p[0] + ox, p[1] + oy), 0.8) + lift, -(p[1] + oy)); mesh.setMatrixAt(i, m); });
+    mesh.frustumCulled = false; group.add(mesh);
+    lodGroups.push({ slug: r.slug, mesh, cx: (xMin + xMax) / 2, cy: (yMin + yMax) / 2, range: 60000 });
+  };
+  if (biz) {
+    const TRADE = { smith:0xd97742, wainwright:0xb08968, inn:0xe8c872, tavern:0xc96f4a, eatery:0xe0a458,
+      market:0x9bc53d, bakery:0xf2cc8f, healer:0x7fc8a9, apothecary:0x5da271, stable:0xa98467,
+      mill:0xd6ccc2, warehouse:0x8d99ae, temple:0xf4f1de, mourner:0x6d6875, scribe:0x90e0c0,
+      guildhall:0xe07a5f, bathhouse:0x48cae4, theatre:0xef476f, other:0x9a8f7a };
+    const by = {};
+    for (const p of biz.points) (by[p.t] ??= []).push(p.p);
+    for (const [t, pts] of Object.entries(by)) markerSet(pts, TRADE[t] || TRADE.other, 22, 26);
+  }
+  if (lay) {
+    const THEME = { transport:[0xc0c8d0,10], civic:[0xf4f1de,30], recreation:[0x74c69d,12],
+      hazards:[0xef233c,14], landuse:[0x606c38,4], boundary:[0xffd60a,20], historic:[0xbc6c25,28],
+      agriculture:[0xdda15e,5], hydro:[0x4cc9f0,16], cemetery:[0x8d99ae,24] };
+    const lb = {}, pb = {};
+    for (const l of lay.lines) (lb[l.t] ??= []).push(l);
+    for (const [t, list] of Object.entries(lb)) {
+      const [color, lift] = THEME[t] || [0x9a8f7a, 8], pos = [];
+      for (const l of list) for (let i = 0; i + 1 < l.p.length; i++) {
+        if (Math.abs(l.p[i][0])>40000||Math.abs(l.p[i][1])>40000||Math.abs(l.p[i+1][0])>40000||Math.abs(l.p[i+1][1])>40000) continue;
+        for (const p of [l.p[i], l.p[i + 1]])
+          pos.push(p[0] + ox, Math.max(heightAt(p[0] + ox, p[1] + oy), 0.8) + lift, -(p[1] + oy));
+      }
+      if (!pos.length) continue;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      const mesh = new THREE.LineSegments(geo,
+        new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.55 }));
+      mesh.frustumCulled = false; group.add(mesh);
+      lodGroups.push({ slug: r.slug, mesh, cx: (xMin + xMax) / 2, cy: (yMin + yMax) / 2, range: 90000 });
+    }
+    for (const p of lay.points) (pb[p.t] ??= []).push(p.p);
+    for (const [t, pts] of Object.entries(pb)) markerSet(pts, (THEME[t] || [0x9a8f7a])[0], 30, 32);
+  }
+
   // trees inside real forest polygons, territory-coloured
   {
     let seed = 1234567;
@@ -484,7 +531,7 @@ renderer.setAnimationLoop(() => {
   }
   const camDist = camera.position.distanceTo(controls.target);
   if (location.search.includes('debug')) document.getElementById('hud').textContent =
-    `v73 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length} built ${loaded.filter(r=>r.group).map(r=>r.slug).join(',')}`;
+    `v74 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length} built ${loaded.filter(r=>r.group).map(r=>r.slug).join(',')}`;
   scene.fog.near = camDist * 2.4; scene.fog.far = camDist * 7;
   const wantFar = Math.max(300000, camDist * 30);
   if (Math.abs(camera.far - wantFar) / wantFar > 0.25) { camera.far = wantFar; camera.near = Math.max(2, camDist / 500); camera.updateProjectionMatrix(); }
