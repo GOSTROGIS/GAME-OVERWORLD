@@ -48,8 +48,14 @@ export class Vector4 {
 export class Euler { constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; } set(x, y, z) { this.x = x; this.y = y; this.z = z; } }
 export class Quaternion { setFromEuler() { return this; } }
 export class Matrix4 {
-  compose() { return this; }
+  compose(pos, quat, scale) {
+    this.pos = pos ? [pos.x, pos.y, pos.z] : [0, 0, 0];
+    this.scale = scale ? [scale.x, scale.y, scale.z] : [1, 1, 1];
+    return this;
+  }
   makeTranslation(x, y, z) { this.pos = [x, y, z]; return this; }
+  multiply() { return this; }
+  copy(m) { this.pos = m.pos; this.scale = m.scale; return this; }
 }
 export class Float32BufferAttribute {
   constructor(array, itemSize) {
@@ -83,7 +89,16 @@ export class BufferGeometry {
     this.attributes.normal = new Float32BufferAttribute(nor, 3);
     return this;
   }
-  translate() { return this; }
+  translate(x = 0, y = 0, z = 0) {
+    const a = this.attributes.position?.array;
+    if (a) for (let i = 0; i < a.length; i += 3) { a[i] += x; a[i + 1] += y; a[i + 2] += z; }
+    return this;
+  }
+  scale(x = 1, y = 1, z = 1) {
+    const a = this.attributes.position?.array;
+    if (a) for (let i = 0; i < a.length; i += 3) { a[i] *= x; a[i + 1] *= y; a[i + 2] *= z; }
+    return this;
+  }
 }
 function primitiveGeo() {
   const g = new BufferGeometry();
@@ -98,6 +113,24 @@ export class CylinderGeometry extends BufferGeometry { constructor() { super(); 
 export class ConeGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
 export class OctahedronGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
 export class SphereGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
+export class BoxGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
+export class PlaneGeometry extends BufferGeometry {
+  constructor(w = 1, h = 1, sx = 1, sy = 1) {
+    super();
+    const pos = [], uv = [], idx = [];
+    for (let r = 0; r <= sy; r++) for (let c = 0; c <= sx; c++) {
+      pos.push(-w / 2 + w * c / sx, h / 2 - h * r / sy, 0);
+      uv.push(c / sx, 1 - r / sy);
+    }
+    for (let r = 0; r < sy; r++) for (let c = 0; c < sx; c++) {
+      const a = r * (sx + 1) + c, b = a + 1, d = a + sx + 1, e = d + 1;
+      idx.push(a, d, b, b, d, e);
+    }
+    this.setAttribute('position', new Float32BufferAttribute(pos, 3));
+    this.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+    this.setIndex(idx);
+  }
+}
 
 class Material {
   constructor(opts = {}) {
@@ -112,12 +145,17 @@ export class MeshStandardMaterial extends Material {}
 export class MeshLambertMaterial extends Material {}
 export class MeshBasicMaterial extends Material {}
 export class LineBasicMaterial extends Material {}
+export class PointsMaterial extends Material {}
 
 export class Object3D {
   constructor() { this.children = []; this.userData = {}; this.visible = true; }
   add(...objs) { this.children.push(...objs); return this; }
 }
 export class Group extends Object3D {}
+export class Points extends Object3D {
+  constructor(geometry, material) { super(); this.geometry = geometry; this.material = material; }
+}
+
 export class Mesh extends Object3D {
   constructor(geometry, material) { super(); this.geometry = geometry; this.material = material; }
 }
@@ -129,7 +167,7 @@ export class InstancedMesh extends Object3D {
     super(); this.geometry = geometry; this.material = material; this.count = count;
     this.instanceColor = null;
   }
-  setMatrixAt() {}
+  setMatrixAt(i, m) { (this.matrices ??= [])[i] = m.pos; }
   setColorAt(i, c) { (this.instanceColor ??= { needsUpdate: false, colors: [] }).colors[i] = c; }
 }
 export class DataTexture {

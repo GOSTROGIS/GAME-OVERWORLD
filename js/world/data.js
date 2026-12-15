@@ -17,6 +17,7 @@
 // never the private Metro Vancouver pack.
 
 import { Heightfield, pointInPolygon } from './collision.js';
+import { synthesizeTownNetworks } from './networks.js?v=1';
 
 export const REGIONS = {
   cairnmarket: {
@@ -145,6 +146,16 @@ export async function loadRegion(slug) {
     11: scatterTrees(skel, heightAt, R, buildingAt),
     13: skel.forest || [],
   };
+
+  // Fill missing network systems through the town (bell-wire,
+  // signal thread, ember mains, clear veins, under-roads,
+  // rushlights) from the street plan; real funnel records stay.
+  const synth = synthesizeTownNetworks({
+    roads: sections[2], spawns: sections[10],
+    existingLines: sections[6], existingPoints: sections[7],
+  });
+  sections[6].push(...synth.lines);
+  sections[7].push(...synth.points);
 
   return { cfg, skel, heightfield, heightAt, sections, layersPromise,
            settlements: skel.settlements || [] };

@@ -865,65 +865,226 @@ export function buildForest(ctx, trees) {
 }
 
 // ---- Utilities (sections 6 + 7): the old networks, in-world ----
-// power/telecom ride on poles; water/sewer/gas run as ground channels.
-const UTIL_STYLE = {
-  power: [0xe8b13c, 8.5], telecom: [0xb48ce8, 11], water: [0x3f9fd8, 0.35],
-  sewer: [0x7a9a4d, 0.3], gas: [0xd95f33, 0.4], other: [0x9a8f7a, 0.35],
-};
+// Every type renders as its in-world system (docs/utilities-plan.md):
+//   power    bell-wire: sagging gold spans on wire-shrine poles
+//            with crossarms and lit insulators
+//   telecom  signal thread: violet spans to masts with pulsing
+//            beacons, cabinets at doors
+//   gas      ember mains: raised rusted pipe, vents glowing ember
+//   water    clear veins: pale channel, standpipes, red sentries
+//   sewer    under-roads: dark channel, iron mouths in the street
+//   rushlight lamps along the streets, flickering (materials.js)
+// Real funnel records and synthesized town networks (networks.js)
+// arrive in the same sections and render the same way.
 export function buildUtilities(ctx, lines, points) {
   const group = new THREE.Group();
-  const byType = {};
-  for (const l of lines) (byType[l.t] ??= []).push(l);
-  for (const [t, list] of Object.entries(byType)) {
-    const [color, lift] = UTIL_STYLE[t] || UTIL_STYLE.other;
-    const pos = [];
-    for (const l of list) for (let i = 0; i + 1 < l.p.length; i++) {
+  const groundY = p => Math.max(ctx.heightAt(p[0], p[1]), ctx.waterLevel);
+  const buckets = new Buckets();
+
+  // Elevated spans with catenary sag, subdivided so the dip reads.
+  const spanLines = { power: [], telecom: [] };
+  for (const l of lines) {
+    if (l.t !== 'power' && l.t !== 'telecom') continue;
+    const lift = l.t === 'power' ? 8.2 : 12.5;
+    for (let i = 0; i + 1 < l.p.length; i++) {
       const a = l.p[i], b = l.p[i + 1];
-      if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 900) continue;
-      for (const p of [a, b])
-        pos.push(p[0], Math.max(ctx.heightAt(p[0], p[1]), ctx.waterLevel) + lift, -p[1]);
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len > 900 || len < 2) continue;
+      const steps = Math.max(2, Math.min(10, Math.ceil(len / 16)));
+      const sag = Math.min(2.6, len * 0.045);
+      let prev = null;
+      for (let s = 0; s <= steps; s++) {
+        const f = s / steps;
+        const x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
+        const h = groundY([x, y]) + lift - Math.sin(Math.PI * f) * sag;
+        if (prev) spanLines[l.t].push(prev[0], prev[1], prev[2], x, h, -y);
+        prev = [x, h, -y];
+      }
     }
+  }
+  const SPAN_STYLE = { power: [0xe8b13c, 0.9], telecom: [0xb48ce8, 0.85] };
+  for (const [t, pos] of Object.entries(spanLines)) {
     if (!pos.length) continue;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     const seg = new THREE.LineSegments(g, new THREE.LineBasicMaterial({
-      color, transparent: true, opacity: lift > 2 ? 0.85 : 0.5 }));
+      color: SPAN_STYLE[t][0], transparent: true, opacity: SPAN_STYLE[t][1] }));
     seg.frustumCulled = false;
+    seg.userData.surface = 'span:' + t;
     group.add(seg);
   }
-  const beam = surfaceMaterial('timber_beam', { vertexColors: false });
-  const poles = points.filter(p => p.t === 'power');
-  if (poles.length) {
-    const geo = scaleUv(new THREE.CylinderGeometry(0.16, 0.2, 9, 5),
-      (2 * Math.PI * 0.18) / fallbackTiling('timber_beam'),
-      9 / fallbackTiling('timber_beam'));
-    geo.translate(0, 4.5, 0);
-    const mesh = new THREE.InstancedMesh(geo, beam, poles.length);
-    const m = new THREE.Matrix4();
-    poles.forEach((p, i) => {
-      m.makeTranslation(p.p[0],
-        Math.max(ctx.heightAt(p.p[0], p.p[1]), ctx.waterLevel), -p.p[1]);
-      mesh.setMatrixAt(i, m);
-    });
-    mesh.castShadow = true; mesh.frustumCulled = false;
-    group.add(mesh);
+
+  // Ground channels as ribbons: ember pipe raised, clear vein
+  // pale, under-road dark. Width/lift/tint per type.
+  const CHANNEL = {
+    gas:   { surface: 'rusted_pipe', width: 0.55, lift: 0.32, tint: [0.95, 0.8, 0.68] },
+    water: { surface: 'spalling_concrete', width: 0.8, lift: 0.16, tint: [0.62, 0.78, 0.88] },
+    sewer: { surface: 'ash_dirt', width: 1.15, lift: 0.1, tint: [0.34, 0.36, 0.3] },
+  };
+  for (const l of lines) {
+    const ch = CHANNEL[l.t];
+    if (!ch) continue;
+    const b = buckets.get(ch.surface + '#' + l.t);
+    const tile = fallbackTiling(ch.surface);
+    let along = 0;
+    for (let i = 0; i + 1 < l.p.length; i++) {
+      const a = l.p[i], bb = l.p[i + 1];
+      const len = Math.hypot(bb[0] - a[0], bb[1] - a[1]);
+      if (len > 900 || len < 1) continue;
+      const steps = Math.max(1, Math.ceil(len / 14));
+      const nx = -(bb[1] - a[1]) / len * ch.width / 2;
+      const ny = (bb[0] - a[0]) / len * ch.width / 2;
+      for (let s = 0; s < steps; s++) {
+        const f0 = s / steps, f1 = (s + 1) / steps;
+        const x0 = a[0] + (bb[0] - a[0]) * f0, y0 = a[1] + (bb[1] - a[1]) * f0;
+        const x1 = a[0] + (bb[0] - a[0]) * f1, y1 = a[1] + (bb[1] - a[1]) * f1;
+        const h0 = groundY([x0, y0]) + ch.lift, h1 = groundY([x1, y1]) + ch.lift;
+        b.pos.push(x0 + nx, h0, -(y0 + ny), x0 - nx, h0, -(y0 - ny),
+                   x1 - nx, h1, -(y1 - ny), x1 + nx, h1, -(y1 + ny));
+        for (let k = 0; k < 4; k++) b.col.push(...ch.tint);
+        const v0 = wrapUv(along / tile, 64), v1 = v0 + (len / steps) / tile;
+        b.uv.push(0, v0, ch.width / tile, v0, ch.width / tile, v1, 0, v1);
+        b.idx.push(b.vi, b.vi + 1, b.vi + 2, b.vi, b.vi + 2, b.vi + 3);
+        b.vi += 4;
+        along += len / steps;
+      }
+    }
   }
-  const masts = points.filter(p => p.t === 'telecom');
-  if (masts.length) {
-    const geo = scaleUv(new THREE.CylinderGeometry(0.3, 1.4, 26, 6),
-      (2 * Math.PI * 0.85) / fallbackTiling('timber_beam'),
-      26 / fallbackTiling('timber_beam'));
-    geo.translate(0, 13, 0);
-    const mesh = new THREE.InstancedMesh(geo, beam, masts.length);
-    const m = new THREE.Matrix4();
-    masts.forEach((p, i) => {
-      m.makeTranslation(p.p[0],
-        Math.max(ctx.heightAt(p.p[0], p.p[1]), ctx.waterLevel), -p.p[1]);
+  const channels = buckets.build({ ao: false, receiveShadow: true });
+  if (channels) group.add(channels);
+
+  // Points, instanced by kind.
+  const byKind = {};
+  for (const p of points) (byKind[p.k || p.t] ??= []).push(p);
+  const addInstanced = (geo, material, list, place) => {
+    if (!list?.length) return null;
+    const mesh = new THREE.InstancedMesh(geo, material, list.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(),
+          e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
+    list.forEach((p, i) => {
+      const t = place(p, i);
+      e.set(t.rx || 0, t.ry || 0, t.rz || 0); q.setFromEuler(e);
+      v.set(t.x, t.y, t.z); s.set(t.s || 1, t.sy || t.s || 1, t.s || 1);
+      m.compose(v, q, s);
       mesh.setMatrixAt(i, m);
+      if (t.color) mesh.setColorAt(i, new THREE.Color(t.color));
     });
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.frustumCulled = false;
+    mesh.castShadow = true;
     group.add(mesh);
-  }
+    return mesh;
+  };
+  const at = (p, dy = 0) => ({ x: p.p[0], y: groundY(p.p) + dy, z: -p.p[1],
+                               ry: hash2(p.p[0], p.p[1], 141) * Math.PI * 2 });
+  const beam = surfaceMaterial('timber_beam', { vertexColors: false });
+  const deadBeam = surfaceMaterial('dead_bark', { vertexColors: false });
+
+  // Wire-shrines: pole + crossarm + two lit insulators.
+  const poles = [...(byKind.pole || []),
+                 ...points.filter(p => p.t === 'power' && !p.k)];
+  const poleGeo = scaleUv(new THREE.CylinderGeometry(0.14, 0.2, 8.6, 5),
+    1.1 / fallbackTiling('timber_beam'), 8.6 / fallbackTiling('timber_beam'));
+  poleGeo.translate(0, 4.3, 0);
+  addInstanced(poleGeo, beam, poles, p => at(p));
+  const armGeo = new THREE.BoxGeometry(2.2, 0.14, 0.14);
+  armGeo.translate(0, 8.05, 0);
+  addInstanced(armGeo, deadBeam, poles, p => at(p));
+  const insGeo = new THREE.OctahedronGeometry(0.13);
+  const insulators = poles.flatMap(p => [p, p]);
+  addInstanced(insGeo, glowMaterial('bell'), insulators, (p, i) => {
+    const a = at(p, 8.28), side = i % 2 ? 0.95 : -0.95;
+    a.x += Math.cos(a.ry) * side; a.z -= Math.sin(a.ry) * side;
+    return a;
+  });
+
+  // Signal masts: blackened lattice taper, cross bars, beacon.
+  const masts = [...(byKind.mast || []),
+                 ...points.filter(p => p.t === 'telecom' && !p.k)];
+  const mastGeo = scaleUv(new THREE.CylinderGeometry(0.22, 1.15, 24, 6),
+    4 / fallbackTiling('blackened_metal'), 24 / fallbackTiling('blackened_metal'));
+  mastGeo.translate(0, 12, 0);
+  addInstanced(mastGeo, surfaceMaterial('blackened_metal', { vertexColors: false }),
+    masts, p => at(p));
+  const barGeo = new THREE.BoxGeometry(3.4, 0.16, 0.16);
+  addInstanced(barGeo, surfaceMaterial('cable_bundle', { vertexColors: false }),
+    masts.flatMap(p => [p, p, p]), (p, i) => at(p, 17 + (i % 3) * 3));
+  const beaconGeo = new THREE.OctahedronGeometry(0.42);
+  addInstanced(beaconGeo, glowMaterial('signal'), masts, p => at(p, 24.5));
+  // Cabinets: riveted boxes with a violet seam of light.
+  const cabGeo = new THREE.BoxGeometry(1.25, 1.5, 0.55);
+  cabGeo.translate(0, 0.75, 0);
+  addInstanced(cabGeo, surfaceMaterial('riveted_plate', { vertexColors: false }),
+    byKind.cabinet, p => at(p));
+  const seamGeo = new THREE.BoxGeometry(1.28, 0.07, 0.58);
+  seamGeo.translate(0, 1.32, 0);
+  addInstanced(seamGeo, glowMaterial('signal'), byKind.cabinet, p => at(p));
+
+  // Ember vents: short rusted stacks with a glowing mouth.
+  const ventGeo = scaleUv(new THREE.CylinderGeometry(0.24, 0.34, 1.5, 6),
+    1.8 / fallbackTiling('rusted_pipe'), 1.5 / fallbackTiling('rusted_pipe'));
+  ventGeo.translate(0, 0.75, 0);
+  addInstanced(ventGeo, surfaceMaterial('rusted_pipe', { vertexColors: false }),
+    byKind.vent, p => at(p));
+  const mouthGeo = new THREE.OctahedronGeometry(0.3);
+  mouthGeo.scale(1, 0.45, 1);
+  addInstanced(mouthGeo, glowMaterial('ember'), byKind.vent, p => at(p, 1.52));
+  // Valve wheels: tarnished brass discs on the main.
+  const valveGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.1, 10);
+  addInstanced(valveGeo, surfaceMaterial('tarnished_brass', { vertexColors: false }),
+    byKind.valve, p => ({ ...at(p, 0.75), rx: Math.PI / 2.4 }));
+  const valvePostGeo = new THREE.CylinderGeometry(0.09, 0.11, 0.75, 5);
+  valvePostGeo.translate(0, 0.37, 0);
+  addInstanced(valvePostGeo, surfaceMaterial('heavy_rust', { vertexColors: false }),
+    byKind.valve, p => at(p));
+
+  // Standpipes and red sentries.
+  const standGeo = new THREE.CylinderGeometry(0.11, 0.14, 1.25, 6);
+  standGeo.translate(0, 0.62, 0);
+  addInstanced(standGeo, surfaceMaterial('tarnished_brass', { vertexColors: false }),
+    byKind.standpipe, p => at(p));
+  const spoutGeo = new THREE.BoxGeometry(0.55, 0.1, 0.1);
+  spoutGeo.translate(0.24, 1.12, 0);
+  addInstanced(spoutGeo, surfaceMaterial('tarnished_brass', { vertexColors: false }),
+    byKind.standpipe, p => at(p));
+  const hydGeo = new THREE.CylinderGeometry(0.2, 0.26, 0.85, 7);
+  hydGeo.translate(0, 0.42, 0);
+  addInstanced(hydGeo, surfaceMaterial('rust_streak_iron', { vertexColors: false }),
+    byKind.hydrant, p => ({ ...at(p), color: 0xb0402e }));
+  const hydCapGeo = new THREE.OctahedronGeometry(0.2);
+  addInstanced(hydCapGeo, surfaceMaterial('heavy_rust', { vertexColors: false }),
+    byKind.hydrant, p => at(p, 0.92));
+
+  // Iron mouths: flat rings in the street.
+  const mouthRingGeo = new THREE.CylinderGeometry(0.62, 0.68, 0.14, 10);
+  mouthRingGeo.translate(0, 0.07, 0);
+  addInstanced(mouthRingGeo, surfaceMaterial('blackened_metal', { vertexColors: false }),
+    byKind.manhole, p => at(p));
+  const mouthDarkGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.16, 10);
+  mouthDarkGeo.translate(0, 0.08, 0);
+  addInstanced(mouthDarkGeo, glowMaterial('darkGlass'), byKind.manhole, p => at(p));
+
+  // Rushlights: lamp posts with flickering heads and caps.
+  const lampPostGeo = scaleUv(new THREE.CylinderGeometry(0.07, 0.1, 3.4, 5),
+    0.5 / fallbackTiling('timber_beam'), 3.4 / fallbackTiling('timber_beam'));
+  lampPostGeo.translate(0, 1.7, 0);
+  addInstanced(lampPostGeo, beam, byKind.lamp, p => at(p));
+  const lampHeadGeo = new THREE.OctahedronGeometry(0.27);
+  addInstanced(lampHeadGeo, glowMaterial('rushlight'), byKind.lamp, p => at(p, 3.55));
+  const lampCapGeo = new THREE.ConeGeometry(0.42, 0.34, 6);
+  addInstanced(lampCapGeo, surfaceMaterial('heavy_rust', { vertexColors: false }),
+    byKind.lamp, p => at(p, 3.92));
+
+  // Any other typed point (substation, tank, works): a kit-metal
+  // block so real funnel points are never invisible.
+  const known = new Set(['pole', 'mast', 'cabinet', 'vent', 'valve',
+    'standpipe', 'hydrant', 'manhole', 'lamp']);
+  const rest = points.filter(p => !known.has(p.k) && p.k);
+  const blockGeo = new THREE.BoxGeometry(2.4, 2.0, 2.4);
+  blockGeo.translate(0, 1.0, 0);
+  addInstanced(blockGeo, surfaceMaterial('riveted_plate', { vertexColors: false }),
+    rest, p => at(p));
+
   return group.children.length ? group : null;
 }
 
