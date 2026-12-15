@@ -20,7 +20,7 @@ import earcut from 'earcut';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, clothMaterial,
-} from './materials.js?v=12';
+} from './materials.js?v=13';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
@@ -185,6 +185,7 @@ export function buildBuildings(ctx, buildings) {
   if (!buildings.length) return null;
   const forcedDecay = openingDecay(buildings, ctx.spawn);
   const buckets = new Buckets();
+  const glowLights = []; // red light spilling from forced roof gaps
   const wallTones = [0x8a6a4a, 0x9a7a56, 0x7a5c40, 0xa8895e, 0x86755c]
     .map(h => new THREE.Color(h));
 
@@ -447,17 +448,42 @@ export function buildBuildings(ctx, buildings) {
             eave + rise * (1 - f) - dropAt(a) * (1 - f * 0.5)
             - (caved ? (0.9 + decay.roofLevel * 1.1) * f * f : 0)
             + (hash2(a * 3, side * 7 + f * 13, 70) - 0.5) * decay.jitter * 0.7);
-          if (under) { // near-black interior well below the slope
+          // Charred interior ONLY under missing/caved sections.
+          // A full-slope underlay tinted dull red audited as
+          // flat red ribbons clipping through walls: the plane
+          // showed under every eave overhang. Near-black brown,
+          // never red — red lives deeper, as emissive glow.
+          const segMissing = caved || patches.some(p =>
+            p.side === side && s >= p.s0 && s <= p.s1);
+          if (under && segMissing) {
             const c = [at(a0, 1), at(a1, 1), at(a1, 0), at(a0, 0)]
               .map(p => [p[0], p[1] - 0.55, p[2]]);
             const uv = [[u0, vEave], [u1, vEave], [u1, 0], [u0, 0]];
-            // Forced opening roofs: dull red glow in the
-            // interior under the missing slope, not just black.
-            const underTint = decay.forced && side === facingSide
-              ? [0.30, 0.045, 0.03] : [0.045, 0.038, 0.032];
+            const underTint = [0.05, 0.042, 0.036];
             if (side < 0) quad(under, c, uv, underTint);
             else quad(under, [c[1], c[0], c[3], c[2]],
                       [uv[1], uv[0], uv[3], uv[2]], underTint);
+            // Emissive blood-glow deep inside the gap, inset
+            // from the segment edges and 1.5 m below the slope
+            // plane, so it reads as light within the ruin
+            // framed by rafters — not a surface coating.
+            if (decay.forced && side === facingSide) {
+              const gb = buckets.get('glow:blood');
+              const inset = (a1 - a0) * 0.16;
+              const g = [at(a0 + inset, 0.84), at(a1 - inset, 0.84),
+                         at(a1 - inset, 0.16), at(a0 + inset, 0.16)]
+                .map(p => [p[0], p[1] - 1.5, p[2]]);
+              const guv = [[0, 0], [1, 0], [1, 1], [0, 1]];
+              if (side < 0) quad(gb, g, guv, [1, 1, 1]);
+              else quad(gb, [g[1], g[0], g[3], g[2]],
+                        [guv[1], guv[0], guv[3], guv[2]], [1, 1, 1]);
+              if (s === Math.floor(segs / 2)) {
+                const lp = at((a0 + a1) / 2, 0.5);
+                glowLights.push({ x: lp[0], y: lp[1] - 0.6, z: -lp[2],
+                  d: ctx.spawn ? Math.hypot(b.cx - ctx.spawn.x,
+                                            b.cy - ctx.spawn.y) : 0 });
+              }
+            }
           }
           // Rafters spanning each missing section: bare timbers
           // ridge-to-eave across the gap, some snapped short.
@@ -469,7 +495,7 @@ export function buildBuildings(ctx, buildings) {
               const snapped = hash2(ra * 5, b.cy + side, 138) < 0.3;
               const fEnd = snapped ? fTop + (fBot - fTop) * 0.55 : fBot;
               const hi = at(ra, fTop), lo = at(ra, fEnd);
-              const w2 = 0.055;
+              const w2 = 0.09;
               const dirA = [ux * w2, 0, uy * w2];
               const corners = [
                 [lo[0] - dirA[0], lo[1] - 0.10, lo[2] - dirA[2]],
@@ -479,7 +505,7 @@ export function buildBuildings(ctx, buildings) {
               quad(rb2, side < 0 ? corners
                      : [corners[1], corners[0], corners[3], corners[2]],
                    [[0, 0], [0.1, 0], [0.1, 1.6], [0, 1.6]],
-                   [0.42, 0.34, 0.26]);
+                   [0.30, 0.24, 0.18]);
             }
           }
           for (let row = 0; row < rows; row++) {
@@ -567,8 +593,18 @@ export function buildBuildings(ctx, buildings) {
     }
     // Horned ridge finials: curved dark timbers at the gable
     // apexes on a share of houses — silhouettes against the sky.
+    // Scaled to read from the street (~1.7 m tall, 3 m span,
+    // near-black) and built as crossed double-wound planes:
+    // the first pass was 0.07 m single-sided strips, audited
+    // as absent.
     if (!plan.flat && (decay.forced || hash2(b.cx, b.cy, 142) < 0.34)) {
       const hb = buckets.get('dead_bark#horn');
+      const quadBoth = (corners, tint) => {
+        const uv = [[0, 0], [0.1, 0], [0.1, 0.3], [0, 0.3]];
+        quad(hb, corners, uv, tint);
+        quad(hb, [corners[3], corners[2], corners[1], corners[0]],
+             [uv[3], uv[2], uv[1], uv[0]], tint);
+      };
       for (const end of [plan.aMin, plan.aMax]) {
         const apex = [plan.ux * end + plan.vx * ((plan.bMin + plan.bMax) / 2),
                       eave + rise - decay.sag * 0.4,
@@ -576,14 +612,23 @@ export function buildBuildings(ctx, buildings) {
         for (const hs of [-1, 1]) {
           let px = apex[0], py = apex[1], pz = apex[2];
           for (let segI = 0; segI < 3; segI++) {
-            const nx2 = px + plan.vx * hs * 0.22, nz2 = pz + plan.vy * hs * 0.22;
-            const ny2 = py + 0.34 - segI * 0.07;
-            const w2 = 0.07 - segI * 0.018;
-            quad(hb,
-              [[px - w2, py, pz], [px + w2, py, pz],
-               [nx2 + w2, ny2, nz2], [nx2 - w2, ny2, nz2]],
-              [[0, 0], [0.1, 0], [0.1, 0.3], [0, 0.3]],
-              [0.30, 0.26, 0.24]);
+            const nx2 = px + plan.vx * hs * 0.5, nz2 = pz + plan.vy * hs * 0.5;
+            const ny2 = py + 0.62 - segI * 0.1;
+            const w2 = 0.17 - segI * 0.04;
+            const tint = [0.10, 0.09, 0.09];
+            // plane across the ridge (v direction) ...
+            quadBoth(
+              [[px - plan.ux * w2, py, pz - plan.uy * w2],
+               [px + plan.ux * w2, py, pz + plan.uy * w2],
+               [nx2 + plan.ux * w2, ny2, nz2 + plan.uy * w2],
+               [nx2 - plan.ux * w2, ny2, nz2 - plan.uy * w2]], tint);
+            // ... and along it (u direction), so no street
+            // angle sees the horn edge-on.
+            quadBoth(
+              [[px - plan.vx * w2, py, pz - plan.vy * w2],
+               [px + plan.vx * w2, py, pz + plan.vy * w2],
+               [nx2 + plan.vx * w2, ny2, nz2 + plan.vy * w2],
+               [nx2 - plan.vx * w2, ny2, nz2 - plan.vy * w2]], tint);
             px = nx2; py = ny2; pz = nz2;
           }
         }
@@ -611,16 +656,32 @@ export function buildBuildings(ctx, buildings) {
       const { p, q, edge } = sigilEdge;
       const nx = (q[1] - p[1]) / edge, ny = -(q[0] - p[0]) / edge;
       const f = 0.3 + hash2(b.cx, b.cy, 144) * 0.4;
-      const cxp = p[0] + (q[0] - p[0]) * f + nx * 0.07;
-      const cyp = p[1] + (q[1] - p[1]) * f + ny * 0.07;
-      const cy = b.ground + (decay.forced ? 2.6 : 1.9), r = decay.forced ? 0.62 : 0.34;
+      const bx = p[0] + (q[0] - p[0]) * f, by = p[1] + (q[1] - p[1]) * f;
+      // Metres across, not centimetres: a 1.24 m diamond at
+      // street distance audited as no sigil at all. Forced
+      // walls carry a 2.3 m ring — char backing, emissive
+      // diamond, char heart, emissive cross — layered off
+      // the wall so no layer z-fights or clips the texture.
+      const cy = b.ground + (decay.forced ? 3.0 : 2.0);
+      const r = decay.forced ? 1.15 : 0.5;
       const sb = buckets.get(kit === 'demonic-cyberpunk' ? 'glow:sigil' : 'glow:blood');
+      const charB = buckets.get('timber_beam#underlay');
       const dx = (q[0] - p[0]) / edge, dy = (q[1] - p[1]) / edge;
-      const ptS = (along, up) => [cxp + dx * along, up, cyp + dy * along];
-      quad(sb, [ptS(0, cy - r), ptS(r, cy), ptS(0, cy + r), ptS(-r, cy)],
+      const ptS = (along, up, off) =>
+        [bx + dx * along + nx * off, up, by + dy * along + ny * off];
+      const diamond = (bucket, rr, off, tint) =>
+        quad(bucket, [ptS(0, cy - rr, off), ptS(rr, cy, off),
+                      ptS(0, cy + rr, off), ptS(-rr, cy, off)],
+             [[0, 0], [1, 0], [1, 1], [0, 1]], tint);
+      diamond(charB, r * 1.18, 0.10, [0.05, 0.042, 0.036]);
+      diamond(sb, r, 0.15, [1, 1, 1]);
+      diamond(charB, r * 0.62, 0.20, [0.05, 0.042, 0.036]);
+      const bw = r * 0.09;
+      quad(sb, [ptS(-r * 0.72, cy - bw, 0.25), ptS(r * 0.72, cy - bw, 0.25),
+                ptS(r * 0.72, cy + bw, 0.25), ptS(-r * 0.72, cy + bw, 0.25)],
            [[0, 0], [1, 0], [1, 1], [0, 1]], [1, 1, 1]);
-      quad(sb, [ptS(-r * 0.7, cy - 0.05), ptS(r * 0.7, cy - 0.05),
-                ptS(r * 0.7, cy + 0.05), ptS(-r * 0.7, cy + 0.05)],
+      quad(sb, [ptS(-bw, cy - r * 0.72, 0.25), ptS(bw, cy - r * 0.72, 0.25),
+                ptS(bw, cy + r * 0.72, 0.25), ptS(-bw, cy + r * 0.72, 0.25)],
            [[0, 0], [1, 0], [1, 1], [0, 1]], [1, 1, 1]);
     }
 
@@ -825,7 +886,20 @@ export function buildBuildings(ctx, buildings) {
     function cxpSeed(bb, i) { return bb.cx + i * 3.7; }
     function cypSeed(bb, i) { return bb.cy - i * 2.9; }
   });
-  return buckets.build({ castShadow: true, receiveShadow: true });
+  const group = buckets.build({ castShadow: true, receiveShadow: true });
+  // Red light spilling from the nearest forced roof gaps onto
+  // walls and street — emissive quads alone don't light the
+  // ruin around them. Three lights, opening chunk only.
+  if (group && glowLights.length) {
+    glowLights.sort((a, b2) => a.d - b2.d);
+    for (const gl of glowLights.slice(0, 3)) {
+      const light = new THREE.PointLight(0xff2a14, 42, 26, 2);
+      light.position.set(gl.x, gl.y, gl.z);
+      light.userData.surface = 'glow:gaplight';
+      group.add(light);
+    }
+  }
+  return group;
 }
 
 // ---- Roads (section 2): draped ribbons by class ----

@@ -9,11 +9,11 @@ import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=4';
-import * as B from './builders.js?v=13';
-import { initTextures, updateWater, textureStatus, flickerGlow }
-  from './materials.js?v=12';
-import { buildLife } from './life.js?v=5';
-import { planProps, loadProps } from './props.js?v=3';
+import * as B from './builders.js?v=14';
+import { initTextures, updateWater, textureStatus, flickerGlow,
+         NOXIOUS_AIR } from './materials.js?v=13';
+import { buildLife } from './life.js?v=6';
+import { planProps, loadProps } from './props.js?v=4';
 import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
@@ -91,11 +91,12 @@ async function boot() {
   const scene = new THREE.Scene();
   // Noxious grade: sickly green-violet air, fog closing sooner,
   // sun dulled to a bruised glow. Despair is the weather here.
-  scene.background = new THREE.Color(0x2c3a30);
-  // Exponential noxious fog: linear 420-5200 fog contributed
-  // nothing inside the first frame. Exp2 closes the town in
-  // sickly green by a few hundred metres, sky matches.
-  scene.fog = new THREE.FogExp2(0x35493b, 0.0028);
+  // Sky and fog share one sickly colour (materials.js
+  // NOXIOUS_AIR): distance melts into the sky, no seam.
+  // Density 0.0048 fogs 100 m ~21%, 150 m ~40%, 200 m ~60% —
+  // visible inside the first frame; 0.0028 audited as clear.
+  scene.background = new THREE.Color(NOXIOUS_AIR.color);
+  scene.fog = new THREE.FogExp2(NOXIOUS_AIR.color, NOXIOUS_AIR.density);
   const camera = new THREE.PerspectiveCamera(58, box.clientWidth / box.clientHeight, 0.1, 30000);
   // Fill light so shadow-side walls read textured, not near-black:
   // bright hemisphere with a warm (not dark-brown) ground bounce,

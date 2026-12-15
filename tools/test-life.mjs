@@ -113,4 +113,16 @@ const existingPoints = [
   life.update(1 / 60, 10, { x: 0, y: 0 }); // must not throw headless
   ok(true, 'life update runs');
 }
+// Smoke plume contract (audit: faint specks, no plume)
+{
+  const L2 = await import('../js/world/life.js');
+  ok(L2.SMOKE.per >= 30 && L2.SMOKE.size1 >= 15 && L2.SMOKE.alpha >= 0.9
+     && L2.SMOKE.rise >= 20, `smoke plume ${JSON.stringify(L2.SMOKE)}`);
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../js/world/life.js', import.meta.url),
+    'utf8');
+  ok(!/float a = smoothstep\(\s*1\.0/.test(src),
+     'no reversed-edge smoothstep (GLSL undefined, invisible smoke)');
+  ok(src.includes('depthWrite: false'), 'smoke depthWrite off');
+}
 console.log(`test-life: ${n} checks passed`);

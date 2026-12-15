@@ -438,4 +438,55 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   }
 }
 
+// Spawn-frame pixel contract (audit: red roof ribbons, no glow,
+// no sigils/horns, clear air): emissive unlit double-sided,
+// charred underlay, gap lights, horn span, fog at 100-200 m.
+{
+  const blood = M.glowMaterial('blood');
+  ok(blood.color.r > 0.9 && blood.color.g < 0.25 && blood.color.b < 0.25,
+     'blood glow saturated red');
+  ok(blood.side === 2 && blood.toneMapped === false,
+     'glow double-sided + untonemapped (emissive reads)');
+  ok(M.fogFactorAt(150) > 0.35 && M.fogFactorAt(150) < 0.55,
+     `fog at 150 m ${(M.fogFactorAt(150) * 100).toFixed(0)}%`);
+  ok(M.fogFactorAt(200) > 0.55 && M.fogFactorAt(100) > 0.15
+     && M.fogFactorAt(60) < 0.12, 'fog closes 100-200 m, street clear');
+  const skin2 = { ground: 0x6a7a52, tree: 0x2e4630, roof: [0x4a3826],
+    accent: 0xd8b36a, motif: 'cairn stone, penny gold' };
+  const ctx2 = { heightAt: () => 320, waterLevel: 319.4,
+    spawn: { x: -25, y: 10, yaw: Math.PI / 2 },
+    territory: { groundAt: (x, y, o) => o.setHex(skin2.ground),
+      treeAt: (x, y, o) => o.setHex(skin2.tree),
+      dominantAt: () => skin2 } };
+  const houses2 = [];
+  for (let i = 0; i < 10; i++) {
+    const cx = i * 22, cy = (i % 3) * 16;
+    houses2.push({ p: [[cx, cy], [cx + 12, cy], [cx + 12, cy + 9],
+                        [cx, cy + 9]],
+      cx: cx + 6, cy: cy + 4.5, height: 6, ground: 325 });
+  }
+  const B2 = await import('../js/world/builders.js');
+  const town2 = B2.buildBuildings(ctx2, houses2);
+  const meshes = town2.children.filter(m => m.geometry);
+  const under = meshes.find(m => m.userData.surface.includes('#underlay'));
+  ok(under, 'charred underlay present');
+  for (const c of under.geometry.attributes.color.array)
+    ok(c <= 0.06, 'underlay charred near-black, never red ribbon');
+  const glow = meshes.find(m => m.userData.surface === 'glow:blood');
+  ok(glow && glow.geometry.attributes.position.count >= 80,
+     'emissive gap-glow + sigils bucketed');
+  const lights = town2.children.filter(m => !m.geometry);
+  ok(lights.length >= 1 && lights.length <= 3
+     && lights[0].color.r > 0.9 && lights[0].intensity >= 20,
+     `red gap lights ${lights.length}`);
+  const horn = meshes.find(m => m.userData.surface.includes('#horn'));
+  ok(horn, 'horn finials present');
+  const hy = horn.geometry.attributes.position.array
+    .filter((_, i) => i % 3 === 1);
+  ok(Math.max(...hy) - Math.min(...hy) > 1.2,
+     `horn span ${(Math.max(...hy) - Math.min(...hy)).toFixed(2)} m tall`);
+  const ht = horn.geometry.attributes.color.array;
+  ok(Math.max(...ht) <= 0.11, 'horns near-black silhouette');
+}
+
 console.log(`test-materials: ${n} checks passed`);

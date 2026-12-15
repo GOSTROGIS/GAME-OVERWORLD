@@ -228,10 +228,23 @@ const GLOW = {
 };
 export function glowMaterial(kind) {
   const key = 'glow|' + kind;
+  // Unlit, double-sided, untonemapped: emissive marks (sigils,
+  // red glow in roof gaps, lit openings) must read at full
+  // saturation from any street angle. ACES + front-side culling
+  // audited as absent — matte, washed, or culled entirely.
   if (!matCache.has(key)) matCache.set(key,
-    new THREE.MeshBasicMaterial({ color: GLOW[kind] ?? 0xffffff }));
+    new THREE.MeshBasicMaterial({ color: GLOW[kind] ?? 0xffffff,
+      side: THREE.DoubleSide, toneMapped: false }));
   return matCache.get(key);
 }
+
+// Noxious air: one colour for sky and fog so distance melts
+// into the same sickly green the sky shows. Exp2 density set
+// so buildings at 100-200 m are visibly fogged in the first
+// frame (0.0028 gave 7-16% — audited as clear air).
+export const NOXIOUS_AIR = { color: 0x3f5540, density: 0.0048 };
+export const fogFactorAt = d =>
+  1 - Math.exp(-((NOXIOUS_AIR.density * d) ** 2));
 export function flickerGlow(t) {
   const set = (kind, f) => {
     const m = matCache.get('glow|' + kind);

@@ -158,6 +158,13 @@ export class Object3D {
   add(...objs) { this.children.push(...objs); return this; }
 }
 export class Group extends Object3D {}
+export class PointLight extends Object3D {
+  constructor(color = 0xffffff, intensity = 1, distance = 0, decay = 2) {
+    super();
+    this.color = new Color(color);
+    this.intensity = intensity; this.distance = distance; this.decay = decay;
+  }
+}
 export class Points extends Object3D {
   constructor(geometry, material) { super(); this.geometry = geometry; this.material = material; }
 }
