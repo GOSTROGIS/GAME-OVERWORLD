@@ -20,7 +20,7 @@ import earcut from 'earcut';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling,
-} from './materials.js?v=5';
+} from './materials.js?v=7';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,

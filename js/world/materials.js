@@ -225,6 +225,7 @@ export function terrainMaterial(waterLevel) {
     uGrassDiff: { value: blankTex() }, uForestDiff: { value: blankTex() },
     uRockDiff: { value: blankTex() }, uSnowDiff: { value: blankTex() },
     uSandDiff: { value: blankTex() },
+    uCliffDiff: { value: blankTex() }, uHasCliffDiff: { value: 0 },
     uGrassNor: { value: flatNormalTex() }, uCliffNor: { value: flatNormalTex() },
     uHasDiff: { value: new THREE.Vector4(0, 0, 0, 0) }, // grass forest rock snow
     uHasSand: { value: 0 },
@@ -257,7 +258,8 @@ export function terrainMaterial(waterLevel) {
       vGroundH = position.y;
     `);
     shader.fragmentShader = `
-      uniform sampler2D uGrassDiff, uForestDiff, uRockDiff, uSnowDiff, uSandDiff;
+      uniform sampler2D uGrassDiff, uForestDiff, uRockDiff, uSnowDiff, uSandDiff, uCliffDiff;
+      uniform float uHasCliffDiff;
       uniform sampler2D uGrassNor, uCliffNor;
       uniform vec4 uHasDiff;
       uniform float uHasSand;
@@ -282,6 +284,23 @@ export function terrainMaterial(waterLevel) {
         vec2 u = f * f * (3.0 - 2.0 * f);
         return mix(mix(hmHash(i), hmHash(i + vec2(1, 0)), u.x),
                    mix(hmHash(i + vec2(0, 1)), hmHash(i + vec2(1, 1)), u.x), u.y);
+      }
+      // Worley cell id hash: jittered feature point per cell,
+      // nearest cell wins. The hash jumps at cell borders, so
+      // patch edges stay crisp at any distance — smooth value
+      // noise always feathers, which is what the hill audit
+      // kept catching.
+      float hmCellHash(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        float best = 8.0; vec2 bestCell = i;
+        for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++) {
+          vec2 c = i + vec2(float(x), float(y));
+          vec2 pt = c + vec2(hmHash(c), hmHash(c + 19.19));
+          float d = dot(pt - (i + f), pt - (i + f));
+          if (d < best) { best = d; bestCell = c; }
+        }
+        return hmHash(bestCell + 7.31);
       }
     ` + shader.fragmentShader
       .replace('#include <map_fragment>', `
@@ -309,14 +328,30 @@ export function terrainMaterial(waterLevel) {
         // rock 51% / grass 45% over the hill; by slope band
         // rock 18% / 42% / 69% / 73% — grass breaks through
         // even on the steep face, rock still owns it.
-        float hmPatchRaw = hmNoise(vGroundUv / 26.0) * 0.46
-                      + hmNoise(vGroundUv / 9.0) * 0.34
-                      + hmNoise(vGroundUv / 3.5) * 0.20;
-        float hmPatch = clamp((hmPatchRaw - 0.5) * 1.6 + 0.5, 0.0, 1.0);
-        float hmRockDrive = 0.44 + (vSplat.z - 0.60) * 0.50
-                      + (hmPatch - 0.5) * 1.25
+        // Mask source changed (hill audit): smooth value noise
+        // feathers at every scale, so patch boundaries come
+        // from thresholding a high-frequency texture — cliff
+        // diffuse luminance (mean 0.447, p10 0.33 / p90 0.57
+        // measured on the funnel file) sampled on a ~19 m tile
+        // with negative mip bias so distance does not average
+        // it back to a wash — combined with worley cells
+        // (~16 m, second octave ~7 m) whose hash jumps at cell
+        // borders. Hard step, no smoothstep: edges are one
+        // pixel at any range. Simulated on the Cairnmarket
+        // heightfield (slope > 0.10 rad, mask resampled):
+        // rock coverage ~50% of the hill.
+        float hmCliffLum = dot(texture2D(uCliffDiff,
+            hmRot(vGroundUv, 0.35) / 19.0, -1.5).rgb,
+            vec3(0.2126, 0.7152, 0.0722));
+        float hmLumN = clamp((hmCliffLum - 0.447) * 2.2 + 0.5, 0.0, 1.0);
+        float hmMask = 0.46 * hmCellHash(vGroundUv / 16.0)
+                     + 0.16 * hmCellHash(vGroundUv / 7.0 + 31.7)
+                     + 0.38 * mix(0.5, hmLumN, uHasCliffDiff);
+        float hmPatch = hmMask;
+        float hmRockDrive = 0.475 + (vSplat.z - 0.60) * 0.50
+                      + (hmMask - 0.5) * 1.25
                       * smoothstep(0.03, 0.20, vSplat.z);
-        hmW.z = smoothstep(0.44, 0.47, hmRockDrive)
+        hmW.z = step(0.455, hmRockDrive)
               * (1.0 - vSplat.w * 0.85);
         float hmVeg = max(0.0, 1.0 - hmW.z - hmW.w);
         float hmForestShare = (vSplat.x + vSplat.y > 0.01)
@@ -415,6 +450,10 @@ export function terrainMaterial(waterLevel) {
   }, 'free');
   loadMap('cliff_rock', 'nor', 'terrain', tex => {
     uniforms.uCliffNor.value = tex; uniforms.uHasNor.value.y = 1;
+  }, 'free');
+  // Cliff diffuse doubles as the rock-patch mask source.
+  loadMap('cliff_rock', 'diff', 'terrain', tex => {
+    uniforms.uCliffDiff.value = tex; uniforms.uHasCliffDiff.value = 1;
   }, 'free');
   return mat;
 }
