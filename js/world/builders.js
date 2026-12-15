@@ -25,7 +25,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay,
-} from './surfaces.js?v=12';
+} from './surfaces.js?v=13';
 
 export const CHUNK = 500;
 export const chunkKey = (x, y) => Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK);
@@ -1213,16 +1213,31 @@ export function buildOpeningFrame(ctx) {
     quad(blood, [wp(sigil, -bw, -R * 0.5, 0.20), wp(sigil, bw, -R * 0.5, 0.20),
                  wp(sigil, bw, R * 0.5, 0.20), wp(sigil, -bw, R * 0.5, 0.20)],
          [1, 1, 1]);
-    // Red glow opening beside the sigil: char frame, emissive
-    // arch filling it, light spilling onto wall and street.
-    const gw = 1.05, gh = 1.65;
-    quad(charB, [wp(glow, -gw - 0.22, -gh - 0.22, 0.04),
-                 wp(glow, gw + 0.22, -gh - 0.22, 0.04),
-                 wp(glow, gw + 0.22, gh + 0.22, 0.04),
-                 wp(glow, -gw - 0.22, gh + 0.22, 0.04)], charTint);
-    quad(blood, [wp(glow, -gw, -gh, 0.12), wp(glow, gw, -gh, 0.12),
-                 wp(glow, gw, gh, 0.12), wp(glow, -gw, gh, 0.12)],
-         [1, 1, 1]);
+    // Red glow arch beside the sigil: a true arched doorway
+    // silhouette (the old rectangle audited as a banner, no
+    // arch read). Char frame, emissive arch, dark inset,
+    // bright core — layered so it reads as an opening with
+    // fire deep inside, light spilling onto wall and street.
+    const archFan = (bucket, halfW, bottom, spring, out, tint) => {
+      const outline = [[-halfW, bottom], [halfW, bottom],
+                       [halfW, spring]];
+      const ARC = 10;
+      for (let i = 1; i < ARC; i++) {
+        const a = i / ARC * Math.PI;
+        outline.push([Math.cos(a) * halfW, spring + Math.sin(a) * halfW]);
+      }
+      outline.push([-halfW, spring]);
+      const centre = wp(glow, 0, (bottom + spring) / 2, out);
+      for (let i = 0; i < outline.length; i++) {
+        const p = outline[i], q = outline[(i + 1) % outline.length];
+        tri(bucket, [centre, wp(glow, p[0], p[1], out),
+                     wp(glow, q[0], q[1], out)], tint);
+      }
+    };
+    archFan(charB, 1.48, -1.92, 0.62, 0.04, charTint);
+    archFan(blood, 1.22, -1.72, 0.60, 0.12, [1, 1, 1]);
+    archFan(charB, 0.88, -1.72, 0.52, 0.18, charTint);
+    archFan(blood, 0.58, -1.72, 0.44, 0.24, [1, 1, 1]);
     // Curved horns: tapered tubes arcing out and up from the
     // ridge, tips curling in — a silhouette, not crossed sticks.
     const hornB = buckets.get('dead_bark#herohorn');
@@ -1274,9 +1289,35 @@ export function buildOpeningFrame(ctx) {
     street.userData.surface = 'glow:herolight';
     group.add(spill, street);
   }
+  // Brazier in the open street under the hero plume, so the
+  // smoke has a visible source where it rises (life.js draws
+  // the column; openingFrame picked the spot beside the hero
+  // with a ray-checked clear column).
+  if (frame.smoke) {
+    const sx = frame.smoke.x, sy = frame.smoke.y;
+    const sg = Math.max(ctx.heightAt(sx, sy), frame.spawnGround);
+    const barrel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.85, 0.62, 1.25, 9),
+      new THREE.MeshStandardMaterial({ color: 0x1c1713,
+                                       roughness: 0.95 }));
+    barrel.position.set(sx, sg + 0.62, -sy);
+    barrel.userData.surface = 'brazier';
+    const coals = new THREE.Mesh(
+      new THREE.CircleGeometry(0.78, 12),
+      new THREE.MeshBasicMaterial({ color: 0xff3a12,
+                                    toneMapped: false }));
+    coals.rotation.x = -Math.PI / 2;
+    coals.position.set(sx, sg + 1.28, -sy);
+    coals.userData.surface = 'glow:brazier';
+    const fire = new THREE.PointLight(0xff4218, 30, 22, 2);
+    fire.position.set(sx, sg + 2.0, -sy);
+    fire.userData.surface = 'glow:brazierlight';
+    group.add(barrel, coals, fire);
+  }
   // Fog banks across the distant street: gradient-alpha planes
   // facing spawn, depth-tested so near buildings cut them and
-  // distant ones drown in them.
+  // distant ones drown in them. Paler than the sky — banks
+  // coloured like the sky audited as no fog at all.
   const yaw = ctx.spawn.yaw || 0;
   const fx = Math.sin(yaw), fy = Math.cos(yaw);
   for (const bank of frame.fogBanks || []) {
@@ -1284,7 +1325,7 @@ export function buildOpeningFrame(ctx) {
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
       fog: false,
       uniforms: {
-        uColor: { value: new THREE.Color(0x4d664c) },
+        uColor: { value: new THREE.Color(0x7d9a76) },
         uOpacity: { value: bank.opacity },
       },
       vertexShader: `
@@ -1298,10 +1339,10 @@ export function buildOpeningFrame(ctx) {
         uniform vec3 uColor; uniform float uOpacity;
         varying vec2 vUv;
         void main() {
-          float edge = smoothstep(0.0, 0.28, vUv.x)
-            * (1.0 - smoothstep(0.72, 1.0, vUv.x));
-          float vert = smoothstep(0.0, 0.35, vUv.y)
-            * (1.0 - smoothstep(0.55, 1.0, vUv.y));
+          float edge = smoothstep(0.0, 0.14, vUv.x)
+            * (1.0 - smoothstep(0.86, 1.0, vUv.x));
+          float vert = smoothstep(0.0, 0.16, vUv.y)
+            * (1.0 - smoothstep(0.42, 0.92, vUv.y));
           float a = edge * vert * uOpacity;
           if (a < 0.003) discard;
           gl_FragColor = vec4(uColor, a);

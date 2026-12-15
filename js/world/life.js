@@ -8,7 +8,7 @@
 // the CPU for a few dozen bodies: phone-cheap by design.
 
 import * as THREE from 'three';
-import { hash2 } from './surfaces.js?v=12';
+import { hash2 } from './surfaces.js?v=13';
 import { clothMaterial, glowMaterial } from './materials.js?v=14';
 
 // Smoke plume contract, pinned by tests: stacked soft sprites
@@ -209,11 +209,13 @@ export function buildLife(ctx, spawns,
     smokeAlpha = new Float32Array(total);
     const smokeCol = new Float32Array(total * 3);
     emitters.forEach((em, ei) => {
-      // Smoke must contrast the sky it rises against: pale
-      // grey-green matched the sickly sky and audited as
-      // faint orbs. Dark noxious grey-green against the pale
-      // sky, steam paler; both near-opaque at mid-life.
-      const c = em.steam ? [0.55, 0.62, 0.55] : [0.30, 0.37, 0.31];
+      // Smoke must contrast the sky it rises against. The
+      // shader writes raw values (no colour-space lift), so
+      // [0.30,0.37,0.31] landed almost exactly on the sky
+      // colour 0x3f5540 and audited as faint orbs. Near-black
+      // noxious column against the sickly sky; steam a pale
+      // wash still darker than sky. Near-opaque at mid-life.
+      const c = em.steam ? [0.34, 0.40, 0.35] : [0.065, 0.085, 0.075];
       for (let i = 0; i < PER; i++) smokeCol.set(c, (ei * PER + i) * 3);
     });
     const g = new THREE.BufferGeometry();
@@ -249,7 +251,7 @@ export function buildLife(ctx, spawns,
       vertexColors: true,
     }));
     smoke.frustumCulled = false;
-    smoke.renderOrder = 5;
+    smoke.renderOrder = 7; // after fog banks (6): plume stays dark
     group.add(smoke);
   }
 
@@ -438,14 +440,19 @@ export function buildLife(ctx, spawns,
 
     if (smoke) {
       emitters.forEach((em, ei) => {
-        const g = Math.max(ctx.heightAt(em.x, em.y), ctx.waterLevel) + SMOKE.base;
+        // Hero plume rises from the street brazier (builders),
+        // not from chimney height; drift kept small so the
+        // column stays in the composed frame.
+        const g = Math.max(ctx.heightAt(em.x, em.y), ctx.waterLevel)
+          + (em.hero ? 1.4 : SMOKE.base);
+        const rise = em.hero ? 18.6 : SMOKE.rise;
         for (let i = 0; i < PER; i++) {
           const f = ((t * 0.055 + em.phase + i / PER) % 1);
-          const drift = f * f * 13;
+          const drift = f * f * (em.hero ? 5 : 13);
           const j = ei * PER + i;
           smokePos.set([
             em.x + Math.sin(f * 9 + em.phase) * (0.5 + f * 3.4) + drift * 0.55,
-            g + f * SMOKE.rise,
+            g + f * rise,
             -(em.y + Math.cos(f * 7 + em.phase) * (0.5 + f * 3.4) - drift * 0.3),
           ], j * 3);
           smokeSize[j] = SMOKE.size0 + f * (SMOKE.size1 - SMOKE.size0);

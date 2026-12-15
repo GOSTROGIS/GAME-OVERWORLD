@@ -358,9 +358,17 @@ export function openingFrame(buildings, spawn, spawnGround = 0) {
 
   // Sightline camera -> point blocked by another footprint
   // tall enough to cut the ray?
+  // Cone-local buildings for the many occlusion rays below
+  // (dense regions carry 100k footprints; rays only ever
+  // cross the opening cone).
+  const nearBuildings = buildings.filter(b => {
+    if (!b.p || b.p.length < 3) return false;
+    const [ba, bl] = aheadLat(b.cx, b.cy);
+    return ba > -25 && ba < 260 && Math.abs(bl) < 110;
+  });
   const occluded = (point, self) => {
     const a = [cam.cam[0], cam.cam[1]];
-    for (const b of buildings) {
+    for (const b of nearBuildings) {
       if (b === self || !b.p || b.p.length < 3) continue;
       const [ba, bl] = aheadLat(b.cx, b.cy);
       if (ba < -15 || Math.abs(bl) > 70) continue;
@@ -444,26 +452,8 @@ export function openingFrame(buildings, spawn, spawnGround = 0) {
    }
   }
 
-  const smokeAt = at(44, 0.5);
-  const frame = {
-    spawn, spawnGround,
-    smoke: { ...smokeAt, ahead: 44, lat: 0.5,
-             baseH: spawnGround + 6, topH: spawnGround + 20 },
-    fogBanks: [
-      { ...at(95, 0), ahead: 95, width: 190, height: 34, opacity: 0.34 },
-      { ...at(140, 0), ahead: 140, width: 260, height: 44, opacity: 0.46 },
-      { ...at(195, 0), ahead: 195, width: 340, height: 56, opacity: 0.58 },
-    ],
-    hero: null,
-  };
-  frame.smoke.projBase = projectSpawn(
-    { ...smokeAt, h: frame.smoke.baseH }, spawn, spawnGround);
-  frame.smoke.projTop = projectSpawn(
-    { ...smokeAt, h: frame.smoke.topH }, spawn, spawnGround);
-  for (const bank of frame.fogBanks)
-    bank.proj = projectSpawn(
-      { x: bank.x, y: bank.y, h: spawnGround + bank.height * 0.45 },
-      spawn, spawnGround);
+  const frame = { spawn, spawnGround, hero: null,
+                  smoke: null, fogBanks: [] };
 
   if (best) {
     const b = best.b;
@@ -550,6 +540,104 @@ export function openingFrame(buildings, spawn, spawnGround = 0) {
                  { ...apex, h: apex.h + 2.4 }, spawn, spawnGround) },
     };
   }
+
+  // Hero smoke: in the open street BESIDE the hero, column
+  // ray-checked clear. The fixed 44 m centreline emitter rose
+  // behind the hero building (20 m ahead in Cairnmarket): the
+  // lower plume was occluded, only a sky-coloured sliver
+  // showed over the roof — audited as faint particles.
+  const inFootprint = (x, y) => nearBuildings.some(b => {
+    if (!b.p || b.p.length < 3) return false;
+    let inside = false;
+    for (let i = 0, j = b.p.length - 1; i < b.p.length; j = i++) {
+      const [xi, yi] = b.p[i], [xj, yj] = b.p[j];
+      if ((yi > y) !== (yj > y)
+          && x < (xj - xi) * (y - yi) / (yj - yi) + xi)
+        inside = !inside;
+    }
+    return inside;
+  });
+  const heroLat = frame.hero ? frame.hero.lat : 0;
+  let smokeBest = null;
+  for (const ahead of [27, 31, 35, 39, 24, 43]) {
+    for (const latAbs of [8, 11, 6, 14, 4.5]) {
+      for (const sign of [heroLat > 0 ? -1 : 1, heroLat > 0 ? 1 : -1]) {
+        const lat = sign * latAbs;
+        const p = at(ahead, lat);
+        if (inFootprint(p.x, p.y)) continue;
+        const baseH = spawnGround + 6, topH = spawnGround + 20;
+        // Whole column clear of every roof between camera and
+        // plume — not just the top sliver.
+        const column = [6, 10, 14, 18, 20].map(dh =>
+          ({ ...p, h: spawnGround + dh }));
+        if (column.some(pt => occluded(pt, null))) continue;
+        const projBase = projectSpawn({ ...p, h: baseH },
+                                      spawn, spawnGround);
+        const projTop = projectSpawn({ ...p, h: topH },
+                                     spawn, spawnGround);
+        // Plume top may leave the frame top — a column rising
+        // past the rooflines and out of frame reads fine; the
+        // base and mid-column must be in frame and clear.
+        const projMid = projectSpawn(
+          { ...p, h: spawnGround + 13 }, spawn, spawnGround);
+        if (Math.abs(projBase.x) > 0.82 || projBase.y < -0.05
+            || projBase.y > 0.68 || projMid.y > 0.92
+            || projTop.y < 0.70) continue;
+        const score = Math.abs(Math.abs(projBase.x) - 0.45) * 2
+          + Math.abs(ahead - 32) * 0.02
+          + (sign * heroLat > 0 ? 0.6 : 0);
+        if (!smokeBest || score < smokeBest.score)
+          smokeBest = { score, smoke: { ...p, ahead, lat, baseH,
+            topH, projBase, projTop, columnClear: true,
+            occluded: false } };
+      }
+    }
+  }
+  if (!smokeBest) { // sparse fallback: old centreline spot
+    const p = at(44, 0.5);
+    const baseH = spawnGround + 6, topH = spawnGround + 20;
+    smokeBest = { smoke: { ...p, ahead: 44, lat: 0.5, baseH, topH,
+      projBase: projectSpawn({ ...p, h: baseH }, spawn, spawnGround),
+      projTop: projectSpawn({ ...p, h: topH }, spawn, spawnGround),
+      columnClear: false, occluded: true } };
+  }
+  frame.smoke = smokeBest.smoke;
+
+  // Fog banks across the street gaps the frame actually
+  // shows. Banks at 95 m+ behind the hero, coloured like the
+  // sky, audited as no fog at all. Nearer banks, paler than
+  // sky (builders), each lat searched for the largest
+  // unoccluded in-frame portion of the plane.
+  frame.fogBanks = [[64, 0.52], [92, 0.64], [128, 0.76]]
+    .map(([ahead, opacity]) => {
+      const width = ahead * 2.3, height = ahead * 0.44;
+      let chosen = null;
+      for (const lat of [-9, -5, 0, 5, 9]) {
+        const c = at(ahead, lat);
+        let visible = 0, total = 0;
+        // Sample inside the portrait frustum (lat ~±15 m at
+        // 52 m ahead), not across the whole plane width.
+        for (const fx of [-0.11, -0.07, -0.03, 0.01, 0.05, 0.09])
+          for (const fh of [0.18, 0.38, 0.58]) {
+            total++;
+            const pt = { x: c.x + rgt[0] * fx * width,
+                         y: c.y + rgt[1] * fx * width,
+                         h: spawnGround + fh * height };
+            const proj = projectSpawn(pt, spawn, spawnGround);
+            if (Math.abs(proj.x) > 0.95 || proj.y < -0.25
+                || proj.y > 0.95) continue;
+            if (!occluded(pt, null)) visible++;
+          }
+        const visibleFrac = visible / total;
+        if (!chosen || visibleFrac > chosen.visibleFrac)
+          chosen = { ...c, ahead, lat, width, height, opacity,
+                     visibleFrac };
+      }
+      chosen.proj = projectSpawn(
+        { x: chosen.x, y: chosen.y,
+          h: spawnGround + height * 0.32 }, spawn, spawnGround);
+      return chosen;
+    });
   return frame;
 }
 

@@ -520,18 +520,27 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
      && h.horns.proj.y < 0.95,
      `horn tips in frame ${h.horns.proj.x.toFixed(2)},${h.horns.proj.y.toFixed(2)}`);
   ok(h.horns.span >= 4 && h.horns.rise >= 2, 'horn span/rise silhouette scale');
-  ok(frame.smoke.ahead >= 30 && frame.smoke.ahead <= 50
-     && Math.abs(frame.smoke.lat) < 3, 'hero smoke dead ahead 30-50 m');
-  ok(Math.abs(frame.smoke.projBase.x) < 0.3
-     && frame.smoke.projBase.y > -0.2 && frame.smoke.projBase.y < 0.7,
+  // Smoke beside the hero in the open street, whole column
+  // ray-checked clear (44 m centreline rose behind the hero
+  // building and audited as faint particles).
+  ok(frame.smoke.ahead >= 24 && frame.smoke.ahead <= 46
+     && Math.abs(frame.smoke.lat) >= 4,
+     `hero smoke beside hero ${frame.smoke.ahead} m ahead, lat ${frame.smoke.lat}`);
+  ok(frame.smoke.columnClear === true && frame.smoke.occluded === false,
+     'smoke column unoccluded base to top');
+  ok(Math.abs(frame.smoke.projBase.x) < 0.85
+     && frame.smoke.projBase.y > -0.05 && frame.smoke.projBase.y < 0.68,
      `smoke base in frame ${frame.smoke.projBase.x.toFixed(2)},${frame.smoke.projBase.y.toFixed(2)}`);
-  ok(Math.abs(frame.smoke.projTop.x) < 0.3
-     && frame.smoke.projTop.y > 0.5 && frame.smoke.projTop.y < 0.98,
-     `smoke top in frame ${frame.smoke.projTop.x.toFixed(2)},${frame.smoke.projTop.y.toFixed(2)}`);
+  ok(Math.abs(frame.smoke.projTop.x) < 0.9
+     && frame.smoke.projTop.y > 0.7 && frame.smoke.projTop.y < 1.35,
+     `smoke top past rooflines ${frame.smoke.projTop.x.toFixed(2)},${frame.smoke.projTop.y.toFixed(2)}`);
   ok(frame.fogBanks.length >= 3
-     && frame.fogBanks.every(bk => bk.ahead >= 90),
-     'fog banks across distant street');
-  ok(frame.fogBanks.every(bk => Math.abs(bk.proj.x) < 0.3),
+     && frame.fogBanks.every(bk => bk.ahead >= 60),
+     'fog banks across the street gaps');
+  ok(frame.fogBanks.every(bk => bk.visibleFrac >= 0.15)
+     && Math.max(...frame.fogBanks.map(bk => bk.visibleFrac)) >= 0.3,
+     `fog banks unoccluded in frame ${frame.fogBanks.map(bk => bk.visibleFrac.toFixed(2)).join('/')}`);
+  ok(frame.fogBanks.every(bk => Math.abs(bk.proj.x) < 0.45),
      'fog banks centred in frame');
   // Hero roof forced collapsed even past the nearest eight.
   const forced = S.openingDecay(bs, spawn, 8, h.key);
@@ -563,6 +572,17 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   const banks = flat.filter(m => m.userData.surface === 'fogbank');
   ok(banks.length >= 3 && banks.every(m => m.material.transparent
      && m.material.depthWrite === false), 'fog bank planes transparent');
+  ok(banks.every(m => m.material.uniforms.uOpacity.value >= 0.5
+     && m.material.uniforms.uColor.value.g > 0.35),
+     'fog banks pale and strong against the sky');
+  // Arched doorway silhouette, not a rectangle: blood bucket
+  // carries ring + arch fans (arc segments), brazier marks
+  // the plume source in the street.
+  ok(sigilMesh.geometry.attributes.position.count > 190,
+     `sigil + glow arch geometry ${sigilMesh.geometry.attributes.position.count} verts`);
+  ok(flat.some(m => m.userData.surface === 'brazier')
+     && flat.some(m => m.userData.surface === 'glow:brazier'),
+     'brazier under hero plume');
   const heroLights = flat.filter(m => m.userData.surface === 'glow:herolight');
   ok(heroLights.length === 2
      && heroLights.every(m => m.intensity >= 35 && m.color.r > 0.9),
