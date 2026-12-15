@@ -147,8 +147,10 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   // hillside: splat sharpened + rock macro breakup, or the east
   // hill mips to a smooth olive-tan mean-colour wash from town
   ok(shader.fragmentShader.includes('pow(hmW, vec4(3.0))'), 'splat blend sharpened');
-  ok(shader.fragmentShader.includes('smoothstep(0.40, 0.48, hmRockDrive)'),
-    'rock patches hard-edged, not gradient wash');
+  ok(shader.fragmentShader.includes('smoothstep(0.44, 0.47, hmRockDrive)')
+     && shader.fragmentShader.includes('(vSplat.z - 0.60) * 0.50')
+     && shader.fragmentShader.includes('hmForestShare'),
+    'rock drive centred (not saturated), grass redistributed, hard edges');
   ok(shader.fragmentShader.includes('hmPatch') && shader.fragmentShader.includes('hmStrata'),
     'rock patch + strata breakup in shader');
   ok(shader.fragmentShader.includes('hmRockMacro'), 'rock macro breakup in shader');

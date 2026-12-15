@@ -292,18 +292,37 @@ export function terrainMaterial(waterLevel) {
         // grey-brown wash. Push the rock weight to extremes with
         // hill-scale noise so the slope breaks into rock patches
         // and grass/forest patches with real value separation.
-        // Hard-edged patchwork: high-frequency octaves drive a
-        // narrow-band threshold, so the slope is discrete dark
-        // rock patches interspersed with grass — boundaries a
-        // metre or two wide, not a blurred gradient wash.
-        float hmPatch = hmNoise(vGroundUv / 40.0) * 0.50
-                      + hmNoise(vGroundUv / 15.0) * 0.32
-                      + hmNoise(vGroundUv / 6.0) * 0.18;
-        float hmRockDrive = vSplat.z + (hmPatch - 0.5) * 1.7
-                      * smoothstep(0.05, 0.30, vSplat.z);
-        hmW.z = smoothstep(0.40, 0.48, hmRockDrive);
-        hmW.x *= 1.0 - hmW.z;
-        hmW.y *= 1.0 - hmW.z;
+        // Hard-edged patchwork, diagnosed on the Cairnmarket
+        // heightfield (east hill, slope > 0.10 rad): the old
+        // drive (vSplat.z + patch) was saturated — median rock
+        // weight 0.70, and above 0.30 rad slope rock weight ~1.0
+        // with 97-99% of samples over threshold, so the whole
+        // upper hill was one rock wash and patch noise (median
+        // gradient 0.007/m, ~7 m feathered boundaries) could
+        // never break through. Worse, grass/forest weights are
+        // exactly 0 where rock saturates, so breakthrough had
+        // nothing to show. Fix: centre the drive on the
+        // threshold so patch noise decides mid-slope, sharpen
+        // patch contrast at smaller scales (median boundary
+        // ~1.7 m), and redistribute the non-rock share to
+        // grass/forest explicitly. Computed coverage after:
+        // rock 51% / grass 45% over the hill; by slope band
+        // rock 18% / 42% / 69% / 73% — grass breaks through
+        // even on the steep face, rock still owns it.
+        float hmPatchRaw = hmNoise(vGroundUv / 26.0) * 0.46
+                      + hmNoise(vGroundUv / 9.0) * 0.34
+                      + hmNoise(vGroundUv / 3.5) * 0.20;
+        float hmPatch = clamp((hmPatchRaw - 0.5) * 1.6 + 0.5, 0.0, 1.0);
+        float hmRockDrive = 0.44 + (vSplat.z - 0.60) * 0.50
+                      + (hmPatch - 0.5) * 1.25
+                      * smoothstep(0.03, 0.20, vSplat.z);
+        hmW.z = smoothstep(0.44, 0.47, hmRockDrive)
+              * (1.0 - vSplat.w * 0.85);
+        float hmVeg = max(0.0, 1.0 - hmW.z - hmW.w);
+        float hmForestShare = (vSplat.x + vSplat.y > 0.01)
+            ? vSplat.y / (vSplat.x + vSplat.y) : 0.4;
+        hmW.x = hmVeg * (1.0 - hmForestShare);
+        hmW.y = hmVeg * hmForestShare;
         // Sharpen the blend: a linear mix of mip means reads
         // smooth olive-tan, not stone. A power curve lets the
         // dominant layer actually dominate.
@@ -316,8 +335,12 @@ export function terrainMaterial(waterLevel) {
         // strata banding, and the rock sample itself darkened and
         // desaturated toward grey so it separates from olive grass
         // instead of blending into it.
-        float hmRockMacro = 0.45 + 1.05 * (hmNoise(vGroundUv / 23.0) * 0.55
-                                         + hmNoise(vGroundUv / 7.0) * 0.45);
+        // Quantized to steps: the smooth macro gradient was
+        // itself the feathered wash inside the rock.
+        float hmRockMacroRaw = hmNoise(vGroundUv / 23.0) * 0.55
+                             + hmNoise(vGroundUv / 7.0) * 0.45;
+        float hmRockMacro = 0.45 + 1.05 * mix(hmRockMacroRaw,
+            floor(hmRockMacroRaw * 4.0) / 4.0 + 0.125, 0.75);
         // Strata: crisp step bands, phase-warped hard and masked
         // by patch noise so they break up instead of reading as
         // smooth contour lines wrapping the hill.
