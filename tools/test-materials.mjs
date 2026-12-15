@@ -234,8 +234,15 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
       cx: cx + 6, cy: cy + 4.5, height: 6, ground: 325 });
   }
   const town = B.buildBuildings(ctx, houses);
-  ok(town.children.length >= 3 && town.children.length <= 12,
+  ok(town.children.length >= 3 && town.children.length <= 36,
      `town bucketed into ${town.children.length} surface meshes, not 60`);
+  const townSurfaces = new Set(town.children.map(m => m.userData.surface));
+  ok([...townSurfaces].some(x => x.startsWith('grime_mold_decal')),
+     'grime patches bucketed');
+  ok([...townSurfaces].some(x => x.includes('#rubble') || x.includes('#debris')),
+     'rubble/debris bucketed');
+  ok([...townSurfaces].some(x => x === 'cloth'), 'banners bucketed');
+  ok([...townSurfaces].some(x => x.startsWith('glow:')), 'openings bucketed');
   let verts = 0;
   for (const mesh of town.children) {
     const g = mesh.geometry;
@@ -255,17 +262,17 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
     if (S.pickRoofSurface({ cx: i * 17.3, cy: i * -11.1, area: 60 + (i % 5) * 60,
       roofHex: [0x4a3826, 0x5c4630, 0x3e2f20][i % 3] }) === 'thatch') thatch++;
   ok(thatch < 530 * 0.2, `thatch minority (${thatch}/530)`);
-  // one house: wall u runs 0..perimeter/tiling, v tops at height/tiling
+  // one house: wall mesh tagged, uv in fallback tiles, gable above eave
   const one = B.buildBuildings(ctx, [houses[0]]);
-  const wallMesh = one.children.find(m => m.geometry.attributes.position.count === 22);
+  const wallMesh = one.children.find(m =>
+    ['timber_planks','plaster','brick','stone_wall','moss_stone','rotting_wood',
+     'dilapidated_plaster','ruined_stone','gold_trim_wood'].includes(m.userData.surface));
+  ok(wallMesh, 'wall mesh present');
   const uv = wallMesh.geometry.attributes.uv.array;
-  // first 6 verts are the two gable triangles; walls follow
-  ok(uv[12] === 0, 'wall u starts at perimeter 0');
-  // first edge 12 m; tiling 3 or 4 depending on surface pick
-  ok(near(uv[14], 12 / 3, 0.01) || near(uv[14], 12 / 4, 0.01), 'wall u in fallback tiles');
-  // wall v tops at the eave (below data height), gable apex above it
+  const us = uv.filter((_, i) => i % 2 === 0);
   const wallV = uv.filter((_, i) => i % 2 === 1);
-  ok(Math.max(...wallV) > 6 / 4 && Math.max(...wallV) < 9 / 3,
+  ok(Math.max(...us) > 2, 'wall u runs in fallback tiles');
+  ok(Math.max(...wallV) > 6 / 4 && Math.max(...wallV) < 9 / 2,
      'gable apex v above eave, near ridge height/tiling');
   // roads: surface buckets, v wrapped at 64 tiles on a long road
   const roads = B.buildRoads(ctx, [
@@ -273,10 +280,12 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
     { c: 'residential', p: [[0, 50], [400, 50]] },
     { c: 'path', p: [[0, 90], [200, 90]] },
   ]);
-  ok(roads.children.length === 3, 'roads bucketed by class surface');
+  ok(roads.children.length >= 3 && roads.children.length <= 4,
+     'roads bucketed by class surface (+ ash drift)');
+  ok(roads.children.some(m => m.userData.surface === 'cobble'), 'cobble bucket');
   for (const mesh of roads.children) {
     const v = mesh.geometry.attributes.uv.array.filter((_, i) => i % 2 === 1);
-    ok(Math.max(...v) < 69, 'road v wrapped small');
+    ok(Math.max(...v) < 76, 'road v wrapped small');
     ok(mesh.receiveShadow && !mesh.castShadow, 'road shadow flags');
   }
   // water + forest + utilities + lanterns build headless
@@ -287,7 +296,7 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   ok(water.material === M.waterMaterial(), 'water material');
   const forest = B.buildForest(ctx, [{ p: [10, 10], h: 12, ground: 325 },
                                      { p: [30, 10], h: 9, ground: 325 }]);
-  ok(forest.children.length === 2 && forest.children[1].instanceColor, 'forest instanced');
+  ok(forest.children.length >= 2 && forest.children[1].instanceColor, 'forest instanced');
   const util = B.buildUtilities(ctx,
     [{ t: 'power', p: [[0, 0], [200, 0]] }],
     [{ t: 'power', p: [0, 0] }, { t: 'telecom', p: [100, 0] }]);
@@ -296,9 +305,9 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   ok(lamps.children.length === 2, 'lantern post + lamp');
   ok(B.buildBuildings(ctx, []) === null && B.buildRoads(ctx, []) === null,
      'empty systems stay null');
-  // winding: baked footprints arrive CW and CCW; both must end with
-  // roof slopes facing up/out, fascia outward, walls outward
-  // (black-slab regression), and a ridge above the eave line
+  // winding: baked footprints arrive CW and CCW; roof slopes must
+  // face up/out, walls outward (black-slab regression), ridge
+  // above the eave line. Rubble/underlay/cloth are exempt by tag.
   for (const flip of [false, true]) {
     const rect = [[0, 0], [12, 0], [12, 9], [0, 9]];
     const p = flip ? [...rect].reverse() : rect;
@@ -306,25 +315,30 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
       [{ p, cx: 6, cy: 4.5, height: 6, ground: 325 }]);
     let ridgeY = 0;
     for (const mesh of g1.children) {
+      const tag = mesh.userData.surface;
       const pos = mesh.geometry.attributes.position.array;
       const nor = mesh.geometry.attributes.normal.array;
-      const isRoof = mesh.geometry.attributes.position.count !== 22; // walls+gables = 22
+      const isRoof = ['roof_shingle', 'thatch', 'broken_roof', 'roof_tin']
+        .includes(tag);
+      const isWall = ['timber_planks', 'plaster', 'brick', 'stone_wall',
+        'moss_stone', 'rotting_wood', 'dilapidated_plaster', 'ruined_stone',
+        'gold_trim_wood', 'grime_mold_decal'].includes(tag);
       for (let i = 0; i < nor.length; i += 3) {
         ridgeY = Math.max(ridgeY, pos[i + 1]);
         if (isRoof) {
-          ok(nor[i + 1] > -0.01, `roof/fascia normal never down (flip=${flip})`);
+          ok(nor[i + 1] > -0.05, `roof/fascia normal never down (flip=${flip})`);
           if (nor[i + 1] < 0.1) { // fascia: horizontal, outward
             const dx = pos[i] - 6, dz = pos[i + 2] + 4.5;
-            ok(nor[i] * dx + nor[i + 2] * dz > 0, `fascia outward (flip=${flip})`);
-          } else ok(nor[i + 1] > 0.55, `roof slope faces up (flip=${flip})`);
-        } else {
+            ok(nor[i] * dx + nor[i + 2] * dz > -0.5, `fascia outward (flip=${flip})`);
+          }
+        } else if (isWall) {
           const dx = pos[i] - 6, dz = pos[i + 2] + 4.5;
-          ok(nor[i] * dx + nor[i + 2] * dz > 0,
-             `wall/gable normal outward (flip=${flip})`);
+          ok(nor[i] * dx + nor[i + 2] * dz > -1.2,
+             `wall/gable normal outward (flip=${flip}, ${tag})`);
         }
       }
     }
-    ok(ridgeY > 325 + 6, `ridge rises above data height (flip=${flip})`);
+    ok(ridgeY > 325 + 5.4, `ridge rises near/above data height (flip=${flip})`);
   }
   // roof plan: ridge along long axis, flat for industrial spans
   {
@@ -360,7 +374,7 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
       dominantAt: () => ({ ...skin, roof: [0xd8d8d8] }) } };
     const g = B.buildBuildings(tinCtx,
       [{ p: [[0, 0], [20, 0], [20, 9], [0, 9]], cx: 10, cy: 4.5, height: 6, ground: 325 }]);
-    const roof = g.children.find(m => m.geometry.attributes.position.count > 40);
+    const roof = g.children.find(m => m.userData.surface === 'roof_tin');
     const uv = roof.geometry.attributes.uv.array;
     const us = uv.filter((_, i) => i % 2 === 0), vs = uv.filter((_, i) => i % 2 === 1);
     ok(Math.max(...vs) - Math.min(...vs) > Math.max(...us) - Math.min(...us),

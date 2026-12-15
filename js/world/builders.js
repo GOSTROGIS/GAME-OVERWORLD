@@ -19,12 +19,13 @@ import * as THREE from 'three';
 import earcut from 'earcut';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
-  lanternMaterial, fallbackTiling,
-} from './materials.js?v=7';
+  lanternMaterial, fallbackTiling, glowMaterial, clothMaterial,
+} from './materials.js?v=8';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
-} from './surfaces.js?v=5';
+  decayProfile, hash2, kitForMotif,
+} from './surfaces.js?v=6';
 
 export const CHUNK = 500;
 export const chunkKey = (x, y) => Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK);
@@ -71,11 +72,16 @@ class Buckets {
   build({ ao = true, castShadow = false, receiveShadow = false } = {}) {
     if (!this.map.size) return null;
     const group = new THREE.Group();
-    for (const [surface, b] of this.map) {
+    for (const [key, b] of this.map) {
       if (!b.vi) continue;
+      const surface = key.split('#')[0];
+      const material = surface.startsWith('glow:')
+        ? glowMaterial(surface.slice(5))
+        : surface === 'cloth' ? clothMaterial()
+        : surfaceMaterial(surface, { ao });
       const mesh = new THREE.Mesh(
-        geometry(b.pos, b.col, b.uv, b.idx),
-        surfaceMaterial(surface, { ao }));
+        geometry(b.pos, b.col, b.uv, b.idx), material);
+      mesh.userData.surface = key;
       mesh.castShadow = castShadow;
       mesh.receiveShadow = receiveShadow;
       mesh.frustumCulled = false;
@@ -128,6 +134,16 @@ export function buildTerrain(ctx, bounds, n, drop = 0) {
     tr += (1.08 - tr) * shore * 0.7; tg += (0.94 - tg) * shore * 0.7;
     tb += (0.72 - tb) * shore * 0.7;
     if (h < ctx.waterLevel) { const d = 0.45; tr *= d; tg *= d * 1.1; tb *= d; }
+    // Ash worked into the low ground: grey, desaturated patches
+    // where the patch noise runs high near the town flat.
+    const ash = smoothstep(0.58, 0.85, patchNoise(x + 900, y - 400))
+      * (1 - smoothstep(430, 620, h)) * smoothstep(ctx.waterLevel + 1, ctx.waterLevel + 8, h);
+    if (ash > 0) {
+      const grey = (tr + tg + tb) / 3;
+      tr += (grey * 0.82 - tr) * ash; tg += (grey * 0.80 - tg) * ash;
+      tb += (grey * 0.78 - tb) * ash;
+      tmp.lerp(new THREE.Color(0x5e594f), ash * 0.55);
+    }
     const snowT = w[3] * 0.6;
     tr += (1.04 - tr) * snowT; tg += (1.04 - tg) * snowT; tb += (1.02 - tb) * snowT;
     tint.push(tr, tg, tb);
@@ -148,19 +164,72 @@ export function buildTerrain(ctx, bounds, n, drop = 0) {
 }
 
 // ---- Buildings (section 1): extruded footprints, pitched roofs ----
-// Walls bucket by surface (hash pick + faction accent), roofs by
-// roof surface. Wall UV: u = perimeter distance, v = height above
-// ground, both in fallback tiles. Pitched roofs (surfaces.js
-// roofPlan): ridge along the footprint's long axis, eaves
-// overhang, gable ends in the wall surface; roof UV u runs along
-// the ridge and v down the slope, both in fallback tiles, so
+// Walls bucket by surface (hash pick + faction accent + decay),
+// roofs by roof surface. Wall UV: u = perimeter distance, v =
+// height above ground, both in fallback tiles. Pitched roofs
+// (surfaces.js roofPlan): ridge along the footprint's long axis,
+// eaves overhang, gable ends in the wall surface; roof UV u runs
+// along the ridge and v down the slope, both in fallback tiles, so
 // shingle/thatch/tin rows read at true scale from the street.
 // Flat caps only for large industrial footprints, planar UV.
+//
+// Ruin is geometry, not just texture (decayProfile): ragged wall
+// tops, jittered corners, a lean, sagging ridges, holed roof
+// courses over a dark underlay, collapsed ends dropped toward the
+// eave, grime patches on lower walls, boarded and lit openings,
+// rubble and debris at the foot, chimneys, lean-tos, banners and
+// cairns for per-building variation. No two houses on a street
+// decay the same way, and none of it is per-building materials —
+// everything still buckets by surface inside the chunk.
 export function buildBuildings(ctx, buildings) {
   if (!buildings.length) return null;
   const buckets = new Buckets();
   const wallTones = [0x8a6a4a, 0x9a7a56, 0x7a5c40, 0xa8895e, 0x86755c]
     .map(h => new THREE.Color(h));
+
+  // One quad into a bucket. Corners [x, yUp, yNorth]; own vertices
+  // per quad so computeVertexNormals gives flat facets.
+  const quad = (bucket, corners, uvs, tint) => {
+    corners.forEach((c, ci) => {
+      bucket.pos.push(c[0], c[1], -c[2]);
+      const t = Array.isArray(tint[0]) ? tint[ci] : tint;
+      bucket.col.push(t[0], t[1], t[2]);
+    });
+    for (const t of uvs) bucket.uv.push(t[0], t[1]);
+    bucket.idx.push(bucket.vi, bucket.vi + 1, bucket.vi + 2,
+                    bucket.vi, bucket.vi + 2, bucket.vi + 3);
+    bucket.vi += 4;
+  };
+  const tri = (bucket, corners, uvs, tint) => {
+    corners.forEach((c, ci) => {
+      bucket.pos.push(c[0], c[1], -c[2]);
+      const t = Array.isArray(tint[0]) ? tint[ci] : tint;
+      bucket.col.push(t[0], t[1], t[2]);
+    });
+    for (const t of uvs) bucket.uv.push(t[0], t[1]);
+    bucket.idx.push(bucket.vi, bucket.vi + 1, bucket.vi + 2);
+    bucket.vi += 3;
+  };
+  // Irregular rubble chunk: a squashed tetrahedron, flat facets.
+  const chunk = (bucket, cx, cy, ground, r, h, rot, tint, tile) => {
+    const pts = [0, 1, 2].map(i => {
+      const a = rot + i * 2.094 + (hash2(cx + i, cy, 71) - 0.5) * 0.7;
+      const rr = r * (0.7 + hash2(cx, cy + i, 72) * 0.6);
+      return [cx + Math.cos(a) * rr, ground + hash2(cx + i, cy + i, 73) * 0.12,
+              cy + Math.sin(a) * rr];
+    });
+    const apex = [cx + (hash2(cx, cy, 74) - 0.5) * r * 0.5, ground + h,
+                  cy + (hash2(cx, cy, 75) - 0.5) * r * 0.5];
+    const uvOf = p => [p[0] / tile, (p[1] - ground) / tile + p[2] / tile];
+    for (let i = 0; i < 3; i++) {
+      const a = pts[i], b = pts[(i + 1) % 3];
+      tri(bucket, [a, b, apex], [uvOf(a), uvOf(b), uvOf(apex)],
+          [tint.map(c => c * 0.72), tint.map(c => c * 0.72), tint]);
+    }
+    tri(bucket, [pts[2], pts[1], pts[0]],
+        [uvOf(pts[2]), uvOf(pts[1]), uvOf(pts[0])], tint.map(c => c * 0.5));
+  };
+
   buildings.forEach((b, bi) => {
     // Footprint winding in the baked data is mixed (OSM ways arrive
     // both ways). Normalise to CCW in (x, y-north): wall quads then
@@ -176,7 +245,10 @@ export function buildBuildings(ctx, buildings) {
     if (signed < 0) pts = [...pts].reverse();
     const base = b.ground - 0.6, top = b.ground + b.height;
     const skin = ctx.territory.dominantAt(b.cx, b.cy);
-    const roofHex = skin.roof[bi % skin.roof.length];
+    const kit = kitForMotif(skin.motif);
+    const decay = decayProfile(b.cx, b.cy);
+    const roofHex = skin.roof[Math.floor(hash2(b.cx, b.cy, 44) * skin.roof.length)
+      % skin.roof.length];
     let area2 = 0;
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i], q = pts[(i + 1) % pts.length];
@@ -189,21 +261,31 @@ export function buildBuildings(ctx, buildings) {
     // Darken + desaturate the roof tint: the shingle diffuse is a
     // warm weathered tan and the warm skin tint over it read
     // straw-brown at street distance. Shingle goes dark grey-brown,
-    // thatch keeps some warmth but drops in value.
+    // thatch keeps some warmth but drops in value, broken roofs go
+    // darker still and greyer — ash over everything.
     const roofTint = (() => {
       const t = tintOf(new THREE.Color(roofHex), 0.45);
       const lum = 0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2];
       const desat = roofSurface === 'roof_shingle' ? 0.55
-        : roofSurface === 'thatch' ? 0.25 : 0;
+        : roofSurface === 'thatch' ? 0.25
+        : roofSurface === 'broken_roof' ? 0.65 : 0;
       const dark = roofSurface === 'roof_shingle' ? 0.58
-        : roofSurface === 'thatch' ? 0.78 : 1;
-      return t.map(c => (c + (lum - c) * desat) * dark);
+        : roofSurface === 'thatch' ? 0.78
+        : roofSurface === 'broken_roof' ? 0.5 : 1;
+      const vary = 0.82 + hash2(b.cx, b.cy, 45) * 0.36;
+      return t.map(c => (c + (lum - c) * desat) * dark * vary);
     })();
-    const wallTone = wallTones[bi % wallTones.length].clone()
-      .lerp(new THREE.Color(skin.ground), 0.18);
+    const wallTone = wallTones[Math.floor(hash2(b.cx, b.cy, 46) * wallTones.length)
+      % wallTones.length].clone().lerp(new THREE.Color(skin.ground), 0.18);
     // Light tint only: at 0.5 strength the tint multiplied the
-    // diffuse down toward black on shadow sides.
-    const wallTint = tintOf(wallTone, 0.36);
+    // diffuse down toward black on shadow sides. Decay greys it.
+    const wallTint = tintOf(wallTone, 0.36).map((c, i, a) => {
+      const grey = (a[0] + a[1] + a[2]) / 3;
+      return (c + (grey - c) * decay.level * 0.45)
+        * (0.88 + hash2(b.cx, b.cy, 47) * 0.24);
+    });
+    const accentTint = tintOf(new THREE.Color(skin.accent), 0.75);
+    const veilTint = [0.16, 0.15, 0.17]; // mourning black
 
     const rb = buckets.get(roofSurface);
     const roofTile = fallbackTiling(roofSurface);
@@ -219,29 +301,34 @@ export function buildBuildings(ctx, buildings) {
         : roofSurface === 'roof_tin' ? 0.82 : 1);
       eave = top - Math.min(rise * 0.45, b.height * 0.28);
     }
-    const quad = (bucket, corners, uvs, tint) => {
-      // corners: 4 x [x, yUp, zNorth]; own vertices per quad so
-      // computeVertexNormals gives flat facets, sharp ridge/eaves
-      corners.forEach((c, ci) => {
-        bucket.pos.push(c[0], c[1], -c[2]);
-        const t = Array.isArray(tint[0]) ? tint[ci] : tint;
-        bucket.col.push(t[0], t[1], t[2]);
-      });
+    // Ragged wall top + lean + corner jitter, per footprint point.
+    const leanA = hash2(b.cx, b.cy, 58) * Math.PI * 2;
+    const leanX = Math.cos(leanA) * decay.lean, leanY = Math.sin(leanA) * decay.lean;
+    const topAt = pts.map((p, i) => {
+      const r = hash2(p[0], p[1], 59);
+      const drop = decay.state === 'collapsed'
+        ? (r < 0.45 ? b.height * (0.22 + r * 0.7) : b.height * r * 0.12)
+        : decay.state === 'ruined' ? b.height * r * 0.14
+        : decay.state === 'weathered' ? b.height * r * 0.04 : 0;
+      return {
+        x: p[0] + leanX + (hash2(p[0], p[1], 60) - 0.5) * decay.jitter,
+        y: p[1] + leanY + (hash2(p[0], p[1], 61) - 0.5) * decay.jitter,
+        h: Math.max(b.ground + 1.6, eave - drop),
+      };
+    });
+    const roofQuad = (corners, uvs, tint) => {
       // Tin corrugations/seams run down-slope: the source map's
-      // ridges run along texture rows, so swap roof UVs for tin
-      // (u along ridge becomes texture v, slope becomes texture u).
-      const swap = bucket === rb && roofSurface === 'roof_tin';
-      for (const t of uvs) bucket.uv.push(swap ? t[1] : t[0], swap ? t[0] : t[1]);
-      bucket.idx.push(bucket.vi, bucket.vi + 1, bucket.vi + 2,
-                      bucket.vi, bucket.vi + 2, bucket.vi + 3);
-      bucket.vi += 4;
+      // ridges run along texture rows, so swap roof UVs for tin.
+      const swap = roofSurface === 'roof_tin';
+      quad(rb, corners,
+           swap ? uvs.map(t => [t[1], t[0]]) : uvs, tint);
     };
 
     if (plan.flat) {
-      // flat cap, textured (industrial spans)
+      // flat cap, textured (industrial spans), edges eaten down
       const roofStart = rb.vi;
-      pts.forEach(p => {
-        rb.pos.push(p[0], top, -p[1]);
+      pts.forEach((p, i) => {
+        rb.pos.push(topAt[i].x, topAt[i].h, -topAt[i].y);
         rb.col.push(roofTint[0], roofTint[1], roofTint[2]);
         if (roofSurface === 'roof_tin') rb.uv.push(p[1] / roofTile, p[0] / roofTile);
         else rb.uv.push(p[0] / roofTile, p[1] / roofTile);
@@ -252,13 +339,28 @@ export function buildBuildings(ctx, buildings) {
       for (let t = 0; t < tris.length; t += 3)
         rb.idx.push(roofStart + tris[t], roofStart + tris[t + 1],
                     roofStart + tris[t + 2]);
+      // rooftop clutter: vent boxes and pipe stubs in kit metal
+      const clutter = hash2(b.cx, b.cy, 62) < 0.6 ? 1 + Math.floor(hash2(b.cx, b.cy, 63) * 3) : 0;
+      const cb = buckets.get(kit === 'rusty-ferrous' ? 'riveted_plate'
+        : kit === 'demonic-cyberpunk' ? 'blackened_metal' : 'rust_streak_iron');
+      for (let i = 0; i < clutter; i++) {
+        const px = b.cx + (hash2(b.cx + i, b.cy, 64) - 0.5) * Math.sqrt(area) * 0.7;
+        const py = b.cy + (hash2(b.cx, b.cy + i, 65) - 0.5) * Math.sqrt(area) * 0.7;
+        const w = 0.7 + hash2(px, py, 66) * 1.3, hh = 0.6 + hash2(px, py, 67) * 1.1;
+        chunk(cb, px, py, top - 0.1, w, hh, hash2(px, py, 68) * 3,
+              [0.62, 0.58, 0.55], fallbackTiling('rust_streak_iron'));
+      }
     } else {
       const { ux, uy, vx, vy, aMin, aMax, bMin, bMax } = plan;
       const bMid = (bMin + bMax) / 2, over = 0.5;
-      const pt = (a, b, yUp) => [ux * a + vx * b, yUp, uy * a + vy * b];
+      const pt = (a, b, yUp) => [ux * a + vx * b + leanX * 0.7, yUp,
+                                  uy * a + vy * b + leanY * 0.7];
       const slopeLen = Math.hypot(plan.width / 2 + over, rise);
-      const fasciaTint = roofTint.map(c => c * 0.55);
-      const segs = Math.max(1, Math.ceil((plan.length + 2 * over) / 6));
+      // Fascia sometimes wears the faction accent (penny gold trim
+      // in Cairnmarket, brass/rivet or obsidian in kit country).
+      const fasciaTint = hash2(b.cx, b.cy, 69) < 0.3
+        ? accentTint.map(c => c * 0.8) : roofTint.map(c => c * 0.55);
+      const segs = Math.max(2, Math.ceil((plan.length + 2 * over) / 4));
       // Course rows baked into vertex tint: the slope is split
       // into shingle/thatch courses, each row's lower lip dark
       // (0.38x) rising to full tint at its head. Texture course
@@ -268,6 +370,7 @@ export function buildBuildings(ctx, buildings) {
         : roofSurface === 'roof_tin' ? 0 : 0.47;
       const rows = courseLen ? Math.max(2, Math.round(slopeLen / courseLen)) : 1;
       const lipTint = roofTint.map(c => c * 0.38);
+      const under = decay.holeChance > 0 ? buckets.get('timber_beam#underlay') : null;
       for (const side of [-1, 1]) {
         const bEave = side < 0 ? bMin - over : bMax + over;
         for (let s = 0; s < segs; s++) {
@@ -275,76 +378,315 @@ export function buildBuildings(ctx, buildings) {
           const a1 = aMin - over + (plan.length + 2 * over) * (s + 1) / segs;
           const u0 = wrapUv(a0 / roofTile, 64), u1 = u0 + (a1 - a0) / roofTile;
           const vEave = slopeLen / roofTile;
-          // Winding: CCW seen from outside/above under z = -north.
-          // side -1 slope faces -v, side +1 faces +v; the corner
-          // order flips with the side so normals point out/up.
+          // Sag: ridge dips mid-span; collapsed end drops away
+          // past its break point. Both vary along the ridge, so
+          // the roofline is never a straight ruled line.
+          const dropAt = a => {
+            const f = (a - aMin) / Math.max(1, plan.length);
+            let d = decay.sag * Math.sin(Math.PI * Math.min(1, Math.max(0, f)));
+            if (decay.state === 'collapsed') {
+              const past = decay.breakSide > 0 ? f - decay.breakAt
+                : decay.breakAt - f;
+              if (past > 0) d += Math.min(rise * 0.95, past * rise * 2.2);
+            }
+            return d;
+          };
+          const at = (a, f) => pt(a, bMid + (bEave - bMid) * f,
+            eave + rise * (1 - f) - dropAt(a) * (1 - f * 0.5)
+            + (hash2(a * 3, side * 7 + f * 13, 70) - 0.5) * decay.jitter * 0.7);
+          if (under) { // dark interior under holed courses
+            const c = [at(a0, 1), at(a1, 1), at(a1, 0), at(a0, 0)]
+              .map(p => [p[0], p[1] - 0.22, p[2]]);
+            const uv = [[u0, vEave], [u1, vEave], [u1, 0], [u0, 0]];
+            if (side < 0) quad(under, c, uv, [0.13, 0.11, 0.09]);
+            else quad(under, [c[1], c[0], c[3], c[2]],
+                      [uv[1], uv[0], uv[3], uv[2]], [0.13, 0.11, 0.09]);
+          }
           for (let row = 0; row < rows; row++) {
+            // Holes come in patches (segment x course-block), not
+            // confetti: a slipped section, a stove-in corner.
+            const hole = hash2(b.cx + s * 17 + side * 101,
+                               b.cy + Math.floor(row / 3) * 31, 76);
+            if (hole < decay.holeChance * 0.6) continue;
             const f0 = row / rows, f1 = (row + 1) / rows; // 0 ridge, 1 eave
-            const at = (a, f) => pt(a, bMid + (bEave - bMid) * f,
-                                     eave + rise * (1 - f));
             const hi0 = at(a0, f0), hi1 = at(a1, f0);
             const lo0 = at(a0, f1), lo1 = at(a1, f1);
             const vHi = vEave * f0, vLo = vEave * f1;
             if (side < 0)
-              quad(rb, [lo0, lo1, hi1, hi0],
+              roofQuad([lo0, lo1, hi1, hi0],
                    [[u0, vLo], [u1, vLo], [u1, vHi], [u0, vHi]],
                    [lipTint, lipTint, roofTint, roofTint]);
             else
-              quad(rb, [lo1, lo0, hi0, hi1],
+              roofQuad([lo1, lo0, hi0, hi1],
                    [[u1, vLo], [u0, vLo], [u0, vHi], [u1, vHi]],
                    [lipTint, lipTint, roofTint, roofTint]);
           }
-          const eave0 = pt(a0, bEave, eave), eave1 = pt(a1, bEave, eave);
-          // fascia: the eave's thickness, read from street level
+          const eave0 = pt(a0, bEave, eave - dropAt(a0) * 0.5);
+          const eave1 = pt(a1, bEave, eave - dropAt(a1) * 0.5);
+          // fascia: the eave's thickness, read from street level;
+          // collapsed spans lose it in patches
+          if (decay.state === 'collapsed'
+              && hash2(b.cx + s, b.cy, 77) < 0.4) continue;
           const drop = 0.22;
-          const f0 = pt(a0, bEave, eave - drop), f1 = pt(a1, bEave, eave - drop);
+          const f0 = [eave0[0], eave0[1] - drop, eave0[2]];
+          const f1 = [eave1[0], eave1[1] - drop, eave1[2]];
           if (side < 0)
-            quad(rb, [f0, f1, eave1, eave0],
+            roofQuad([f0, f1, eave1, eave0],
                  [[u0, vEave + drop / roofTile], [u1, vEave + drop / roofTile],
                   [u1, vEave], [u0, vEave]], fasciaTint);
           else
-            quad(rb, [f1, f0, eave0, eave1],
+            roofQuad([f1, f0, eave0, eave1],
                  [[u1, vEave + drop / roofTile], [u0, vEave + drop / roofTile],
                   [u0, vEave], [u1, vEave]], fasciaTint);
         }
       }
-      // gable ends in the wall surface, at the footprint ends
+      // gable ends in the wall surface, at the footprint ends;
+      // the collapsed end's gable is bitten down
       for (const end of [aMin, aMax]) {
+        const endF = end === aMin ? 0 : 1;
+        const bitten = decay.state === 'collapsed'
+          && ((decay.breakSide > 0 && endF > decay.breakAt)
+              || (decay.breakSide < 0 && endF < decay.breakAt));
+        const apexH = eave + rise * (bitten ? 0.35 : 1) - decay.sag * 0.4;
         const c0 = pt(end, bMin, eave), c1 = pt(end, bMax, eave);
-        const apex = pt(end, bMid, eave + rise);
+        const apex = pt(end, bMid, apexH);
         const order = end === aMin ? [c1, c0, apex] : [c0, c1, apex];
-        for (const c of order) {
-          wb.pos.push(c[0], c[1], -c[2]);
-          wb.col.push(wallTint[0], wallTint[1], wallTint[2]);
-        }
-        const gu = b => b / wallTile, gv = y => (y - b.ground) / wallTile;
+        const gu = bb => bb / wallTile, gv = y => (y - b.ground) / wallTile;
         const guvs = end === aMin
-          ? [[gu(bMax), gv(eave)], [gu(bMin), gv(eave)], [gu(bMid), gv(eave + rise)]]
-          : [[gu(bMin), gv(eave)], [gu(bMax), gv(eave)], [gu(bMid), gv(eave + rise)]];
-        for (const t of guvs) wb.uv.push(t[0], t[1]);
-        wb.idx.push(wb.vi, wb.vi + 1, wb.vi + 2);
-        wb.vi += 3;
+          ? [[gu(bMax), gv(eave)], [gu(bMin), gv(eave)], [gu(bMid), gv(apexH)]]
+          : [[gu(bMin), gv(eave)], [gu(bMax), gv(eave)], [gu(bMid), gv(apexH)]];
+        tri(wb, order, guvs, wallTint);
+      }
+      // chimney: brick or ruined stone, sometimes snapped short
+      if (hash2(b.cx, b.cy, 78) < 0.5) {
+        const aC = aMin + plan.length * (0.2 + hash2(b.cx, b.cy, 79) * 0.6);
+        const snapped = hash2(b.cx, b.cy, 80) < decay.level * 0.5;
+        const chH = snapped ? 0.5 : 1.15;
+        const cTop = eave + rise - decay.sag * 0.5 + chH;
+        const cb = buckets.get(decay.level > 0.55 ? 'ruined_stone#chimney' : 'brick#chimney');
+        const w2 = 0.34;
+        const corners = [[-w2, -w2], [w2, -w2], [w2, w2], [-w2, w2]]
+          .map(([da, db]) => pt(aC + da, bMid + db, 0));
+        for (let i = 0; i < 4; i++) {
+          const p0 = corners[i], p1 = corners[(i + 1) % 4];
+          quad(cb,
+            [[p0[0], cTop - chH - 1.2, p0[2]], [p1[0], cTop - chH - 1.2, p1[2]],
+             [p1[0], cTop, p1[2]], [p0[0], cTop, p0[2]]],
+            [[0, 0], [0.3, 0], [0.3, 0.8], [0, 0.8]],
+            wallTint.map(c => c * 0.8));
+        }
+        quad(cb, corners.map(p => [p[0], cTop, p[2]]),
+             [[0, 0], [0.3, 0], [0.3, 0.3], [0, 0.3]],
+             [0.2, 0.18, 0.16]);
       }
     }
 
-    // walls, walking the perimeter so texture runs unbroken round
+    // Walls, walking the perimeter so texture runs unbroken round.
+    // Segmented (~4.5 m) with a grime-darkened lower band, ragged
+    // tops, openings, grime patches, banners and lean-tos hung on
+    // the longest edge.
     let perimeter = 0;
+    let longest = null;
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i], q = pts[(i + 1) % pts.length];
       const edge = Math.hypot(q[0] - p[0], q[1] - p[1]);
-      const gb = Math.min(base, ctx.heightAt(p[0], p[1]) - 0.4);
-      wb.pos.push(p[0], gb, -p[1], q[0], gb, -q[1], q[0], eave, -q[1], p[0], eave, -p[1]);
-      const shade = 0.93 + 0.07 * ((i * 37 + bi) % 5) / 4;
-      for (let k = 0; k < 4; k++)
-        wb.col.push(wallTint[0] * shade, wallTint[1] * shade, wallTint[2] * shade);
-      const u0 = wrapUv(perimeter / wallTile, 64);
-      const u1 = u0 + edge / wallTile;
-      const v0 = (gb - b.ground) / wallTile, v1 = (eave - b.ground) / wallTile;
-      wb.uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
-      wb.idx.push(wb.vi, wb.vi + 1, wb.vi + 2, wb.vi, wb.vi + 2, wb.vi + 3);
-      wb.vi += 4;
+      if (!longest || edge > longest.edge) longest = { i, edge, p, q };
+    }
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length];
+      const tp = topAt[i], tq = topAt[(i + 1) % pts.length];
+      const edge = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (edge < 0.4) { perimeter += edge; continue; }
+      const gb = Math.min(base, ctx.heightAt(p[0], p[1]) - 0.4,
+                          ctx.heightAt(q[0], q[1]) - 0.4);
+      const nx = (q[1] - p[1]) / edge, ny = -(q[0] - p[0]) / edge; // outward
+      const segsW = Math.max(1, Math.ceil(edge / 4.5));
+      for (let s = 0; s < segsW; s++) {
+        const f0 = s / segsW, f1 = (s + 1) / segsW;
+        const x0 = p[0] + (q[0] - p[0]) * f0, y0 = p[1] + (q[1] - p[1]) * f0;
+        const x1 = p[0] + (q[0] - p[0]) * f1, y1 = p[1] + (q[1] - p[1]) * f1;
+        const tx0 = tp.x + (tq.x - tp.x) * f0, ty0 = tp.y + (tq.y - tp.y) * f0;
+        const tx1 = tp.x + (tq.x - tp.x) * f1, ty1 = tp.y + (tq.y - tp.y) * f1;
+        const sagDip = decay.level * 0.22 * Math.sin(Math.PI * (f0 + f1) / 2);
+        const th0 = tp.h + (tq.h - tp.h) * f0 - sagDip;
+        const th1 = tp.h + (tq.h - tp.h) * f1 - sagDip;
+        const shade = 0.84 + hash2(b.cx + i * 13 + s, b.cy, 81) * 0.24;
+        const u0 = wrapUv((perimeter + edge * f0) / wallTile, 64);
+        const u1 = u0 + edge * (f1 - f0) / wallTile;
+        const bandY = Math.min(gb + 1.15, (th0 + th1) / 2 - 0.3);
+        // lower band: grime, ash drift, damp — always darker
+        quad(wb,
+          [[x0, gb, y0], [x1, gb, y1],
+           [tx1, bandY, ty1], [tx0, bandY, ty0]],
+          [[u0, (gb - b.ground) / wallTile], [u1, (gb - b.ground) / wallTile],
+           [u1, (bandY - b.ground) / wallTile], [u0, (bandY - b.ground) / wallTile]],
+          wallTint.map(c => c * shade * 0.58));
+        quad(wb,
+          [[tx0, bandY, ty0], [tx1, bandY, ty1],
+           [tx1, th1, ty1], [tx0, th0, ty0]],
+          [[u0, (bandY - b.ground) / wallTile], [u1, (bandY - b.ground) / wallTile],
+           [u1, (th1 - b.ground) / wallTile], [u0, (th0 - b.ground) / wallTile]],
+          [wallTint.map(c => c * shade * 0.9), wallTint.map(c => c * shade * 0.9),
+           wallTint.map(c => c * shade), wallTint.map(c => c * shade)]);
+        // grime/mould patch climbing from the foot or under eave
+        if (hash2(b.cx + i * 7 + s * 3, b.cy, 82) < 0.25 + decay.level * 0.55) {
+          const gb2 = buckets.get('grime_mold_decal');
+          const gh = 0.9 + hash2(x0, y0, 83) * (1.2 + decay.level * 1.8);
+          const inset = 0.12 + hash2(x0, y0, 84) * 0.25;
+          const gx0 = x0 + (x1 - x0) * inset + nx * 0.04;
+          const gy0 = y0 + (y1 - y0) * inset + ny * 0.04;
+          const gx1 = x0 + (x1 - x0) * (1 - inset) + nx * 0.04;
+          const gy1 = y0 + (y1 - y0) * (1 - inset) + ny * 0.04;
+          const topY = Math.min(gb + gh, Math.min(th0, th1) - 0.15);
+          if (topY > gb + 0.4)
+            quad(gb2,
+              [[gx0, gb + 0.05, gy0], [gx1, gb + 0.05, gy1],
+               [gx1, topY, gy1], [gx0, topY, gy0]],
+              [[0, 0], [1.4, 0], [1.4, gh / 1.6], [0, gh / 1.6]],
+              [0.55, 0.58, 0.48]);
+        }
+      }
+      // openings: door on the longest edge, windows in rows;
+      // lit, dark, or boarded by decay
+      const rowsW = b.height > 8.5 ? 2 : 1;
+      const cols = Math.min(4, Math.floor(edge / 4.2));
+      for (let cix = 0; cix < cols; cix++) {
+        const f = (cix + 0.5) / cols;
+        const cxp = p[0] + (q[0] - p[0]) * f, cyp = p[1] + (q[1] - p[1]) * f;
+        const dx = (q[0] - p[0]) / edge, dy = (q[1] - p[1]) / edge;
+        const wallTopHere = tp.h + (tq.h - tp.h) * f;
+        for (let r = 0; r < rowsW; r++) {
+          const isDoor = r === 0 && i === longest.i && cix === Math.floor(cols / 2)
+            && hash2(b.cx, b.cy, 85) < 0.85;
+          const sill = b.ground + (isDoor ? 0.05 : 1.35 + r * 2.9);
+          const oh = isDoor ? 2.15 : 1.25, ow = isDoor ? 1.05 : 0.92;
+          if (sill + oh > wallTopHere - 0.25) continue;
+          if (!isDoor && hash2(cxp, cyp + r, 86) < 0.22) continue; // blank stretch
+          const off = 0.05;
+          const corner = (along, up, o) => [cxp + dx * along + nx * o, up,
+                                             cyp + dy * along + ny * o];
+          const frame = buckets.get(decay.level > 0.5 ? 'rotting_wood#frame' : 'timber_beam#frame');
+          quad(frame,
+            [corner(-ow / 2 - 0.09, sill - 0.09, off), corner(ow / 2 + 0.09, sill - 0.09, off),
+             corner(ow / 2 + 0.09, sill + oh + 0.09, off), corner(-ow / 2 - 0.09, sill + oh + 0.09, off)],
+            [[0, 0], [0.6, 0], [0.6, 0.8], [0, 0.8]], wallTint.map(c => c * 0.55));
+          const roll = hash2(cxp * 3, cyp + r * 7, 87);
+          const boardedP = 0.14 + decay.level * 0.45;
+          const litP = decay.state === 'collapsed' ? 0.02 : 0.20;
+          const inner = isDoor ? buckets.get('rotting_wood#door')
+            : roll < boardedP ? buckets.get('rotting_wood#boarded')
+            : roll < boardedP + litP ? buckets.get('glow:window')
+            : buckets.get('glow:darkGlass');
+          quad(inner,
+            [corner(-ow / 2, sill, off + 0.015), corner(ow / 2, sill, off + 0.015),
+             corner(ow / 2, sill + oh, off + 0.015), corner(-ow / 2, sill + oh, off + 0.015)],
+            [[0, 0], [0.5, 0], [0.5, 0.7], [0, 0.7]],
+            isDoor || roll < boardedP ? wallTint.map(c => c * 0.7) : [1, 1, 1]);
+          // door step + threshold wear
+          if (isDoor) {
+            const sb = buckets.get('ash_dirt#step');
+            quad(sb,
+              [corner(-0.8, b.ground + 0.06, 0.05), corner(0.8, b.ground + 0.06, 0.05),
+               corner(0.8, b.ground + 0.02, 1.0), corner(-0.8, b.ground + 0.02, 1.0)],
+              [[0, 0], [0.7, 0], [0.7, 0.4], [0, 0.4]], [0.8, 0.78, 0.74]);
+          }
+        }
+      }
       perimeter += edge;
     }
+
+    // Banner / mourning veil on the longest edge: faction accent
+    // over veil black in Cairnmarket, kit colours elsewhere.
+    if (longest && longest.edge > 6 && hash2(b.cx, b.cy, 88) < 0.42) {
+      const { p, q, edge } = longest;
+      const nx = (q[1] - p[1]) / edge, ny = -(q[0] - p[0]) / edge;
+      const dx = (q[0] - p[0]) / edge, dy = (q[1] - p[1]) / edge;
+      const f = 0.22 + hash2(b.cx, b.cy, 89) * 0.5;
+      const cxp = p[0] + (q[0] - p[0]) * f, cyp = p[1] + (q[1] - p[1]) * f;
+      const topY = Math.min(eave - 0.35, b.ground + b.height - 0.6);
+      const bw = 0.95, bh = 1.7;
+      const cloth = buckets.get('cloth');
+      const corner = (along, up, o) => [cxp + dx * along + nx * o, up,
+                                         cyp + dy * along + ny * o];
+      const upper = kit === 'demonic-cyberpunk' ? [0.24, 0.14, 0.38]
+        : kit === 'rusty-ferrous' ? [0.5, 0.3, 0.18]
+        : accentTint.map(c => c * 0.85);
+      quad(cloth,
+        [corner(-bw / 2, topY - bh * 0.45, 0.34), corner(bw / 2, topY - bh * 0.45, 0.34),
+         corner(bw / 2, topY, 0.16), corner(-bw / 2, topY, 0.16)],
+        [[0, 0], [1, 0], [1, 1], [0, 1]], upper);
+      quad(cloth,
+        [corner(-bw / 2, topY - bh, 0.46), corner(bw / 2, topY - bh, 0.46),
+         corner(bw / 2, topY - bh * 0.45, 0.34), corner(-bw / 2, topY - bh * 0.45, 0.34)],
+        [[0, 0], [1, 0], [1, 1], [0, 1]],
+        kit === 'cairn-penny' ? veilTint : upper.map(c => c * 0.55));
+      // hanging pole
+      const pole = buckets.get('timber_beam#bannerpole');
+      quad(pole,
+        [corner(-bw / 2 - 0.25, topY + 0.02, 0.16), corner(bw / 2 + 0.25, topY + 0.02, 0.16),
+         corner(bw / 2 + 0.25, topY + 0.12, 0.16), corner(-bw / 2 - 0.25, topY + 0.12, 0.16)],
+        [[0, 0], [1, 0], [1, 0.1], [0, 0.1]], wallTint.map(c => c * 0.6));
+    }
+    // Lean-to against the longest edge on some houses
+    if (longest && longest.edge > 7 && hash2(b.cx, b.cy, 90) < 0.26
+        && decay.state !== 'collapsed') {
+      const { p, q, edge } = longest;
+      const nx = (q[1] - p[1]) / edge, ny = -(q[0] - p[0]) / edge;
+      const f0 = 0.15 + hash2(b.cx, b.cy, 91) * 0.3, f1 = f0 + 0.38;
+      const ax = p[0] + (q[0] - p[0]) * f0, ay = p[1] + (q[1] - p[1]) * f0;
+      const bx2 = p[0] + (q[0] - p[0]) * f1, by2 = p[1] + (q[1] - p[1]) * f1;
+      const hi = b.ground + Math.min(3.1, b.height * 0.55);
+      const lo = b.ground + 2.15;
+      const lb = buckets.get(decay.level > 0.45 ? 'broken_roof#leanto' : 'rotting_wood#leanto');
+      quad(lb,
+        [[ax + nx * 2.3, lo, ay + ny * 2.3], [bx2 + nx * 2.3, lo, by2 + ny * 2.3],
+         [bx2 + nx * 0.1, hi, by2 + ny * 0.1], [ax + nx * 0.1, hi, ay + ny * 0.1]],
+        [[0, 0], [2, 0], [2, 0.8], [0, 0.8]], roofTint.map(c => c * 1.15));
+    }
+    // Cairn at a corner: stacked stones, the Penny Mourners' mark
+    if (kit === 'cairn-penny' && hash2(b.cx, b.cy, 92) < 0.34) {
+      const p = pts[Math.floor(hash2(b.cx, b.cy, 93) * pts.length) % pts.length];
+      const dirx = p[0] - b.cx, diry = p[1] - b.cy;
+      const dl = Math.hypot(dirx, diry) || 1;
+      const cxp = p[0] + dirx / dl * 1.3, cyp = p[1] + diry / dl * 1.3;
+      const g = Math.max(ctx.heightAt(cxp, cyp), ctx.waterLevel + 0.2);
+      const cb = buckets.get('ruined_stone#cairn');
+      let y = g;
+      for (let i = 0; i < 4; i++) {
+        const r = 0.55 - i * 0.11, h = 0.34 - i * 0.05;
+        chunk(cb, cxp, cyp, y, r, h, hash2(cxp, cyp + i, 94) * 3,
+              [0.95, 0.92, 0.88], fallbackTiling('ruined_stone'));
+        y += h * 0.82;
+      }
+      // a penny-gold ribbon tied at the top stone
+      const cloth = buckets.get('cloth');
+      quad(cloth,
+        [[cxp - 0.05, y - 0.42, cyp], [cxp + 0.09, y - 0.42, cyp],
+         [cxp + 0.09, y + 0.05, cyp], [cxp - 0.05, y + 0.05, cyp]],
+        [[0, 0], [1, 0], [1, 1], [0, 1]], accentTint);
+    }
+    // Rubble + debris at the foot, scaled by decay
+    const rubbleN = decay.state === 'collapsed' ? 13
+      : decay.state === 'ruined' ? 7 : decay.state === 'weathered' ? 3 : 1;
+    for (let i = 0; i < rubbleN; i++) {
+      const p = pts[Math.floor(hash2(b.cx + i, b.cy, 95) * pts.length) % pts.length];
+      const dirx = p[0] - b.cx, diry = p[1] - b.cy;
+      const dl = Math.hypot(dirx, diry) || 1;
+      const dist = 0.6 + hash2(b.cx, b.cy + i, 96) * 2.6;
+      const cxp = p[0] + dirx / dl * dist + (hash2(cxpSeed(b, i), i, 97) - 0.5) * 2;
+      const cyp = p[1] + diry / dl * dist + (hash2(i, cypSeed(b, i), 98) - 0.5) * 2;
+      const g = Math.max(ctx.heightAt(cxp, cyp), ctx.waterLevel + 0.1);
+      const kind = hash2(cxp, cyp, 99);
+      const surf = kind < 0.55 ? 'ruined_stone#rubble'
+        : kind < 0.8 ? 'rotting_wood#debris' : 'ash_dirt#rubble';
+      const r = 0.28 + hash2(cxp, cyp, 100) * (decay.state === 'collapsed' ? 0.95 : 0.55);
+      chunk(buckets.get(surf), cxp, cyp, g - 0.05, r, r * (0.45 + hash2(cxp, cyp, 101) * 0.5),
+            hash2(cxp, cyp, 102) * 6.28,
+            wallTint.map(c => c * (0.75 + hash2(cxp, cyp, 103) * 0.4)),
+            fallbackTiling(surf.split('#')[0]));
+    }
+    function cxpSeed(bb, i) { return bb.cx + i * 3.7; }
+    function cypSeed(bb, i) { return bb.cy - i * 2.9; }
   });
   return buckets.build({ castShadow: true, receiveShadow: true });
 }
@@ -367,7 +709,7 @@ export function buildRoads(ctx, roads) {
     const surface = roadSurface(road.c);
     const tile = fallbackTiling(surface);
     const tint = tintOf(new THREE.Color(hex), 0.45);
-    const b = buckets.get(surface);
+    const ashTint = tintOf(new THREE.Color(0x6b655c), 0.4);
     const half = width / 2, pts = road.p;
     let along = 0;
     for (let i = 0; i + 1 < pts.length; i++) {
@@ -382,12 +724,18 @@ export function buildRoads(ctx, roads) {
         const x1 = ax + (bx - ax) * t1, y1 = ay + (by - ay) * t1;
         const h0 = Math.max(ctx.heightAt(x0, y0), ctx.waterLevel - 0.2) + 0.14;
         const h1 = Math.max(ctx.heightAt(x1, y1), ctx.waterLevel - 0.2) + 0.14;
+        // Ash drifted over the street in patches; edges ragged by
+        // per-step hash so the drift never bands cleanly.
+        const ashy = hash2(x0, y0, 111) < 0.20;
+        const b = buckets.get(ashy ? 'ash_dirt' : surface);
+        const segTint = ashy ? ashTint : tint;
         b.pos.push(x0 + nx, h0, -(y0 + ny), x0 - nx, h0, -(y0 - ny),
                    x1 - nx, h1, -(y1 - ny), x1 + nx, h1, -(y1 + ny));
-        for (let k = 0; k < 4; k++) b.col.push(tint[0], tint[1], tint[2]);
-        const v0 = wrapUv(along / tile, 64);
-        const v1 = v0 + (len / steps) / tile;
-        b.uv.push(-half / tile, v0, half / tile, v0, half / tile, v1, -half / tile, v1);
+        for (let k = 0; k < 4; k++) b.col.push(segTint[0], segTint[1], segTint[2]);
+        const segTile = ashy ? fallbackTiling('ash_dirt') : tile;
+        const v0 = wrapUv(along / segTile, 64);
+        const v1 = v0 + (len / steps) / segTile;
+        b.uv.push(-half / segTile, v0, half / segTile, v0, half / segTile, v1, -half / segTile, v1);
         b.idx.push(b.vi, b.vi + 1, b.vi + 2, b.vi, b.vi + 2, b.vi + 3);
         b.vi += 4;
         along += len / steps;
@@ -461,24 +809,58 @@ canopyGeo.translate(0, 5.6, 0);
 export function buildForest(ctx, trees) {
   if (!trees.length) return null;
   const group = new THREE.Group();
+  // A share of the stand is dead: pale snags in dead_bark with
+  // bare branch cones and no canopy. The rest keep territory
+  // colour, desaturated toward ash-grey near the town.
+  const dead = trees.map((t, i) => hash2(t.p[0], t.p[1], 121) < 0.20);
+  const liveN = dead.filter(d => !d).length, deadN = trees.length - liveN;
   const trunks = new THREE.InstancedMesh(trunkGeo,
-    surfaceMaterial('bark', { vertexColors: false }), trees.length);
-  const canopies = new THREE.InstancedMesh(canopyGeo, canopyMaterial(), trees.length);
+    surfaceMaterial('bark', { vertexColors: false }), Math.max(1, liveN));
+  const canopies = new THREE.InstancedMesh(canopyGeo, canopyMaterial(),
+    Math.max(1, liveN));
+  const snags = deadN ? new THREE.InstancedMesh(trunkGeo,
+    surfaceMaterial('dead_bark', { vertexColors: false }), deadN) : null;
+  const branchGeo = new THREE.ConeGeometry(0.09, 2.6, 4);
+  branchGeo.translate(0, 1.3, 0);
+  const branches = deadN ? new THREE.InstancedMesh(branchGeo,
+    surfaceMaterial('dead_bark', { vertexColors: false }), deadN * 3) : null;
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(),
         e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
+  let li = 0, di = 0;
   trees.forEach((t, i) => {
     const sc = t.h / 10;
-    e.set(0, (i * 2.399) % (Math.PI * 2), 0); q.setFromEuler(e);
-    v.set(t.p[0], t.ground - 0.3, -t.p[1]); s.set(sc, sc, sc);
-    m.compose(v, q, s);
-    trunks.setMatrixAt(i, m); canopies.setMatrixAt(i, m);
-    canopies.setColorAt(i, ctx.territory.treeAt(t.p[0], t.p[1], new THREE.Color())
-      .multiplyScalar(0.85 + (i % 7) * 0.05));
+    const lean = (hash2(t.p[0], t.p[1], 122) - 0.5) * 0.14;
+    e.set(lean, (i * 2.399) % (Math.PI * 2), lean * 0.7); q.setFromEuler(e);
+    v.set(t.p[0], t.ground - 0.3, -t.p[1]);
+    if (dead[i]) {
+      s.set(sc * 0.8, sc * 1.5, sc * 0.8); // taller, thinner snag
+      m.compose(v, q, s);
+      snags.setMatrixAt(di, m);
+      for (let k = 0; k < 3; k++) {
+        const a = hash2(t.p[0] + k, t.p[1], 123) * Math.PI * 2;
+        e.set(0.9 + hash2(t.p[0], t.p[1] + k, 124) * 0.5, a, 0);
+        q.setFromEuler(e);
+        v.set(t.p[0], t.ground + t.h * (0.42 + k * 0.16), -t.p[1]);
+        s.set(sc, sc * (0.8 - k * 0.18), sc);
+        m.compose(v, q, s);
+        branches.setMatrixAt(di * 3 + k, m);
+      }
+      di++;
+    } else {
+      s.set(sc, sc * (0.9 + hash2(t.p[0], t.p[1], 125) * 0.35), sc);
+      m.compose(v, q, s);
+      trunks.setMatrixAt(li, m); canopies.setMatrixAt(li, m);
+      const col = ctx.territory.treeAt(t.p[0], t.p[1], new THREE.Color());
+      const grey = (col.r + col.g + col.b) / 3;
+      col.lerp(new THREE.Color(grey, grey, grey), 0.22); // ash-dulled
+      canopies.setColorAt(li, col.multiplyScalar(0.8 + (i % 7) * 0.05));
+      li++;
+    }
   });
   if (canopies.instanceColor) canopies.instanceColor.needsUpdate = true;
   canopies.castShadow = true;
-  trunks.frustumCulled = canopies.frustumCulled = false;
-  group.add(trunks, canopies);
+  for (const mesh of [trunks, canopies, snags, branches])
+    if (mesh) { mesh.frustumCulled = false; group.add(mesh); }
   return group;
 }
 

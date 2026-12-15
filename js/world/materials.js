@@ -209,6 +209,14 @@ export function lanternMaterial() {
   return matCache.get('lantern');
 }
 
+// Banner/ribbon cloth: vertex-coloured, double-sided, matte.
+export function clothMaterial() {
+  if (!matCache.has('cloth')) matCache.set('cloth',
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1,
+      vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.25 }));
+  return matCache.get('cloth');
+}
+
 // Shared glow materials the ambient system flickers/pulses in
 // place (one material each, so a whole street breathes together
 // at zero per-object cost): lit windows, rushlights, ember vents,
