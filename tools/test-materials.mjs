@@ -20,7 +20,10 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
     + 'stone_wall concrete metal_siding rust_metal roof_shingle roof_tin bark '
     + 'thatch moss_stone ember_brick slate_blue_plaster moss_timber '
     + 'salt_white_stone kiln_black_brick gold_trim_wood violet_dark_stone '
-    + 'linen_plaster').split(' ');
+    + 'linen_plaster ruined_stone dilapidated_plaster spalling_concrete '
+    + 'rotting_wood rust_streak_iron ash_dirt dead_bark broken_roof '
+    + 'grime_mold_decal blackened_metal demonic_obsidian neon_trim '
+    + 'cable_bundle heavy_rust tarnished_brass riveted_plate rusted_pipe').split(' ');
   for (const name of names) {
     const s = S.SURFACES[name];
     ok(s && s.tiling > 0 && s.rough > 0 && s.fallback !== undefined, `surface ${name}`);
@@ -63,7 +66,7 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   let accents = 0; const seen = new Set();
   for (let i = 0; i < 400; i++) {
     const w = S.pickWallSurface({ cx: i * 13.1, cy: i * -7.7, motif: 'ember ash' });
-    if (w === 'ember_brick') accents++;
+    if (w === 'ember_brick' || w === 'kiln_black_brick') accents++;
     seen.add(w);
     ok(w === S.pickWallSurface({ cx: i * 13.1, cy: i * -7.7, motif: 'ember ash' }), 'wall pick stable');
   }
@@ -72,11 +75,39 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   const big = new Set();
   for (let i = 0; i < 200; i++)
     big.add(S.pickWallSurface({ cx: i * 31, cy: i * 17, area: 2000, height: 8 }));
-  ok([...big].every(w => ['metal_siding', 'concrete', 'rust_metal', 'brick'].includes(w)),
+  ok([...big].every(w => ['metal_siding', 'concrete', 'rust_metal', 'brick', 'rust_streak_iron', 'spalling_concrete', 'heavy_rust', 'ruined_stone'].includes(w)),
     'big buildings wear works materials');
   ok(S.pickRoofSurface({ cx: 0, cy: 0, roofHex: 0xe8ece0 }) === 'roof_tin', 'pale roof tin');
   ok(['roof_shingle', 'thatch'].includes(
     S.pickRoofSurface({ cx: 5, cy: 5, roofHex: 0x4a3826 })), 'dark roof shingle/thatch');
+  // kits: Black Signal demonic, Rivet/Kiln rusty ferrous, Cairnmarket penny
+  ok(S.kitForMotif('black signal, neon') === 'demonic-cyberpunk', 'black signal kit');
+  ok(S.accentForMotif('black signal, neon') === 'demonic_obsidian', 'black signal accent');
+  ok(S.kitForMotif('rivet hospice') === 'rusty-ferrous', 'rivet kit');
+  ok(S.accentForMotif('rivet hospice') === 'riveted_plate', 'rivet accent');
+  ok(S.kitForMotif('cold ash, kiln black') === 'rusty-ferrous', 'kiln kit');
+  ok(S.kitForMotif('cairn stone, penny gold') === 'cairn-penny', 'cairnmarket kit');
+  ok(S.accentForMotif('penny ferry') === 'gold_trim_wood', 'penny ferry accent');
+  // decay: deterministic, despair-weighted, never uniform
+  {
+    const states = {};
+    for (let i = 0; i < 530; i++) {
+      const d = S.decayProfile(i * 17.3, i * -11.1);
+      states[d.state] = (states[d.state] || 0) + 1;
+      ok(d.level >= 0.12 && d.level <= 1 && d.sag > 0 && d.jitter > 0, 'decay ranges');
+      ok(d.state === S.decayProfile(i * 17.3, i * -11.1).state, 'decay stable');
+    }
+    ok(states.collapsed > 15 && states.collapsed < 90, `collapsed share ${states.collapsed}`);
+    ok(states.ruined > 80 && states.sound > 80, 'ruined and sound both present');
+    let broken = 0, ruinedWalls = 0;
+    for (let i = 0; i < 530; i++) {
+      if (S.pickRoofSurface({ cx: i * 17.3, cy: i * -11.1, area: 100, roofHex: 0x4a3826 }) === 'broken_roof') broken++;
+      const w = S.pickWallSurface({ cx: i * 17.3, cy: i * -11.1, motif: 'cairn stone, penny gold' });
+      if (['rotting_wood', 'dilapidated_plaster', 'ruined_stone'].includes(w)) ruinedWalls++;
+    }
+    ok(broken > 60 && broken < 220, `broken roofs ${broken}/530`);
+    ok(ruinedWalls > 120, `ruined walls ${ruinedWalls}/530`);
+  }
   ok(S.roadSurface('primary') === 'cobble' && S.roadSurface('residential') === 'gravel_road'
     && S.roadSurface('track') === 'dirt' && S.roadSurface('path') === 'mud'
     && S.roadSurface('motorway') === 'worn_stone' && S.roadSurface('???') === 'gravel_road',
@@ -147,7 +178,7 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   // hillside: splat sharpened + rock macro breakup, or the east
   // hill mips to a smooth olive-tan mean-colour wash from town
   ok(shader.fragmentShader.includes('pow(hmW, vec4(3.0))'), 'splat blend sharpened');
-  ok(shader.fragmentShader.includes('smoothstep(0.44, 0.47, hmRockDrive)')
+  ok(shader.fragmentShader.includes('step(0.455, hmRockDrive)')
      && shader.fragmentShader.includes('(vSplat.z - 0.60) * 0.50')
      && shader.fragmentShader.includes('hmForestShare'),
     'rock drive centred (not saturated), grass redistributed, hard edges');

@@ -21,7 +21,7 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=5';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=6';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;
@@ -128,24 +128,69 @@ export function surfaceMaterial(name, { vertexColors = true, ao = true } = {}) {
     metalness: surf.metal ?? 0,
     vertexColors,
     envMapIntensity: 0.45,
+    // grime patches sit a hair off the wall; polygon offset keeps
+    // them from z-fighting without floating visibly.
+    ...(name === 'grime_mold_decal'
+      ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }
+      : {}),
+    ...(surf.emissive ? { emissive: surf.emissive, emissiveIntensity: 0.0 } : {}),
   });
   matCache.set(key, mat);
   const base = surf.base ?? name;
-  loadMap(name, 'diff', name, tex => {
+  const maps = surf.maps ?? ['diff', 'nor', 'rough', 'ao'];
+  if (maps.includes('diff')) loadMap(name, 'diff', name, tex => {
     mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true;
   });
-  loadMap(base, 'nor', name, tex => {
+  if (maps.includes('nor')) loadMap(base, 'nor', name, tex => {
     mat.normalMap = tex;
-    const ns = name === 'roof_shingle' || name === 'thatch' ? 1.45 : 0.85;
+    const ns = name === 'roof_shingle' || name === 'thatch'
+      || name === 'broken_roof' ? 1.45 : 0.85;
     mat.normalScale.set(ns, ns); mat.needsUpdate = true;
   });
-  loadMap(base, 'rough', name, tex => {
+  if (maps.includes('rough')) loadMap(base, 'rough', name, tex => {
     mat.roughnessMap = tex; mat.roughness = 1; mat.needsUpdate = true;
   });
-  if (ao) loadMap(base, 'ao', name, tex => {
+  if (ao && maps.includes('ao')) loadMap(base, 'ao', name, tex => {
     // 0.5, not 0.9: strong AO crushed shadow-side walls to black
     mat.aoMap = tex; mat.aoMapIntensity = 0.5; mat.needsUpdate = true;
   });
+  if (maps.includes('emis')) loadMap(name, 'emis', name, tex => {
+    mat.emissiveMap = tex;
+    mat.emissive.set(surf.emissive ?? 0xffffff);
+    mat.emissiveIntensity = 1.6; mat.needsUpdate = true;
+  });
+  return mat;
+}
+
+// Prop variant: GLB UVs from the assets funnel are already
+// box-projected at the surface's real tiling, so maps load with
+// repeat 1 (repeatMode 'free') instead of the fallback correction
+// baked-geometry UVs need. No vertex colours on props.
+export function propSurfaceMaterial(name) {
+  const key = `prop|${name}`;
+  if (matCache.has(key)) return matCache.get(key);
+  const surf = SURFACES[name] ?? SURFACES.rust_metal;
+  const mat = new THREE.MeshStandardMaterial({
+    color: surf.fallback, roughness: surf.rough,
+    metalness: surf.metal ?? 0, envMapIntensity: 0.4,
+    ...(surf.emissive ? { emissive: surf.emissive, emissiveIntensity: 0 } : {}),
+  });
+  matCache.set(key, mat);
+  const base = surf.base ?? name;
+  const maps = surf.maps ?? ['diff', 'nor', 'rough', 'ao'];
+  const scale = 'prop:' + name;
+  if (maps.includes('diff')) loadMap(name, 'diff', scale, tex => {
+    mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true;
+  }, 'free');
+  if (maps.includes('nor')) loadMap(base, 'nor', scale, tex => {
+    mat.normalMap = tex; mat.needsUpdate = true;
+  }, 'free');
+  if (maps.includes('rough')) loadMap(base, 'rough', scale, tex => {
+    mat.roughnessMap = tex; mat.roughness = 1; mat.needsUpdate = true;
+  }, 'free');
+  if (maps.includes('emis')) loadMap(name, 'emis', scale, tex => {
+    mat.emissiveMap = tex; mat.emissiveIntensity = 1.6; mat.needsUpdate = true;
+  }, 'free');
   return mat;
 }
 
@@ -162,6 +207,35 @@ export function lanternMaterial() {
   if (!matCache.has('lantern')) matCache.set('lantern',
     new THREE.MeshBasicMaterial({ color: 0xffc46b }));
   return matCache.get('lantern');
+}
+
+// Shared glow materials the ambient system flickers/pulses in
+// place (one material each, so a whole street breathes together
+// at zero per-object cost): lit windows, rushlights, ember vents,
+// signal beacons, bell-wire insulators.
+const GLOW = {
+  window: 0xffb85c, rushlight: 0xffd98a, ember: 0xff6a2a,
+  signal: 0xb48ce8, bell: 0xffe2a0, darkGlass: 0x14181c,
+};
+export function glowMaterial(kind) {
+  const key = 'glow|' + kind;
+  if (!matCache.has(key)) matCache.set(key,
+    new THREE.MeshBasicMaterial({ color: GLOW[kind] ?? 0xffffff }));
+  return matCache.get(key);
+}
+export function flickerGlow(t) {
+  const set = (kind, f) => {
+    const m = matCache.get('glow|' + kind);
+    if (m) m.color.setHex(GLOW[kind]).multiplyScalar(f);
+  };
+  set('window', 0.92 + 0.08 * Math.sin(t * 7.3) * Math.sin(t * 3.1));
+  set('rushlight', 0.88 + 0.16 * Math.sin(t * 11.0 + Math.sin(t * 5.7) * 2));
+  set('ember', 0.75 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.4)));
+  set('signal', 0.35 + 1.15 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.6), 6));
+  set('bell', 0.85 + 0.25 * Math.sin(t * 0.9));
+  const lamp = matCache.get('lantern');
+  if (lamp) lamp.color.setHex(0xffc46b)
+    .multiplyScalar(0.9 + 0.14 * Math.sin(t * 9.1 + Math.sin(t * 4.3)));
 }
 
 // ---- Water: standard material, scrolling borrowed normal ----

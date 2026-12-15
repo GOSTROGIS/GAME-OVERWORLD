@@ -57,6 +57,33 @@ export const SURFACES = {
   gold_trim_wood:    { tiling: 3, rough: 0.85, fallback: 0x9a7a42, base: 'timber_planks' },
   violet_dark_stone: { tiling: 4, rough: 0.95, fallback: 0x4a4258, base: 'stone_wall' },
   linen_plaster:     { tiling: 3, rough: 0.95, fallback: 0xd8d4c2, base: 'plaster' },
+  // Ruin set: the town is not new and must not read new. Full PBR
+  // sets in the funnel; tiling here matches the funnel index so
+  // baked UVs land right even before index.json answers.
+  ruined_stone:        { tiling: 2.2, rough: 0.97, fallback: 0x6a6258 },
+  dilapidated_plaster: { tiling: 2.4, rough: 0.97, fallback: 0x9a8a72 },
+  spalling_concrete:   { tiling: 2.0, rough: 0.95, fallback: 0x7e7a72 },
+  rotting_wood:        { tiling: 2.0, rough: 1.0,  fallback: 0x55432e },
+  rust_streak_iron:    { tiling: 1.8, rough: 0.85, fallback: 0x6e4a34, metal: 0.18 },
+  ash_dirt:            { tiling: 2.4, rough: 1.0,  fallback: 0x6b655c },
+  dead_bark:           { tiling: 1.2, rough: 1.0,  fallback: 0x4e463c },
+  broken_roof:         { tiling: 3.2, rough: 0.98, fallback: 0x46382a },
+  // Decal: diffuse + roughness only in the funnel; builders lay it
+  // as grime patches over lower walls, never as a whole wall.
+  grime_mold_decal:    { tiling: 1.6, rough: 1.0,  fallback: 0x3e4638,
+                         maps: ['diff', 'rough'] },
+  // Demonic cyberpunk kit (Black Signal and kin).
+  blackened_metal:     { tiling: 1.6, rough: 0.55, fallback: 0x232028, metal: 0.35 },
+  demonic_obsidian:    { tiling: 2.6, rough: 0.4,  fallback: 0x1e1a2c, metal: 0.1 },
+  neon_trim:           { tiling: 1.6, rough: 0.4,  fallback: 0x3a2050, metal: 0.1,
+                         maps: ['diff', 'nor', 'rough', 'ao', 'emis'],
+                         emissive: 0x8a4dff },
+  cable_bundle:        { tiling: 0.8, rough: 0.8,  fallback: 0x2a2622 },
+  // Rusty ferrous / steampunk kit (Rivet Hospice, Black Kiln Compact).
+  heavy_rust:          { tiling: 1.6, rough: 0.95, fallback: 0x74452c, metal: 0.12 },
+  tarnished_brass:     { tiling: 1.2, rough: 0.5,  fallback: 0x8a743f, metal: 0.45 },
+  riveted_plate:       { tiling: 1.8, rough: 0.8,  fallback: 0x5e564e, metal: 0.25 },
+  rusted_pipe:         { tiling: 1.4, rough: 0.9,  fallback: 0x6e4a32, metal: 0.15 },
 };
 
 export const clamp01 = v => Math.min(1, Math.max(0, v));
@@ -115,20 +142,64 @@ export function parseTextureIndex(json) {
   return out;
 }
 
+// Faction kits: which surface family a faction's buildings wear.
+// Motif text comes from skins.js; the kit decides accent surfaces,
+// banner/trim treatment in builders, and prop flavour. Cairnmarket
+// itself is cairn stone + penny gold, blending into Penny Ferry
+// gold and the Mourners' Yard pale mourning at the edges — the
+// territory field carries that blend, kits never hard-cut it.
+export function kitForMotif(motif = '') {
+  const m = motif.toLowerCase();
+  if (/black signal|neon|obsidian|signal theatre|living dark|violet/.test(m))
+    return 'demonic-cyberpunk';
+  if (/rivet|kiln|chain|smelter|foundry|cinder|ember|slag|anchor|rust/.test(m))
+    return 'rusty-ferrous';
+  if (/cairn|penny|mourning|ferry/.test(m)) return 'cairn-penny';
+  return 'ruined-stone-wood';
+}
+
 // Faction accent surface from the skin motif (skins.js). A minority
 // of buildings in a themed town wear it; the rest stay in the common
 // pool so the accent reads as identity, not uniform.
 export function accentForMotif(motif = '') {
   const m = motif.toLowerCase();
+  if (/black signal|neon/.test(m)) return 'demonic_obsidian';
+  if (/obsidian|violet|living dark/.test(m)) return 'violet_dark_stone';
+  if (/rivet|chain yards|smelter/.test(m)) return 'riveted_plate';
   if (/kiln black|cold ash, kiln/.test(m)) return 'kiln_black_brick';
   if (/ember|cinder|foundry|slag/.test(m)) return 'ember_brick';
+  if (/anchor|rust, chain/.test(m)) return 'heavy_rust';
   if (/slate blue|soap/.test(m)) return 'slate_blue_plaster';
   if (/moss|root/.test(m)) return 'moss_timber';
-  if (/violet|living dark/.test(m)) return 'violet_dark_stone';
   if (/linen|saint white/.test(m)) return 'linen_plaster';
   if (/salt|mirror|white|meridian|noon/.test(m)) return 'salt_white_stone';
-  if (/gold|penny/.test(m)) return 'gold_trim_wood';
+  if (/gold|penny|cairn/.test(m)) return 'gold_trim_wood';
   return null;
+}
+
+// Decay profile for one building, deterministic from its centre so
+// a house keeps its ruin across chunk rebuilds. Despair is the
+// baseline, not an event: most of the town is weathered or worse,
+// a share is ruined, a smaller share has partly fallen in. The
+// profile drives surface choice here and ragged geometry (sag,
+// jitter, holes, collapsed ends, rubble) in builders.js.
+export function decayProfile(cx, cy) {
+  const roll = hash2(cx, cy, 51);
+  const level = Math.min(1, 0.12 + Math.pow(roll, 1.25) * 0.95);
+  const state = roll > 0.90 ? 'collapsed'
+    : roll > 0.64 ? 'ruined'
+    : roll > 0.34 ? 'weathered' : 'sound';
+  return {
+    level, state,
+    sag: (state === 'sound' ? 0.04 : 0.10 + level * 0.38)
+      * (0.6 + hash2(cx, cy, 52) * 0.8),          // metres of ridge dip
+    jitter: 0.03 + level * 0.20,                  // ragged-edge metres
+    lean: (hash2(cx, cy, 53) - 0.5) * level * 0.55, // top offset, metres
+    holeChance: state === 'collapsed' ? 0.42
+      : state === 'ruined' ? 0.20 : state === 'weathered' ? 0.05 : 0,
+    breakAt: 0.35 + hash2(cx, cy, 54) * 0.45,     // collapsed-end position
+    breakSide: hash2(cx, cy, 55) < 0.5 ? -1 : 1,
+  };
 }
 
 const WALL_POOL = [ // [surface, cumulative weight]
@@ -139,20 +210,48 @@ const BIG_WALL_POOL = [ // warehouses, works, halls
   ['metal_siding', 0.30], ['concrete', 0.58], ['rust_metal', 0.78],
   ['brick', 1.0],
 ];
+// What each common surface becomes as decay takes it.
+const RUINED_FORM = {
+  timber_planks: 'rotting_wood', plaster: 'dilapidated_plaster',
+  brick: 'ruined_stone', stone_wall: 'ruined_stone',
+  moss_stone: 'ruined_stone', metal_siding: 'rust_streak_iron',
+  concrete: 'spalling_concrete', rust_metal: 'heavy_rust',
+  gold_trim_wood: 'rotting_wood', ember_brick: 'kiln_black_brick',
+  kiln_black_brick: 'ruined_stone', riveted_plate: 'heavy_rust',
+  demonic_obsidian: 'blackened_metal',
+};
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '' }) {
+  const decay = decayProfile(cx, cy);
   const accent = accentForMotif(motif);
-  if (accent && hash2(cx, cy, 41) < 0.16) return accent;
-  const pool = (area > 700 || height > 16) ? BIG_WALL_POOL : WALL_POOL;
-  const r = hash2(cx, cy, 42);
-  for (const [name, cum] of pool) if (r < cum) return name;
-  return pool[pool.length - 1][0];
+  let surface;
+  if (accent && hash2(cx, cy, 41) < 0.16) surface = accent;
+  else {
+    const pool = (area > 700 || height > 16) ? BIG_WALL_POOL : WALL_POOL;
+    const r = hash2(cx, cy, 42);
+    surface = pool[pool.length - 1][0];
+    for (const [name, cum] of pool) if (r < cum) { surface = name; break; }
+  }
+  // Ruin takes the surface with probability rising in decay level;
+  // a collapsed house almost never wears a clean wall.
+  const ruinP = decay.state === 'collapsed' ? 0.92
+    : decay.state === 'ruined' ? 0.72
+    : decay.state === 'weathered' ? 0.30 : 0.06;
+  if (RUINED_FORM[surface] && hash2(cx, cy, 56) < ruinP)
+    return RUINED_FORM[surface];
+  return surface;
 }
 
 // Roof surface from the skin's roof colour: pale/grey/blue reads as
 // tin, warm straw tones as thatch, the rest shingle. Small roofs
 // lean thatch; a hash share keeps a street from going uniform.
+// Ruined and collapsed roofs wear broken_roof instead — patched,
+// holed, and sagging in the geometry to match.
 export function pickRoofSurface({ cx, cy, area = 100, roofHex = 0x4a3826 }) {
+  const decay = decayProfile(cx, cy);
+  const brokenP = decay.state === 'collapsed' ? 0.85
+    : decay.state === 'ruined' ? 0.45 : decay.state === 'weathered' ? 0.12 : 0;
+  if (hash2(cx, cy, 57) < brokenP) return 'broken_roof';
   const r = ((roofHex >> 16) & 255) / 255, g = ((roofHex >> 8) & 255) / 255,
         b = (roofHex & 255) / 255;
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
