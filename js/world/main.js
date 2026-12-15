@@ -9,15 +9,15 @@ import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=5';
-import * as B from './builders.js?v=16';
+import * as B from './builders.js?v=17';
 import { initTextures, updateWater, textureStatus, flickerGlow,
-         NOXIOUS_AIR } from './materials.js?v=14';
-import { buildLife } from './life.js?v=8';
+         NOXIOUS_AIR } from './materials.js?v=15';
+import { buildLife } from './life.js?v=9';
 import { planProps, loadProps } from './props.js?v=4';
 import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
-import { openingFrame } from './surfaces.js?v=13';
+import { openingFrame } from './surfaces.js?v=14';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
 const $ = id => document.getElementById(id);

@@ -122,8 +122,25 @@ const existingPoints = [
   const fs = await import('node:fs');
   const src = fs.readFileSync(new URL('../js/world/life.js', import.meta.url),
     'utf8');
-  ok(!/float a = smoothstep\(\s*1\.0/.test(src),
-     'no reversed-edge smoothstep (GLSL undefined, invisible smoke)');
-  ok(src.includes('depthWrite: false'), 'smoke depthWrite off');
+  ok(!src.includes('THREE.Points(g, new THREE.ShaderMaterial'),
+     'smoke is not Points (audited specks on device GPU)');
+  ok(src.includes('new THREE.Sprite') && src.includes('softDiscTexture')
+     && src.includes('frustumCulled = false')
+     && src.includes('depthWrite: false'),
+     'smoke billboard sprites, soft disc, unculled');
+  const ctx2 = { heightAt: () => 325, waterLevel: 319.4 };
+  const life2 = L2.buildLife(ctx2, spawns,
+    { centre: [0, 0], heroSmoke: { x: 10, y: 35 } });
+  ok(life2.counts.smokeSprites >= 42,
+     `smoke sprites ${life2.counts.smokeSprites}`);
+  life2.update(1 / 60, 10, { x: 0, y: 0 });
+  const flat2 = [];
+  const walk2 = o => { flat2.push(o); (o.children || []).forEach(walk2); };
+  walk2(life2.group);
+  const hero = flat2.filter(m => m.userData.surface === 'smoke:hero');
+  ok(hero.length === L2.SMOKE.per
+     && hero.every(m => m.isSprite && m.scale.x >= L2.SMOKE.size0 - 0.01)
+     && hero.filter(m => m.material.opacity > 0.3).length >= 24,
+     `hero plume sprites sized/visible (${hero.length})`);
 }
 console.log(`test-life: ${n} checks passed`);

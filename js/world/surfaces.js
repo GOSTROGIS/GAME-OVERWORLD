@@ -517,14 +517,30 @@ export function openingFrame(buildings, spawn, spawnGround = 0) {
                axis: fwd, side: rgt, key: b.cx + ',' + b.cy };
     // Red glow opening on the same wall, beside the sigil if
     // the wall is wide enough, else below it.
-    const glowAlong = best.frac + best.radius + 2.0;
-    const glowS = glowAlong < best.edge - 1.1 ? glowAlong
-      : best.frac - best.radius - 2.0;
-    const glowPoint = {
-      x: best.point.x + best.dir[0] * (glowS - best.frac),
-      y: best.point.y + best.dir[1] * (glowS - best.frac),
-      h: groundOf(b) + 1.7,
-    };
+    // Arch must clear the sigil disc and any occluder in
+    // frame (audited occluded by sigil/pole): try both sides
+    // at growing offsets, ray-check, keep NDC separation.
+    let glowPoint = null, glowScore = 1e9;
+    for (const side of [1, -1]) for (const extra of [0, 0.8, 1.8, 3.0]) {
+      const glowS = best.frac + side * (best.radius + 1.85 + extra);
+      if (glowS < 1.6 || glowS > best.edge - 1.6) continue;
+      const cand = {
+        x: best.point.x + best.dir[0] * (glowS - best.frac),
+        y: best.point.y + best.dir[1] * (glowS - best.frac),
+        h: groundOf(b) + 1.7,
+      };
+      const pr = projectSpawn(cand, spawn, spawnGround);
+      if (Math.abs(pr.x) > 0.82 || pr.y < -0.75 || pr.y > 0.6) continue;
+      if (Math.hypot(pr.x - best.proj.x, pr.y - best.proj.y) < 0.38)
+        continue;
+      if (occluded({ ...cand, h: cand.h + 1.2 }, b)) continue;
+      const sc = Math.abs(pr.x) + extra * 0.05;
+      if (sc < glowScore) { glowScore = sc; glowPoint = cand; }
+    }
+    if (!glowPoint) { // narrow wall: below the sigil, centred
+      glowPoint = { x: best.point.x, y: best.point.y,
+                    h: groundOf(b) + 1.7 };
+    }
     frame.hero = {
       key: b.cx + ',' + b.cy, building: b,
       cx: b.cx, cy: b.cy, ground: groundOf(b),

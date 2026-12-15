@@ -20,12 +20,13 @@ import earcut from 'earcut';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, clothMaterial,
-} from './materials.js?v=14';
+  softDiscTexture,
+} from './materials.js?v=15';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay,
-} from './surfaces.js?v=13';
+} from './surfaces.js?v=14';
 
 export const CHUNK = 500;
 export const chunkKey = (x, y) => Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK);
@@ -1288,10 +1289,10 @@ export function buildOpeningFrame(ctx) {
                      wp(glow, q[0], q[1], out)], tint);
       }
     };
-    archFan(charB, 1.48, -1.92, 0.62, 0.04, charTint);
-    archFan(blood, 1.22, -1.72, 0.60, 0.12, [1, 1, 1]);
-    archFan(charB, 0.88, -1.72, 0.52, 0.18, charTint);
-    archFan(blood, 0.58, -1.72, 0.44, 0.24, [1, 1, 1]);
+    archFan(charB, 1.72, -1.92, 0.78, 0.04, charTint);
+    archFan(blood, 1.44, -1.72, 0.74, 0.12, [1, 1, 1]);
+    archFan(charB, 1.02, -1.72, 0.62, 0.18, charTint);
+    archFan(blood, 0.68, -1.72, 0.52, 0.24, [1, 1, 1]);
     // Curved horns: tapered tubes arcing out and up from the
     // ridge, tips curling in — a silhouette, not crossed sticks.
     const hornB = buckets.get('dead_bark#herohorn');
@@ -1368,50 +1369,36 @@ export function buildOpeningFrame(ctx) {
     fire.userData.surface = 'glow:brazierlight';
     group.add(barrel, coals, fire);
   }
-  // Fog banks across the distant street: gradient-alpha planes
-  // facing spawn, depth-tested so near buildings cut them and
-  // distant ones drown in them. Paler than the sky — banks
-  // coloured like the sky audited as no fog at all.
+  // Fog banks across the distant street: clusters of large
+  // pale billboard sprites (shader planes audited as
+  // rectangles; sprites have no hard edge to read). Depth-
+  // tested so near buildings cut them, distant ones drown.
   const yaw = ctx.spawn.yaw || 0;
-  const fx = Math.sin(yaw), fy = Math.cos(yaw);
+  const rx = Math.cos(yaw), ry = -Math.sin(yaw); // screen-right in world
+  const fogTex = softDiscTexture();
   for (const bank of frame.fogBanks || []) {
-    const mat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      fog: false,
-      uniforms: {
-        uColor: { value: new THREE.Color(0x7d9a76) },
-        uOpacity: { value: bank.opacity },
-      },
-      vertexShader: `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix
-            * vec4(position, 1.0);
-        }`,
-      fragmentShader: `
-        uniform vec3 uColor; uniform float uOpacity;
-        varying vec2 vUv;
-        void main() {
-          float edge = smoothstep(0.0, 0.14, vUv.x)
-            * (1.0 - smoothstep(0.86, 1.0, vUv.x));
-          float vert = smoothstep(0.0, 0.16, vUv.y)
-            * (1.0 - smoothstep(0.42, 0.92, vUv.y));
-          float a = edge * vert * uOpacity;
-          if (a < 0.003) discard;
-          gl_FragColor = vec4(uColor, a);
-        }`,
-    });
-    const mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(bank.width, bank.height), mat);
     const gy = Math.max(ctx.heightAt(bank.x, bank.y),
                         frame.spawnGround);
-    mesh.position.set(bank.x, gy + bank.height * 0.40, -bank.y);
-    mesh.rotation.y = Math.atan2(-fx, fy);
-    mesh.renderOrder = 6;
-    mesh.frustumCulled = false;
-    mesh.userData.surface = 'fogbank';
-    group.add(mesh);
+    const n = 9;
+    for (let i = 0; i < n; i++) {
+      const f = n === 1 ? 0 : i / (n - 1) - 0.5;
+      const w = bank.width * (0.34 + 0.10 * Math.sin(i * 2.7));
+      const mat = new THREE.SpriteMaterial({
+        map: fogTex, color: 0x8fae84, transparent: true,
+        opacity: bank.opacity * (0.55 + 0.45 * Math.cos(f * Math.PI)),
+        depthWrite: false, fog: false,
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.position.set(bank.x + rx * f * bank.width * 0.82,
+                      gy + bank.height * (0.30 + 0.10 * Math.sin(i * 1.9)),
+                      -(bank.y + ry * f * bank.width * 0.82));
+      sp.scale.set(w, bank.height * 0.95, 1);
+      sp.frustumCulled = false;
+      sp.renderOrder = 6;
+      sp.userData.surface = 'fogbank';
+      sp.userData.bankOpacity = bank.opacity;
+      group.add(sp);
+    }
   }
   return group.children.length ? group : null;
 }

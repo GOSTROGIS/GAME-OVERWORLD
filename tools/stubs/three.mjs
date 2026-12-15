@@ -147,6 +147,9 @@ export class MeshLambertMaterial extends Material {}
 export class MeshBasicMaterial extends Material {}
 export class LineBasicMaterial extends Material {}
 export class PointsMaterial extends Material {}
+export class SpriteMaterial extends Material {
+  constructor(opts={}) { super(opts); this.map=opts.map??null; this.opacity=opts.opacity??1; this.rotation=0; }
+}
 export class ShaderMaterial extends Material {}
 export class CanvasTexture { constructor(canvas) { this.canvas = canvas; } }
 
@@ -165,6 +168,9 @@ export class PointLight extends Object3D {
     this.color = new Color(color);
     this.intensity = intensity; this.distance = distance; this.decay = decay;
   }
+}
+export class Sprite extends Object3D {
+  constructor(material) { super(); this.material=material; this.isSprite=true; this.center=new Vector2(0.5,0.5); }
 }
 export class Points extends Object3D {
   constructor(geometry, material) { super(); this.geometry = geometry; this.material = material; }

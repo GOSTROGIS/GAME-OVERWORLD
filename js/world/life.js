@@ -8,8 +8,8 @@
 // the CPU for a few dozen bodies: phone-cheap by design.
 
 import * as THREE from 'three';
-import { hash2 } from './surfaces.js?v=13';
-import { clothMaterial, glowMaterial } from './materials.js?v=14';
+import { hash2 } from './surfaces.js?v=14';
+import { clothMaterial, glowMaterial, softDiscTexture } from './materials.js?v=15';
 
 // Smoke plume contract, pinned by tests: stacked soft sprites
 // rising a full roof-height and more, large and near-opaque at
@@ -200,60 +200,33 @@ export function buildLife(ctx, spawns,
     emitters.unshift({ x, y, steam: false, phase: 0.13, hero: true });
   }
   counts.emitters = emitters.length;
-  const PER = SMOKE.per;
-  let smoke = null, smokePos = null, smokeSize = null, smokeAlpha = null;
-  if (emitters.length) {
-    const total = emitters.length * PER;
-    smokePos = new Float32Array(total * 3);
-    smokeSize = new Float32Array(total);
-    smokeAlpha = new Float32Array(total);
-    const smokeCol = new Float32Array(total * 3);
+  // Billboard sprite smoke. The Points/shader plume audited
+  // absent on the device GPU (specks only, twice) — sprites
+  // are metre-sized quads the GPU cannot shrink to points:
+  // stacked soft discs rising, growing, dissolving. Hero
+  // plume full density, chimney plumes lighter. Dark column
+  // against the sickly sky; steam a pale wash.
+  const smokeSprites = [];
+  {
+    const tex = softDiscTexture();
     emitters.forEach((em, ei) => {
-      // Smoke must contrast the sky it rises against. The
-      // shader writes raw values (no colour-space lift), so
-      // [0.30,0.37,0.31] landed almost exactly on the sky
-      // colour 0x3f5540 and audited as faint orbs. Near-black
-      // noxious column against the sickly sky; steam a pale
-      // wash still darker than sky. Near-opaque at mid-life.
-      const c = em.steam ? [0.34, 0.40, 0.35] : [0.065, 0.085, 0.075];
-      for (let i = 0; i < PER; i++) smokeCol.set(c, (ei * PER + i) * 3);
+      const per = em.hero ? SMOKE.per : 14;
+      const col = em.steam ? 0x5a6b5c : 0x141a16;
+      for (let i = 0; i < per; i++) {
+        const mat = new THREE.SpriteMaterial({
+          map: tex, color: col, transparent: true, opacity: 0,
+          depthWrite: false, fog: false,
+        });
+        const sp = new THREE.Sprite(mat);
+        sp.frustumCulled = false;
+        sp.renderOrder = 7; // after fog banks (6): stays dark
+        sp.userData.surface = em.hero ? 'smoke:hero' : 'smoke';
+        group.add(sp);
+        smokeSprites.push({ sp, em, i, per });
+      }
     });
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(smokePos, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(smokeCol, 3));
-    g.setAttribute('aSize', new THREE.Float32BufferAttribute(smokeSize, 1));
-    g.setAttribute('aAlpha', new THREE.Float32BufferAttribute(smokeAlpha, 1));
-    // Square PointsMaterial sprites read as ash squares, not
-    // smoke (audit). Soft radial falloff in the fragment
-    // shader, per-particle size growth + alpha fade over the
-    // plume life: a column that billows and dissolves.
-    smoke = new THREE.Points(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false,
-      vertexShader: `
-        attribute float aSize; attribute float aAlpha;
-        varying vec3 vCol; varying float vA;
-        void main() {
-          vCol = color; vA = aAlpha;
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = aSize * 1500.0 / max(1.0, -mv.z);
-          gl_Position = projectionMatrix * mv;
-        }`,
-      fragmentShader: `
-        varying vec3 vCol; varying float vA;
-        void main() {
-          float d = length(gl_PointCoord - 0.5) * 2.0;
-          // NOT smoothstep(1.0, 0.15, d): reversed edges are
-          // undefined in GLSL and audited as invisible smoke.
-          float a = (1.0 - smoothstep(0.15, 1.0, d)) * vA;
-          if (a < 0.003) discard;
-          gl_FragColor = vec4(vCol, a);
-        }`,
-      vertexColors: true,
-    }));
-    smoke.frustumCulled = false;
-    smoke.renderOrder = 7; // after fog banks (6): plume stays dark
-    group.add(smoke);
   }
+  counts.smokeSprites = smokeSprites.length;
 
   // ---- ash motes drifting through the air ----
   const ASH = touch ? 340 : 680;
@@ -438,31 +411,24 @@ export function buildLife(ctx, spawns,
     });
     for (const mesh of Object.values(parts)) mesh.instanceMatrix.needsUpdate = true;
 
-    if (smoke) {
-      emitters.forEach((em, ei) => {
-        // Hero plume rises from the street brazier (builders),
-        // not from chimney height; drift kept small so the
-        // column stays in the composed frame.
-        const g = Math.max(ctx.heightAt(em.x, em.y), ctx.waterLevel)
-          + (em.hero ? 1.4 : SMOKE.base);
-        const rise = em.hero ? 18.6 : SMOKE.rise;
-        for (let i = 0; i < PER; i++) {
-          const f = ((t * 0.055 + em.phase + i / PER) % 1);
-          const drift = f * f * (em.hero ? 5 : 13);
-          const j = ei * PER + i;
-          smokePos.set([
-            em.x + Math.sin(f * 9 + em.phase) * (0.5 + f * 3.4) + drift * 0.55,
-            g + f * rise,
-            -(em.y + Math.cos(f * 7 + em.phase) * (0.5 + f * 3.4) - drift * 0.3),
-          ], j * 3);
-          smokeSize[j] = SMOKE.size0 + f * (SMOKE.size1 - SMOKE.size0);
-          smokeAlpha[j] = SMOKE.alpha
-            * Math.pow(Math.sin(Math.PI * Math.min(1, f * 1.08)), 0.65);
-        }
-      });
-      smoke.geometry.getAttribute('position').needsUpdate = true;
-      smoke.geometry.getAttribute('aSize').needsUpdate = true;
-      smoke.geometry.getAttribute('aAlpha').needsUpdate = true;
+    for (const { sp, em, i, per } of smokeSprites) {
+      // Hero plume rises from the street brazier (builders),
+      // not chimney height; drift small so the column stays
+      // in the composed frame.
+      const g = Math.max(ctx.heightAt(em.x, em.y), ctx.waterLevel)
+        + (em.hero ? 1.4 : SMOKE.base);
+      const rise = em.hero ? 18.6 : SMOKE.rise;
+      const f = ((t * 0.055 + em.phase + i / per) % 1);
+      const drift = f * f * (em.hero ? 5 : 13);
+      sp.position.set(
+        em.x + Math.sin(f * 9 + em.phase) * (0.5 + f * 3.4) + drift * 0.55,
+        g + f * rise,
+        -(em.y + Math.cos(f * 7 + em.phase) * (0.5 + f * 3.4) - drift * 0.3));
+      const size = SMOKE.size0 + f * (SMOKE.size1 - SMOKE.size0);
+      sp.scale.set(size, size * 0.92, 1);
+      sp.material.opacity = (em.hero ? 0.92 : 0.8) * SMOKE.alpha
+        * Math.pow(Math.sin(Math.PI * Math.min(1, f * 1.08)), 0.65);
+      sp.material.rotation = em.phase + f * 1.7;
     }
     // ash wraps in a box around the player
     ash.position.set(player.x, Math.max(ctx.heightAt(player.x, player.y),

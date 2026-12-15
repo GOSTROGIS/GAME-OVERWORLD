@@ -21,7 +21,7 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=13';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=14';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;
@@ -245,6 +245,40 @@ export function glowMaterial(kind) {
 // (<45 m, <7%) stays legible. 0.0048 still audited as clear
 // because no distant layer sat in frame; fog banks in
 // builders.js buildOpeningFrame now guarantee one.
+// Soft radial disc for billboard sprites (smoke/fog). Points
+// smoke audited absent on the device GPU (specks only) and
+// shader fog planes read as rectangles, so both are sprites
+// now: metre-sized, frustumCulled off, depthWrite off.
+let _softDisc = null;
+export function softDiscTexture() {
+  if (_softDisc) return _softDisc;
+  const N = 128;
+  if (typeof document !== 'undefined') {
+    const c = document.createElement('canvas');
+    c.width = c.height = N;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(N/2, N/2, 0, N/2, N/2, N/2);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.45, 'rgba(255,255,255,0.72)');
+    grad.addColorStop(0.78, 'rgba(255,255,255,0.28)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, N, N);
+    _softDisc = new THREE.CanvasTexture(c);
+  } else {
+    const data = new Uint8Array(N * N * 4);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const d = Math.hypot(x - N/2, y - N/2) / (N/2);
+      const a = Math.max(0, 1 - d);
+      const i = (y * N + x) * 4;
+      data[i] = data[i+1] = data[i+2] = 255;
+      data[i+3] = Math.round(255 * a * a * (3 - 2 * a));
+    }
+    _softDisc = new THREE.DataTexture(data, N, N);
+    _softDisc.needsUpdate = true;
+  }
+  return _softDisc;
+}
+
 export const NOXIOUS_AIR = { color: 0x3f5540, density: 0.0060 };
 export const fogFactorAt = d =>
   1 - Math.exp(-((NOXIOUS_AIR.density * d) ** 2));

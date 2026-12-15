@@ -570,11 +570,16 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   ok(Math.max(...hx) - Math.min(...hx) > 2,
      'horn tube span in world x');
   const banks = flat.filter(m => m.userData.surface === 'fogbank');
-  ok(banks.length >= 3 && banks.every(m => m.material.transparent
-     && m.material.depthWrite === false), 'fog bank planes transparent');
-  ok(banks.every(m => m.material.uniforms.uOpacity.value >= 0.5
-     && m.material.uniforms.uColor.value.g > 0.35),
-     'fog banks pale and strong against the sky');
+  ok(banks.length >= 27 && banks.every(m => m.isSprite
+     && m.material.transparent && m.material.depthWrite === false
+     && m.frustumCulled === false && m.renderOrder === 6),
+     `fog bank sprites, no rectangles (${banks.length})`);
+  ok(banks.every(m => m.userData.bankOpacity >= 0.5
+     && m.material.color.g > 0.55 && m.scale.x > 8 && m.scale.y > 6),
+     'fog sprites pale, metre-sized, strong against the sky');
+  ok(Math.hypot(h.glow.proj.x - h.sigil.proj.x,
+                h.glow.proj.y - h.sigil.proj.y) >= 0.3,
+     'glow arch clear of sigil in frame');
   // Arched doorway silhouette, not a rectangle: blood bucket
   // carries ring + arch fans (arc segments), brazier marks
   // the plume source in the street.
