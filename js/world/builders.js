@@ -21,12 +21,12 @@ import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, clothMaterial,
   softDiscTexture,
-} from './materials.js?v=15';
+} from './materials.js?v=16';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay,
-} from './surfaces.js?v=14';
+} from './surfaces.js?v=15';
 
 export const CHUNK = 500;
 export const chunkKey = (x, y) => Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK);
@@ -1112,9 +1112,10 @@ export function buildSpawnStreet(ctx) {
     return [x, Math.max(ctx.heightAt(x, y), ctx.waterLevel - 0.2) + lift, y];
   };
   const quad = (bucket, corners, uvs, tint) => {
-    corners.forEach(c => {
+    corners.forEach((c, i) => {
       bucket.pos.push(c[0], c[1], -c[2]);
-      bucket.col.push(tint[0], tint[1], tint[2]);
+      const t = Array.isArray(tint[0]) ? tint[i] : tint;
+      bucket.col.push(t[0], t[1], t[2]);
     });
     for (const t of uvs) bucket.uv.push(t[0], t[1]);
     bucket.idx.push(bucket.vi, bucket.vi + 1, bucket.vi + 2,
@@ -1125,46 +1126,93 @@ export function buildSpawnStreet(ctx) {
   // poison-green variation. Covers the green/bright foreground.
   const apron = buckets.get('ash_dirt#apron');
   const aTile = fallbackTiling('ash_dirt');
-  const CELL = 4, EXT = 64;
+  const CELL = 2.5, EXT = 64;
+  // Smooth value noise at corners: flat per-cell tint audited
+  // as hard-edged rectangular strips. Corner tints interpolate
+  // across every quad; the rim feathers to terrain tone.
+  const smooth = (x, y, seed) => {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    const xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const h = (i, j) => hash2(i, j, seed);
+    return h(xi, yi) * (1 - u) * (1 - v) + h(xi + 1, yi) * u * (1 - v)
+         + h(xi, yi + 1) * (1 - u) * v + h(xi + 1, yi + 1) * u * v;
+  };
+  const apronTint = (d, lat) => {
+    const cd = d - 14, dist = Math.hypot(cd, lat);
+    const ang = Math.atan2(lat, cd);
+    const rag = 40 + smooth(Math.cos(ang) * 3 + 9, Math.sin(ang) * 3, 171) * 18;
+    const feather = Math.max(0, Math.min(1, (rag - dist) / 14));
+    const v = 0.17 + smooth(d / 9, lat / 9, 172) * 0.16;
+    const poison = smooth(d / 13 + 40, lat / 13, 173);
+    const base = poison < 0.35 ? [v * 0.72, v * 1.08, v * 0.78]
+                               : [v, v * 0.95, v * 0.86];
+    const terrain = [0.30, 0.32, 0.24];
+    return base.map((c, i) => terrain[i] + (c - terrain[i]) * feather);
+  };
   for (let d = -20; d < EXT; d += CELL) for (let lat = -EXT; lat < EXT; lat += CELL) {
     const cd = d + CELL / 2 - 14, cl = lat + CELL / 2;
     const dist = Math.hypot(cd, cl);
     const ang = Math.atan2(cl, cd);
-    const rag = 40 + hash2(Math.round(ang * 9), 3, 171) * 18;
-    if (dist > rag) continue;
-    const v = 0.20 + hash2(d, lat, 172) * 0.13;
-    const tint = hash2(d, lat, 173) < 0.22
-      ? [v * 0.75, v * 1.05, v * 0.8] : [v, v * 0.96, v * 0.88];
-    const c = [at(d, lat, 0.07), at(d, lat + CELL, 0.07),
-               at(d + CELL, lat + CELL, 0.07), at(d + CELL, lat, 0.07)];
-    quad(apron, c, c.map(p => [p[0] / aTile, p[2] / aTile]), tint);
+    const rag = 40 + smooth(Math.cos(ang) * 3 + 9, Math.sin(ang) * 3, 171) * 18;
+    if (dist > rag + 6) continue;
+    const lift = 0.03 + 0.05 * Math.max(0, Math.min(1, (rag - dist) / 14));
+    const corners = [[d, lat], [d, lat + CELL], [d + CELL, lat + CELL], [d + CELL, lat]];
+    const c = corners.map(([cd2, cl2]) => at(cd2, cl2, lift));
+    quad(apron, c, c.map(p => [p[0] / aTile, p[2] / aTile]),
+         corners.map(([cd2, cl2]) => apronTint(cd2, cl2)));
   }
   // Mud ribbon through the apron, ruts + puddles + debris.
   const mud = buckets.get('mud#spawnstreet');
   const rut = buckets.get('wet_rut#spawnstreet');
   const mTile = fallbackTiling('mud'), rTile = fallbackTiling('wet_rut');
-  const HALF = 3.4;
+  const edgeLat = (d, sign) => sign * (3.4
+    + (smooth(d / 11, sign * 7, 181) - 0.5) * 1.7);
+  const mudTint = (d, lat) => {
+    const v = 0.16 + smooth(d / 7, lat / 7, 182) * 0.13;
+    return [v * 1.05, v * 0.94, v * 0.82];
+  };
   for (let d = -16; d < 84; d += 4) {
     const v0 = wrapUv(d / mTile, 64), v1 = v0 + 4 / mTile;
-    quad(mud, [at(d, -HALF, 0.15), at(d, HALF, 0.15),
-               at(d + 4, HALF, 0.15), at(d + 4, -HALF, 0.15)],
-         [[-HALF / mTile, v0], [HALF / mTile, v0],
-          [HALF / mTile, v1], [-HALF / mTile, v1]],
-         [0.21, 0.19, 0.17]);
+    const corners = [[d, edgeLat(d, -1)], [d, edgeLat(d, 1)],
+                     [d + 4, edgeLat(d + 4, 1)], [d + 4, edgeLat(d + 4, -1)]];
+    quad(mud, corners.map(([cd2, cl2]) => at(cd2, cl2, 0.13)),
+         [[-3.4 / mTile, v0], [3.4 / mTile, v0],
+          [3.4 / mTile, v1], [-3.4 / mTile, v1]],
+         corners.map(([cd2, cl2]) => mudTint(cd2, cl2)));
     for (const sideSign of [-1, 1]) {
-      const off = sideSign * 0.9 + (hash2(d, sideSign, 174) - 0.5) * 0.3;
-      const rw = 0.42;
-      quad(rut, [at(d, off - rw, 0.19), at(d, off + rw, 0.19),
-                 at(d + 4, off + rw, 0.19), at(d + 4, off - rw, 0.19)],
-           [[0, v0], [0.2, v0], [0.2, v1], [0, v1]],
-           [0.17, 0.17, 0.16]);
+      const off = sideSign * 0.9 + (smooth(d / 9, sideSign * 3, 174) - 0.5) * 0.5;
+      // Three strips, tint feathered at the edges: no hard
+      // rectangular rut strips.
+      const strips = [[-0.55, 0.30], [-0.28, 0.13], [0.28, 0.13], [0.55, 0.30]];
+      for (let si = 0; si < 3; si++) {
+        const [o0, t0] = strips[si], [o1, t1] = strips[si + 1];
+        quad(rut, [at(d, off + o0, 0.17), at(d, off + o1, 0.17),
+                   at(d + 4, off + o1, 0.17), at(d + 4, off + o0, 0.17)],
+             [[0, v0], [0.2, v0], [0.2, v1], [0, v1]],
+             [[t0, t0, t0 * 0.95], [t1, t1, t1 * 0.95],
+              [t1, t1, t1 * 0.95], [t0, t0, t0 * 0.95]]);
+      }
     }
-    if (hash2(d, 7, 175) < 0.45) { // poisoned puddle
+    if (hash2(d, 7, 175) < 0.45) { // poisoned puddle: disc, not a quad
       const pw = 1.6 + hash2(d, 8, 176) * 1.4;
-      quad(rut, [at(d, -pw, 0.20), at(d, pw, 0.20),
-                 at(d + 4, pw, 0.20), at(d + 4, -pw, 0.20)],
-           [[0, 0], [0.6, 0], [0.6, 0.6], [0, 0.6]],
-           [0.15, 0.23, 0.19]);
+      const centre = at(d + 2, (hash2(d, 14, 183) - 0.5) * 2, 0.18);
+      const SEG = 12;
+      for (let i = 0; i < SEG; i++) {
+        const a1 = i / SEG * Math.PI * 2, a2 = (i + 1) / SEG * Math.PI * 2;
+        const rim = a => at(d + 2 + Math.cos(a) * pw * 1.5,
+                            (hash2(d, 14, 183) - 0.5) * 2 + Math.sin(a) * pw, 0.18);
+        const p1 = rim(a1), p2 = rim(a2);
+        for (const [pt, t] of [[centre, [0.13, 0.24, 0.19]],
+                               [p1, [0.20, 0.26, 0.21]],
+                               [p2, [0.20, 0.26, 0.21]]]) {
+          rut.pos.push(pt[0], pt[1], -pt[2]);
+          rut.col.push(t[0], t[1], t[2]);
+          rut.uv.push(pt[0] / rTile, pt[2] / rTile);
+        }
+        rut.idx.push(rut.vi, rut.vi + 1, rut.vi + 2);
+        rut.vi += 3;
+      }
     }
     if (hash2(d, 9, 177) < 0.8) { // debris in the roadway
       const lat = (hash2(d, 10, 178) - 0.5) * 5.4;
@@ -1297,6 +1345,37 @@ export function buildOpeningFrame(ctx) {
     // ridge, tips curling in — a silhouette, not crossed sticks.
     const hornB = buckets.get('dead_bark#herohorn');
     const hornTint = [0.07, 0.065, 0.065];
+    // Mount: charred post sunk into the ridge + crossbar the
+    // horns grow from — audited as a floating V without it.
+    {
+      const post = (along, up0, up1, half) => {
+        const c = [horns.x + horns.axis[0] * along,
+                   horns.y + horns.axis[1] * along];
+        const px = horns.side[0] * half, py = horns.side[1] * half;
+        quad(hornB, [
+          [c[0] - px, horns.h + up0, c[1] - py],
+          [c[0] + px, horns.h + up0, c[1] + py],
+          [c[0] + px, horns.h + up1, c[1] + py],
+          [c[0] - px, horns.h + up1, c[1] - py]], hornTint);
+        quad(hornB, [
+          [c[0] - horns.axis[0] * half, horns.h + up0,
+           c[1] - horns.axis[1] * half],
+          [c[0] + horns.axis[0] * half, horns.h + up0,
+           c[1] + horns.axis[1] * half],
+          [c[0] + horns.axis[0] * half, horns.h + up1,
+           c[1] + horns.axis[1] * half],
+          [c[0] - horns.axis[0] * half, horns.h + up1,
+           c[1] - horns.axis[1] * half]], hornTint);
+      };
+      post(0, -2.2, 0.55, 0.30); // post into the roof
+      // crossbar along side axis at horn base height
+      const cb = (sign, up) => [
+        horns.x + horns.side[0] * sign * 1.15,
+        horns.h + up,
+        horns.y + horns.side[1] * sign * 1.15];
+      quad(hornB, [cb(-1, -0.18), cb(1, -0.18), cb(1, 0.30), cb(-1, 0.30)],
+           hornTint);
+    }
     for (const sign of [-1, 1]) {
       const STEPS = 9, SIDES = 6;
       const rings = [];
@@ -1309,7 +1388,7 @@ export function buildOpeningFrame(ctx) {
         const cxp = horns.x + horns.side[0] * lat + horns.axis[0] * bow;
         const cyp = horns.y + horns.side[1] * lat + horns.axis[1] * bow;
         const ch = horns.h + up;
-        const r = 0.21 * (1 - t) + 0.035;
+        const r = 0.34 * (1 - t) + 0.05;
         const ring = [];
         for (let j = 0; j < SIDES; j++) {
           const a = j / SIDES * Math.PI * 2;
@@ -1384,7 +1463,7 @@ export function buildOpeningFrame(ctx) {
       const f = n === 1 ? 0 : i / (n - 1) - 0.5;
       const w = bank.width * (0.34 + 0.10 * Math.sin(i * 2.7));
       const mat = new THREE.SpriteMaterial({
-        map: fogTex, color: 0x8fae84, transparent: true,
+        map: fogTex, color: 0xb9d2a8, transparent: true,
         opacity: bank.opacity * (0.55 + 0.45 * Math.cos(f * Math.PI)),
         depthWrite: false, fog: false,
       });

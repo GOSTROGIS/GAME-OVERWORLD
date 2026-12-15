@@ -8,8 +8,8 @@
 // the CPU for a few dozen bodies: phone-cheap by design.
 
 import * as THREE from 'three';
-import { hash2 } from './surfaces.js?v=14';
-import { clothMaterial, glowMaterial, softDiscTexture } from './materials.js?v=15';
+import { hash2 } from './surfaces.js?v=15';
+import { clothMaterial, glowMaterial, softDiscTexture } from './materials.js?v=16';
 
 // Smoke plume contract, pinned by tests: stacked soft sprites
 // rising a full roof-height and more, large and near-opaque at
@@ -488,5 +488,8 @@ export function buildLife(ctx, spawns,
     }
   }
 
+  // Prime the plume: sprites start opacity 0 at origin until
+  // the first update tick — first frames audited smokeless.
+  update(0, 3.7, { x: centre[0], y: centre[1] });
   return { group, update, sim, counts };
 }

@@ -21,12 +21,13 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=14';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=15';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;
 let indexLoaded = false;
 let anisotropy = 8;
+let lightMaps = false; // phone tier: diffuse+normal only, no rough/ao payload
 let initPromise = null;
 
 const texCache = new Map();        // key -> {status, tex, waiters[]}
@@ -52,8 +53,9 @@ export function setAnisotropy(n) {
 // Fetch index.json (time-boxed, never rejects) and fold tilingMetres
 // into live state: texture repeats and terrain uniforms update in
 // place, whenever the answer arrives.
-export function initTextures({ anisotropy: aniso } = {}) {
+export function initTextures({ anisotropy: aniso, light = false } = {}) {
   if (aniso) setAnisotropy(aniso);
+  if (light) lightMaps = true;
   if (initPromise) return initPromise;
   initPromise = (async () => {
     try {
@@ -147,10 +149,10 @@ export function surfaceMaterial(name, { vertexColors = true, ao = true } = {}) {
       || name === 'broken_roof' ? 1.45 : 0.85;
     mat.normalScale.set(ns, ns); mat.needsUpdate = true;
   });
-  if (maps.includes('rough')) loadMap(base, 'rough', name, tex => {
+  if (!lightMaps && maps.includes('rough')) loadMap(base, 'rough', name, tex => {
     mat.roughnessMap = tex; mat.roughness = 1; mat.needsUpdate = true;
   });
-  if (ao && maps.includes('ao')) loadMap(base, 'ao', name, tex => {
+  if (!lightMaps && ao && maps.includes('ao')) loadMap(base, 'ao', name, tex => {
     // 0.5, not 0.9: strong AO crushed shadow-side walls to black
     mat.aoMap = tex; mat.aoMapIntensity = 0.5; mat.needsUpdate = true;
   });
@@ -185,7 +187,7 @@ export function propSurfaceMaterial(name) {
   if (maps.includes('nor')) loadMap(base, 'nor', scale, tex => {
     mat.normalMap = tex; mat.needsUpdate = true;
   }, 'free');
-  if (maps.includes('rough')) loadMap(base, 'rough', scale, tex => {
+  if (!lightMaps && maps.includes('rough')) loadMap(base, 'rough', scale, tex => {
     mat.roughnessMap = tex; mat.roughness = 1; mat.needsUpdate = true;
   }, 'free');
   if (maps.includes('emis')) loadMap(name, 'emis', scale, tex => {
@@ -279,7 +281,7 @@ export function softDiscTexture() {
   return _softDisc;
 }
 
-export const NOXIOUS_AIR = { color: 0x3f5540, density: 0.0060 };
+export const NOXIOUS_AIR = { color: 0x74906b, density: 0.0060 }; // pale sickly: dark smoke/horns silhouette against it (0x3f5540 audited flat black, plume invisible)
 export const fogFactorAt = d =>
   1 - Math.exp(-((NOXIOUS_AIR.density * d) ** 2));
 export function flickerGlow(t) {

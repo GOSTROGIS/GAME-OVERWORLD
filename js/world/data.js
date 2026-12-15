@@ -102,7 +102,7 @@ export const REGIONS = {
 // Dense pack streaming radius: packs whose chunk centre sits
 // within this of the player are fetched; geometry detail is far
 // tighter (main.js), fog closes the rest.
-export const PACK_RADIUS = 1750;
+export const PACK_RADIUS = 1150; // dense initial load cut (Sluice tab death): stream the rest
 
 const FUNNELS = {
   utilities: 'https://gostrogis.github.io/HOLLOW-MARCH-UTILITIES/data/',

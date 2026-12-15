@@ -551,7 +551,7 @@ export function openingFrame(buildings, spawn, spawnGround = 0) {
                occluded: false },
       glow: { ...glowPoint, dir: best.dir, normal: best.normal,
               proj: projectSpawn(glowPoint, spawn, spawnGround) },
-      horns: { ...apex, span: 4.6, rise: 2.4,
+      horns: { ...apex, span: 6.4, rise: 3.3,
                proj: projectSpawn(
                  { ...apex, h: apex.h + 2.4 }, spawn, spawnGround) },
     };

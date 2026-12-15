@@ -8,16 +8,16 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
-import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=5';
-import * as B from './builders.js?v=17';
+import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
+import * as B from './builders.js?v=18';
 import { initTextures, updateWater, textureStatus, flickerGlow,
-         NOXIOUS_AIR } from './materials.js?v=15';
-import { buildLife } from './life.js?v=9';
+         NOXIOUS_AIR } from './materials.js?v=16';
+import { buildLife } from './life.js?v=10';
 import { planProps, loadProps } from './props.js?v=4';
 import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
-import { openingFrame } from './surfaces.js?v=14';
+import { openingFrame } from './surfaces.js?v=15';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
 const $ = id => document.getElementById(id);
@@ -87,11 +87,12 @@ async function boot() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.15;
   // PBR surfaces (materials.js): maps attach as they load, vertex
   // colour carries the world until then, and index tiling corrects
   // texture.repeat whenever it arrives — boot never waits on it.
-  initTextures({ anisotropy: renderer.capabilities.getMaxAnisotropy() });
+  initTextures({ anisotropy: touch ? 4 : renderer.capabilities.getMaxAnisotropy(),
+                 light: touch }); // phone: 512-class payload, stability first
   box.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -108,7 +109,7 @@ async function boot() {
   // bright hemisphere with a warm (not dark-brown) ground bounce,
   // a soft ambient, and an IBL environment the PBR surfaces'
   // envMapIntensity can actually use.
-  scene.add(new THREE.HemisphereLight(0x93a884, 0x37302a, 1.0));
+  scene.add(new THREE.HemisphereLight(0xaebf9d, 0x37302a, 1.15));
   scene.add(new THREE.AmbientLight(0x7a6a9e, 0.34));
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -192,9 +193,9 @@ async function boot() {
   // memory. Fog closes sightlines long before BUILD_R; impostors
   // are the skyline through the murk.
   const dense = !!cfg.dense;
-  const DETAIL_R = dense ? 850 : Infinity;
-  const BUILD_R = dense ? 1750 : 3000;
-  const DISPOSE_R = dense ? 2300 : Infinity;
+  const DETAIL_R = dense ? 520 : Infinity;
+  const BUILD_R = dense ? 1150 : 3000;
+  const DISPOSE_R = dense ? 1500 : Infinity;
   const LOD = dense
     ? { buildings: 1750, roads: 1100, water: 1750, forest: 900,
         utilities: 900, lanterns: 650, layers: 800 }
@@ -250,9 +251,9 @@ async function boot() {
       // moves (streaming queue), so the ruin ring travels.
       const list = buckets.buildings.get(k) || [];
       const near = list.filter(b =>
-        Math.hypot(b.cx - player.x, b.cy - player.y) < 340);
+        Math.hypot(b.cx - player.x, b.cy - player.y) < 260);
       const far = list.filter(b =>
-        Math.hypot(b.cx - player.x, b.cy - player.y) >= 340);
+        Math.hypot(b.cx - player.x, b.cy - player.y) >= 260);
       add(B.buildBuildings(ctx, near), LOD.buildings);
       add(B.buildImpostors(ctx, far), LOD.buildings);
       chunk.builtAt = [player.x, player.y];
@@ -389,7 +390,7 @@ async function boot() {
     const t0 = performance.now();
     for (const [, c, detail] of want) {
       buildChunk(c, detail);
-      if (performance.now() - t0 > 9) break;
+      if (performance.now() - t0 > 5) break;
     }
     if (streamTimer <= 0) {
       streamTimer = 0.25;

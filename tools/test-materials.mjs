@@ -451,6 +451,12 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
      `fog at 150 m ${(M.fogFactorAt(150) * 100).toFixed(0)}%`);
   ok(M.fogFactorAt(200) > 0.65 && M.fogFactorAt(100) > 0.22
      && M.fogFactorAt(45) < 0.08, 'fog closes 100-200 m, street clear');
+  { // sky pale enough for dark smoke/horns to silhouette
+    const c = M.NOXIOUS_AIR.color;
+    const lum = (0.2126 * (c >> 16 & 255) + 0.7152 * (c >> 8 & 255)
+               + 0.0722 * (c & 255)) / 255;
+    ok(lum > 0.42, `noxious sky luminance ${lum.toFixed(2)} (not black)`);
+  }
   const skin2 = { ground: 0x6a7a52, tree: 0x2e4630, roof: [0x4a3826],
     accent: 0xd8b36a, motif: 'cairn stone, penny gold' };
   const ctx2 = { heightAt: () => 320, waterLevel: 319.4,
