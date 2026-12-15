@@ -8,9 +8,10 @@ import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { loadRegion, normalizeLayers } from './data.js';
-import * as B from './builders.js';
+import * as B from './builders.js?v=2';
+import { initTextures, updateWater, textureStatus } from './materials.js?v=1';
 import { Player } from './player.js';
-import { territoryField } from '../skins.js';
+import { territoryField } from '../skins.js?v=2';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
 const $ = id => document.getElementById(id);
@@ -45,6 +46,7 @@ const tradeName = t => (t || 'other').replace(/_/g, ' ')
   .replace(/\b\w/g, c => c.toUpperCase());
 
 async function boot() {
+  initTextures(); // index.json tiling; optional, folds in whenever it lands
   const region = await loadRegion(slug);
   const { cfg, heightAt, sections } = region;
   document.title = cfg.title + ' · The Hollow March';
@@ -64,20 +66,25 @@ async function boot() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.12;
+  // PBR surfaces (materials.js): maps attach as they load, vertex
+  // colour carries the world until then, and index tiling corrects
+  // texture.repeat whenever it arrives — boot never waits on it.
+  initTextures({ anisotropy: renderer.capabilities.getMaxAnisotropy() });
   box.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x27383f);
   scene.fog = new THREE.Fog(0x27383f, 850, 9500);
   const camera = new THREE.PerspectiveCamera(58, box.clientWidth / box.clientHeight, 0.1, 30000);
-  scene.add(new THREE.HemisphereLight(0xcfe0ee, 0x4a3b28, 1.05));
-  const sun = new THREE.DirectionalLight(0xffd9a0, 2.3);
+  scene.add(new THREE.HemisphereLight(0xcfe0ee, 0x4a3b28, 1.0));
+  const sun = new THREE.DirectionalLight(0xffd9a0, 2.5);
   sun.castShadow = true;
   sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048);
   Object.assign(sun.shadow.camera,
     { left: -130, right: 130, top: 130, bottom: -130, near: 10, far: 900 });
   sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.5; // metre-scale scene, textured walls
   sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun, sun.target);
 
@@ -204,13 +211,13 @@ async function boot() {
   const figure = new THREE.Group();
   {
     const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.5, 8),
-      new THREE.MeshLambertMaterial({ color: 0x4c3a2c }));
+      new THREE.MeshStandardMaterial({ color: 0x4c3a2c, roughness: 0.95 }));
     cloak.position.y = 0.75; cloak.castShadow = true;
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 8),
-      new THREE.MeshLambertMaterial({ color: 0xc9a37e }));
+      new THREE.MeshStandardMaterial({ color: 0xc9a37e, roughness: 0.8 }));
     head.position.y = 1.62; head.castShadow = true;
     const hood = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.55, 8),
-      new THREE.MeshLambertMaterial({ color: 0x5e4632 }));
+      new THREE.MeshStandardMaterial({ color: 0x5e4632, roughness: 0.95 }));
     hood.position.y = 1.78;
     const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.13),
       new THREE.MeshBasicMaterial({ color: 0xffc46b }));
@@ -298,7 +305,7 @@ async function boot() {
 
   hud.loading.classList.add('done');
   window.__hm = { ready: true, player, world, spawns, chunks, cfg,
-                  sections, input, setPaused };
+                  sections, input, setPaused, textureStatus };
   let last = performance.now(), bob = 0;
   renderer.setAnimationLoop(now => {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -326,6 +333,7 @@ async function boot() {
     if (!firstPerson) // keep the camera out of the hillside
       camera.position.y = Math.max(camera.position.y,
         heightAt(camera.position.x, -camera.position.z) + 0.6);
+    updateWater(now / 1000);
     sun.position.set(player.x - 260, player.h + 380, -player.y + 170);
     sun.target.position.set(player.x, player.h, -player.y);
     renderer.render(scene, camera);

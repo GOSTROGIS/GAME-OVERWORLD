@@ -55,8 +55,27 @@ Scene (World: systems ticked fixed 60 Hz + per-frame)
 | `js/world/collision.js` | DEM heightfield sampler + building-footprint spatial hash; player circle pushed out of footprints (nearest-edge, so rotated town grids keep their streets); roofs don't block flight. |
 | `js/world/player.js` | Walk/run/jump/fly, ground clamp, wading, slope slowdown, body heading. Reads input actions only. |
 | `js/world/input.js` | Action abstraction per `docs/controller.md`: keyboard/mouse, touch stick + buttons, gamepad standard mapping with Xbox/PlayStation glyph naming, deadzones, edge actions consumed once. |
+| `js/world/surfaces.js` | PBR surface catalogue (texture funnel interface, fallback tiling/tones), wall/roof/road selection, terrain splat weights, tint maths. Pure, node-tested. |
+| `js/world/materials.js` | Shared MeshStandardMaterial per surface; maps attach only on load, vertex colour is the fallback; terrain splat shader; scrolling water normal. |
 | `js/world/main.js` | Bootstrap, chunk streaming/LOD system, HUD/prompt system, camera (third/first person), sun/shadow follow, pause. |
 | `tools/test-world.mjs` | Node tests for the renderer-free core (ECS, input incl. gamepad edges, heightfield, collision). Run before every publish. |
+| `tools/test-materials.mjs` | Node tests for surfaces/materials/builders UV generation (three/earcut stubbed in `tools/stubs/`). Run before every publish. |
+
+## Surfaces and textures
+
+PBR maps stream from the HOLLOW-MARCH-TEXTURES funnel
+(`tex/<name>_<map>.webp`, diff/nor/rough/ao; accents diffuse-only,
+borrowing base maps; `index.json` carries tilingMetres). The world
+never waits on them: materials start as fallback colour x light
+vertex tint and upgrade per map as loads land; a dead funnel is
+the flat-colour world, unchanged. UVs bake in fallback tiles and
+`texture.repeat` carries the index tiling correction, so geometry
+never rebakes. Terrain is one splat material (grass / forest
+floor / rock / snow by height+slope+patch, shore sand by height,
+grass+cliff normals, procedural macro noise against tiling);
+buildings and roads bucket by surface inside each chunk — shared
+materials only, no per-building materials. AO loads only for
+close-up surfaces (walls, roofs, timber).
 
 ### Sections → systems (format-4 contract)
 
