@@ -1,0 +1,390 @@
+// Cairnmarket, walkable: the first region of the actual world.
+// Scene graph (ecs.js) + section systems (builders.js) + chunk
+// streaming/LOD + player traversal (player.js) + action input
+// (input.js). Architecture and rollout: docs/world-build.md.
+
+import * as THREE from 'three';
+import { World, Entity, Components } from './ecs.js';
+import { Input } from './input.js';
+import { ColliderField } from './collision.js';
+import { loadRegion, normalizeLayers } from './data.js';
+import * as B from './builders.js';
+import { Player } from './player.js';
+import { territoryField } from '../skins.js';
+
+const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
+const $ = id => document.getElementById(id);
+const hud = { place: $('place'), prompt: $('prompt'), controls: $('controls'),
+              toast: $('toast'), loading: $('loading'), pause: $('pause') };
+
+const TRADE_LINE = {
+  inn: 'The inn door is open. Someone is arguing about the river.',
+  tavern: 'Warm air, loud tables, a fiddle missing one string.',
+  eatery: 'Soup today. Soup tomorrow. The cook makes no promises.',
+  bakery: 'Bread at dawn, if the wood holds out.',
+  market: 'Stalls, scales, and prices that move when you blink.',
+  smith: 'The forge is lit. Iron remembers every hammer.',
+  wainwright: 'Wheels, axles, and curses for the road north.',
+  healer: 'Clean water, boiled cloth, no questions asked.',
+  apothecary: 'Bottles in rows. Half of them are labelled honestly.',
+  stable: 'Horses stamp in the dark, waiting on weather.',
+  mill: 'The wheel turns whether anyone watches or not.',
+  warehouse: 'Crates to the rafters. Everything here is going somewhere.',
+  temple: 'Quiet, and the quiet is kept on purpose.',
+  mourner: 'Names are read here so they are not lost.',
+  scribe: 'Letters written, letters read, secrets priced by weight.',
+  guildhall: 'The hall where the town decides what it is.',
+  bathhouse: 'Steam, soap, and the best gossip on the river.',
+  theatre: 'A stage, a curtain, and a town that loves a story.',
+  civic: 'The town keeps its papers here.',
+  historic: 'Something happened here. The ground remembers.',
+  recreation: 'Grass worn thin by boots and games.',
+  other: 'A lit door. Someone works here.',
+};
+const tradeName = t => (t || 'other').replace(/_/g, ' ')
+  .replace(/\b\w/g, c => c.toUpperCase());
+
+async function boot() {
+  const region = await loadRegion(slug);
+  const { cfg, heightAt, sections } = region;
+  document.title = cfg.title + ' · The Hollow March';
+  hud.place.textContent = cfg.title;
+  $('tagline').textContent = cfg.tagline;
+
+  const territory = territoryField(region.settlements.map(s => ({
+    ...s, x: s.x, y: s.y })));
+  const ctx = { heightAt, territory, waterLevel: cfg.waterLevel };
+
+  // ---- renderer / scene ----
+  const box = $('scene');
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const touch = matchMedia('(pointer: coarse)').matches;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 1.75));
+  renderer.setSize(box.clientWidth, box.clientHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  box.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x27383f);
+  scene.fog = new THREE.Fog(0x27383f, 850, 9500);
+  const camera = new THREE.PerspectiveCamera(58, box.clientWidth / box.clientHeight, 0.1, 30000);
+  scene.add(new THREE.HemisphereLight(0xcfe0ee, 0x4a3b28, 1.05));
+  const sun = new THREE.DirectionalLight(0xffd9a0, 2.3);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048);
+  Object.assign(sun.shadow.camera,
+    { left: -130, right: 130, top: 130, bottom: -130, near: 10, far: 900 });
+  sun.shadow.bias = -0.0006;
+  sun.shadow.camera.updateProjectionMatrix();
+  scene.add(sun, sun.target);
+
+  // ---- entity-component world ----
+  const world = new World();
+  const regionEntity = new Entity('Region:' + cfg.slug, world.root);
+  const R = cfg.playRadius;
+
+  // Terrain LODs: near walkable ground + far country under it.
+  const hf = region.heightfield;
+  const near = B.buildTerrain(ctx, { x0: -R, x1: R, y0: -R, y1: R }, 257);
+  const far = B.buildTerrain(ctx,
+    { x0: hf.xMin, x1: hf.xMax, y0: hf.yMin, y1: hf.yMax }, 129, 2.5);
+  scene.add(far, near);
+  const terrainEntity = new Entity('Terrain', regionEntity);
+  terrainEntity.add(Components.renderable(near, Infinity));
+
+  // Collision from every building footprint in the play bounds.
+  const colliders = new ColliderField(64);
+  for (const b of sections[1]) colliders.add(b.p, b.height, b.ground);
+
+  // Spawn hooks: places + trades now, civic/historic when layers land.
+  // Peoples/forms attach here later (SpawnPoint.occupiedBy).
+  const spawns = [];
+  const addSpawns = list => {
+    for (const s of list) {
+      const e = new Entity(`Spawn:${s.kind}:${s.trade || s.name}:${spawns.length}`,
+        regionEntity);
+      e.transform.position = { x: s.p[0], y: heightAt(s.p[0], s.p[1]), z: -s.p[1] };
+      e.add(Components.spawnPoint(s.kind, s.trade || null, cfg.faction));
+      if (s.trade) e.add(Components.trade(s.trade));
+      if (s.name) e.add(Components.place(s.name));
+      spawns.push({ ...s, entity: e });
+    }
+  };
+  addSpawns(sections[10]);
+
+  // ---- chunk streaming ----
+  // Features are bucketed into 500 m chunks per system; chunk
+  // geometry builds on approach (budgeted per frame) and each
+  // system's objects cull by their own LOD range.
+  const LOD = { buildings: 2600, roads: 1900, water: 3400, forest: 1500,
+                utilities: 1700, lanterns: 650, layers: 1000 };
+  const buckets = {
+    buildings: B.bucket(sections[1], b => [b.cx, b.cy]),
+    roads: B.bucket(sections[2], r => r.p[0]),
+    waterPolys: B.bucket(sections[4], p => p[0]),
+    waterLines: B.bucket(sections[9], p => p[0]),
+    forest: B.bucket(sections[11], t => t.p),
+    utilLines: B.bucket(sections[6], l => l.p[0]),
+    utilPoints: B.bucket(sections[7], p => p.p),
+    lanterns: B.bucket(sections[10], s => s.p),
+  };
+  const chunkKeys = new Set();
+  for (const m of Object.values(buckets)) for (const k of m.keys()) chunkKeys.add(k);
+  const chunks = new Map();
+  for (const key of chunkKeys) {
+    const [cx, cy] = key.split(',').map(Number);
+    const entity = new Entity('Chunk:' + key, regionEntity);
+    entity.add(Components.chunk(cx, cy, B.CHUNK));
+    chunks.set(key, { key, cx, cy, entity, group: null, state: 'unloaded',
+      center: [(cx + 0.5) * B.CHUNK, (cy + 0.5) * B.CHUNK] });
+  }
+  const buildChunk = chunk => {
+    const group = new THREE.Group();
+    const add = (obj, lod) => {
+      if (!obj) return;
+      obj.userData.lodRange = lod;
+      group.add(obj);
+      const e = new Entity('Renderable', chunk.entity);
+      e.add(Components.renderable(obj, lod));
+    };
+    const k = chunk.key;
+    add(B.buildBuildings(ctx, buckets.buildings.get(k) || []), LOD.buildings);
+    add(B.buildRoads(ctx, buckets.roads.get(k) || []), LOD.roads);
+    add(B.buildWater(ctx, buckets.waterPolys.get(k) || [],
+      buckets.waterLines.get(k) || []), LOD.water);
+    add(B.buildForest(ctx, buckets.forest.get(k) || []), LOD.forest);
+    add(B.buildUtilities(ctx, buckets.utilLines.get(k) || [],
+      buckets.utilPoints.get(k) || []), LOD.utilities);
+    add(B.buildLanterns(ctx, buckets.lanterns.get(k) || []), LOD.lanterns);
+    chunk.group = group;
+    chunk.state = 'built';
+    chunk.entity.get('Chunk').state = 'built';
+    scene.add(group);
+  };
+  // Layers arrive late: attach their lines + extra spawn hooks to
+  // whichever chunks already exist, build the rest on approach.
+  region.layersPromise.then(layers => {
+    const { lines, spawns: extra } = normalizeLayers(layers, cfg);
+    addSpawns(extra);
+    const lineBuckets = B.bucket(lines, l => l.p[0]);
+    const lampBuckets = B.bucket(extra, s => s.p);
+    for (const [k, list] of lineBuckets) {
+      let chunk = chunks.get(k);
+      if (!chunk) {
+        const [cx, cy] = k.split(',').map(Number);
+        const entity = new Entity('Chunk:' + k, regionEntity);
+        entity.add(Components.chunk(cx, cy, B.CHUNK));
+        chunk = { key: k, cx, cy, entity, group: null, state: 'unloaded',
+          center: [(cx + 0.5) * B.CHUNK, (cy + 0.5) * B.CHUNK] };
+        chunks.set(k, chunk);
+      }
+      chunk.layerLines = list;
+      chunk.layerLamps = lampBuckets.get(k) || [];
+      if (chunk.state === 'built') attachLayers(chunk);
+    }
+    function attachLayers(chunk) {
+      const obj = B.buildLayers(ctx, chunk.layerLines || []);
+      if (obj) { obj.userData.lodRange = LOD.layers; chunk.group.add(obj); }
+      const lamps = B.buildLanterns(ctx, chunk.layerLamps || []);
+      if (lamps) { lamps.userData.lodRange = LOD.lanterns; chunk.group.add(lamps); }
+    }
+    // chunks built later pick layers up in buildChunk via this hook
+    const orig = buildChunk;
+    buildChunkHook = chunk => { orig(chunk); attachLayers(chunk); };
+  });
+  let buildChunkHook = buildChunk;
+
+  // ---- player + figure ----
+  const player = new Player(cfg.spawn, heightAt, colliders, cfg.waterLevel);
+  const playerEntity = new Entity('Player', regionEntity);
+  playerEntity.add({ type: 'PlayerController', player });
+  const figure = new THREE.Group();
+  {
+    const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.5, 8),
+      new THREE.MeshLambertMaterial({ color: 0x4c3a2c }));
+    cloak.position.y = 0.75; cloak.castShadow = true;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 8),
+      new THREE.MeshLambertMaterial({ color: 0xc9a37e }));
+    head.position.y = 1.62; head.castShadow = true;
+    const hood = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.55, 8),
+      new THREE.MeshLambertMaterial({ color: 0x5e4632 }));
+    hood.position.y = 1.78;
+    const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.13),
+      new THREE.MeshBasicMaterial({ color: 0xffc46b }));
+    lamp.position.set(0.45, 1.05, -0.35);
+    const glow = new THREE.PointLight(0xffb85c, 14, 17, 1.8);
+    glow.position.copy(lamp.position);
+    figure.add(cloak, head, hood, lamp, glow);
+  }
+  scene.add(figure);
+
+  // ---- input ----
+  const input = new Input();
+  input.attachKeyboard();
+  input.attachMouseLook(renderer.domElement);
+  let camDist = 9, firstPerson = false, paused = false;
+  renderer.domElement.addEventListener('wheel', e => {
+    camDist = Math.max(3.5, Math.min(20, camDist + Math.sign(e.deltaY) * 1.2));
+  }, { passive: true });
+  addEventListener('keydown', e => {
+    if (e.code === 'KeyV') firstPerson = !firstPerson;
+  });
+  $('look-btn').addEventListener('click', () =>
+    renderer.domElement.requestPointerLock?.());
+  $('resume').addEventListener('click', () => setPaused(false));
+  function setPaused(v) {
+    paused = v;
+    hud.pause.hidden = !v;
+    if (v && document.pointerLockElement) document.exitPointerLock();
+  }
+  setupTouch(input);
+
+  // ---- systems ----
+  let streamTimer = 0, nearest = null, toastUntil = 0;
+  world.addSystem('player', null, (w, dt) => {
+    if (!paused) player.update(input, dt);
+  });
+  world.addSystem('streaming', (w, dt) => {
+    streamTimer -= dt;
+    // build queue: nearest unbuilt chunks first, 3 per frame budget
+    const want = [];
+    for (const c of chunks.values()) {
+      if (c.state !== 'unloaded') continue;
+      const d = Math.hypot(c.center[0] - player.x, c.center[1] - player.y);
+      if (d < 3000) want.push([d, c]);
+    }
+    want.sort((a, b) => a[0] - b[0]);
+    for (const [, c] of want.slice(0, 3)) buildChunkHook(c);
+    if (streamTimer <= 0) {
+      streamTimer = 0.25;
+      for (const c of chunks.values()) {
+        if (!c.group) continue;
+        const d = Math.hypot(c.center[0] - player.x, c.center[1] - player.y);
+        for (const obj of c.group.children)
+          obj.visible = d < (obj.userData.lodRange || 2000);
+      }
+    }
+  });
+  world.addSystem('hud', () => {
+    if (input.consume('pause')) setPaused(!paused);
+    nearest = null;
+    let best = 16;
+    for (const s of spawns) {
+      if (!s.trade) continue;
+      const d = Math.hypot(s.p[0] - player.x, s.p[1] - player.y);
+      if (d < best) { best = d; nearest = s; }
+    }
+    const g = input.glyphs;
+    hud.prompt.textContent = nearest
+      ? `${tradeName(nearest.trade)} — ${g.interact}` : '';
+    if (nearest && input.consume('interact')) {
+      hud.toast.textContent = TRADE_LINE[nearest.trade] || TRADE_LINE.other;
+      toastUntil = performance.now() + 4200;
+    }
+    hud.toast.style.opacity = performance.now() < toastUntil ? '1' : '0';
+    hud.controls.textContent = player.mode === 'fly'
+      ? `Fly · ${g.sprint} fast · rise/sink · ${g.fly} to land`
+      : `Walk · ${g.sprint} run · ${g.jump} jump · ${g.fly} fly · V view`;
+  });
+
+  addEventListener('resize', () => {
+    camera.aspect = box.clientWidth / box.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(box.clientWidth, box.clientHeight);
+  });
+
+  hud.loading.classList.add('done');
+  window.__hm = { ready: true, player, world, spawns, chunks, cfg,
+                  sections, input, setPaused };
+  let last = performance.now(), bob = 0;
+  renderer.setAnimationLoop(now => {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    input.poll();
+    world.tick(dt);
+    // figure + camera
+    bob += dt * (player.speedNow > 0.2 ? player.speedNow * 1.35 : 0);
+    const bobY = player.grounded && player.speedNow > 0.2
+      ? Math.abs(Math.sin(bob)) * 0.07 : 0;
+    figure.position.set(player.x, player.h + bobY, -player.y);
+    figure.rotation.y = -player.heading;
+    figure.visible = !firstPerson;
+    const fx = Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+    if (firstPerson) {
+      camera.position.set(player.x, player.h + 1.68, -player.y);
+      camera.lookAt(player.x + fx * 10,
+        player.h + 1.68 - Math.tan(player.pitch - 0.32) * 10, -player.y + fz * 10);
+    } else {
+      const back = camDist * Math.cos(player.pitch);
+      camera.position.set(player.x - fx * back,
+        player.h + 1.7 + camDist * Math.sin(player.pitch),
+        -player.y - fz * back);
+      camera.lookAt(player.x + fx * 2.5, player.h + 1.55, -player.y + fz * 2.5);
+    }
+    sun.position.set(player.x - 260, player.h + 380, -player.y + 170);
+    sun.target.position.set(player.x, player.h, -player.y);
+    renderer.render(scene, camera);
+  });
+}
+
+// Touch: left thumbstick, drag elsewhere to look, plain buttons.
+function setupTouch(input) {
+  const stick = $('stick'), knob = $('knob');
+  if (!stick) return;
+  let stickId = null, lookId = null, lx = 0, ly = 0;
+  const onDown = e => {
+    const r = stick.getBoundingClientRect();
+    if (e.clientX < innerWidth * 0.45 && e.clientY > innerHeight * 0.45
+        && stickId === null) {
+      stickId = e.pointerId;
+      stick.style.left = (e.clientX - 55) + 'px';
+      stick.style.top = (e.clientY - 55) + 'px';
+      stick.style.bottom = 'auto';
+    } else if (lookId === null && e.target.id !== 'look-btn') {
+      lookId = e.pointerId; lx = e.clientX; ly = e.clientY;
+    }
+  };
+  addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') { input.device = 'touch'; onDown(e); }
+  });
+  addEventListener('pointermove', e => {
+    if (e.pointerId === stickId) {
+      const r = stick.getBoundingClientRect();
+      let dx = (e.clientX - (r.left + 55)) / 48;
+      let dy = (e.clientY - (r.top + 55)) / 48;
+      const len = Math.hypot(dx, dy);
+      if (len > 1) { dx /= len; dy /= len; }
+      input.touchMove.x = dx; input.touchMove.y = -dy;
+      input.touchSprint = len > 0.92;
+      knob.style.transform = `translate(${dx * 34}px, ${dy * 34}px)`;
+    } else if (e.pointerId === lookId) {
+      input.look.x += (e.clientX - lx) * 0.005;
+      input.look.y += (e.clientY - ly) * 0.005;
+      lx = e.clientX; ly = e.clientY;
+    }
+  });
+  const end = e => {
+    if (e.pointerId === stickId) {
+      stickId = null; input.touchMove.x = input.touchMove.y = 0;
+      input.touchSprint = false; knob.style.transform = '';
+    }
+    if (e.pointerId === lookId) lookId = null;
+  };
+  addEventListener('pointerup', end);
+  addEventListener('pointercancel', end);
+  const bind = (id, down, up) => {
+    const el = $(id); if (!el) return;
+    el.addEventListener('pointerdown', e => { e.preventDefault(); down(); });
+    el.addEventListener('pointerup', () => up && up());
+  };
+  bind('btn-jump', () => input.keys.add('Space'), () => input.keys.delete('Space'));
+  bind('btn-fly', () => input.press('fly'));
+  bind('btn-use', () => input.press('interact'));
+}
+
+boot().catch(e => {
+  hud.loading.textContent = 'The road did not open: ' + e.message;
+  window.__hm = { ready: false, error: e.message };
+});
