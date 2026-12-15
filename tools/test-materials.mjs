@@ -144,6 +144,13 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   ok(!shader.fragmentShader.includes('#include <color_fragment>'),
     'vertex colour handled once, in the splat blend');
   ok(shader.uniforms.uTiling.value.x === S.SURFACES.grass.tiling, 'tiling uniform seeded');
+  // hillside: splat sharpened + rock macro breakup, or the east
+  // hill mips to a smooth olive-tan mean-colour wash from town
+  ok(shader.fragmentShader.includes('pow(hmW, vec4(1.7))'), 'splat blend sharpened');
+  ok(shader.fragmentShader.includes('hmRockMacro'), 'rock macro breakup in shader');
+  ok(S.SURFACES.rock.tiling >= 8 && S.SURFACES.roof_shingle.tiling >= 5
+     && S.SURFACES.thatch.tiling >= 4 && S.SURFACES.roof_tin.tiling >= 3.5,
+    'roof/rock tiles sized to read at distance');
   const water = M.waterMaterial();
   ok(water.transparent && water.roughness < 0.3, 'water material');
   M.updateWater(10); // no texture yet: must not throw
@@ -303,6 +310,19 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   ok(S.splatWeights(500, 0.30, 319.4, 0.5)[2] > 0.5, '17deg hillside mostly rock');
   ok(S.splatWeights(340, 0.08, 319.4, 0.5)[2] < 0.1, 'gentle ground stays grass');
   ok(S.splatWeights(340, 0.05, 319.4, 0.6)[2] < 0.05, 'flat lowland stays grass');
+  // tin roofs: UVs swapped so corrugations/seams run down-slope
+  // (texture v spans the ridge length, texture u the slope)
+  {
+    const tinCtx = { ...ctx, territory: { ...ctx.territory,
+      dominantAt: () => ({ ...skin, roof: [0xd8d8d8] }) } };
+    const g = B.buildBuildings(tinCtx,
+      [{ p: [[0, 0], [20, 0], [20, 9], [0, 9]], cx: 10, cy: 4.5, height: 6, ground: 325 }]);
+    const roof = g.children.find(m => m.geometry.attributes.position.count > 40);
+    const uv = roof.geometry.attributes.uv.array;
+    const us = uv.filter((_, i) => i % 2 === 0), vs = uv.filter((_, i) => i % 2 === 1);
+    ok(Math.max(...vs) - Math.min(...vs) > Math.max(...us) - Math.min(...us),
+      'tin uv swapped: v spans ridge, u spans slope');
+  }
 }
 
 console.log(`test-materials: ${n} checks passed`);

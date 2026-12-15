@@ -20,11 +20,11 @@ import earcut from 'earcut';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling,
-} from './materials.js?v=2';
+} from './materials.js?v=3';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
-} from './surfaces.js?v=3';
+} from './surfaces.js?v=4';
 
 export const CHUNK = 500;
 export const chunkKey = (x, y) => Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK);
@@ -214,7 +214,11 @@ export function buildBuildings(ctx, buildings) {
         bucket.pos.push(c[0], c[1], -c[2]);
         bucket.col.push(tint[0], tint[1], tint[2]);
       }
-      for (const t of uvs) bucket.uv.push(t[0], t[1]);
+      // Tin corrugations/seams run down-slope: the source map's
+      // ridges run along texture rows, so swap roof UVs for tin
+      // (u along ridge becomes texture v, slope becomes texture u).
+      const swap = bucket === rb && roofSurface === 'roof_tin';
+      for (const t of uvs) bucket.uv.push(swap ? t[1] : t[0], swap ? t[0] : t[1]);
       bucket.idx.push(bucket.vi, bucket.vi + 1, bucket.vi + 2,
                       bucket.vi, bucket.vi + 2, bucket.vi + 3);
       bucket.vi += 4;
@@ -226,7 +230,8 @@ export function buildBuildings(ctx, buildings) {
       pts.forEach(p => {
         rb.pos.push(p[0], top, -p[1]);
         rb.col.push(roofTint[0], roofTint[1], roofTint[2]);
-        rb.uv.push(p[0] / roofTile, p[1] / roofTile);
+        if (roofSurface === 'roof_tin') rb.uv.push(p[1] / roofTile, p[0] / roofTile);
+        else rb.uv.push(p[0] / roofTile, p[1] / roofTile);
       });
       rb.vi += pts.length;
       const flatPts = []; pts.forEach(p => flatPts.push(p[0], p[1]));

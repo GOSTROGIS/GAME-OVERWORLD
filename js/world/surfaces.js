@@ -26,8 +26,8 @@ export const SURFACES = {
   forest_floor:  { tiling: 5, rough: 1.0,  fallback: 0x33482e },
   dirt:          { tiling: 4, rough: 1.0,  fallback: 0x8a7355 },
   mud:           { tiling: 4, rough: 0.85, fallback: 0x5e4c38 },
-  rock:          { tiling: 7, rough: 0.92, fallback: 0x6e6257 },
-  cliff_rock:    { tiling: 9, rough: 0.95, fallback: 0x655a4e },
+  rock:          { tiling: 8.5, rough: 0.92, fallback: 0x6e6257 },
+  cliff_rock:    { tiling: 10, rough: 0.95, fallback: 0x655a4e },
   snow:          { tiling: 8, rough: 0.55, fallback: 0xe6e0d2 },
   sand:          { tiling: 5, rough: 1.0,  fallback: 0x9a8663 },
   gravel_road:   { tiling: 4, rough: 1.0,  fallback: 0x97855f },
@@ -41,10 +41,12 @@ export const SURFACES = {
   concrete:      { tiling: 4, rough: 0.9,  fallback: 0x8d8a82 },
   metal_siding:  { tiling: 3, rough: 0.55, fallback: 0x7a8288, metal: 0.12 },
   rust_metal:    { tiling: 3, rough: 0.8,  fallback: 0x7a4c34, metal: 0.1 },
-  roof_shingle:  { tiling: 3, rough: 0.95, fallback: 0x4a3826 },
-  roof_tin:      { tiling: 3, rough: 0.5,  fallback: 0x707a7c, metal: 0.15 },
+  // Roof tiles are sized so courses read at street distance:
+  // shingle ~47 cm courses, thatch ~73 cm, tin seams ~45 cm.
+  roof_shingle:  { tiling: 5.2, rough: 0.95, fallback: 0x4a3826 },
+  roof_tin:      { tiling: 3.6, rough: 0.5,  fallback: 0x707a7c, metal: 0.15 },
   bark:          { tiling: 2, rough: 1.0,  fallback: 0x4a3826 },
-  thatch:        { tiling: 3, rough: 1.0,  fallback: 0xa08a5a },
+  thatch:        { tiling: 4.4, rough: 1.0,  fallback: 0xa08a5a },
   moss_stone:    { tiling: 4, rough: 0.98, fallback: 0x5e6a4e },
   // Accents: diffuse only, nor/rough/ao borrowed from base.
   ember_brick:       { tiling: 3, rough: 0.92, fallback: 0x9a5a34, base: 'brick' },

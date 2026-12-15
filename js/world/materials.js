@@ -21,7 +21,7 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=3';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=4';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;
@@ -59,7 +59,7 @@ export function initTextures({ anisotropy: aniso } = {}) {
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 3000);
-      const res = await fetch(TEX_BASE + 'index.json', { signal: ctrl.signal });
+      const res = await fetch(TEX_BASE + 'index.json?v=2', { signal: ctrl.signal });
       clearTimeout(timer);
       if (!res.ok) return textureStatus();
       const found = parseTextureIndex(await res.json());
@@ -95,7 +95,7 @@ function loadMap(surface, map, scaleSurface, onReady, repeatMode = 'tile') {
   entry = { status: 'pending', tex: null, waiters: [onReady], scaleSurface, repeatMode };
   texCache.set(key, entry);
   if (!loader) { entry.status = 'failed'; entry.waiters = []; return; }
-  const tex = loader.load(TEX_BASE + `tex/${surface}_${map}.webp`,
+  const tex = loader.load(TEX_BASE + `tex/${surface}_${map}.webp?v=2`,
     () => {
       entry.status = 'loaded';
       tex.needsUpdate = true;
@@ -284,14 +284,25 @@ export function terrainMaterial(waterLevel) {
     ` + shader.fragmentShader
       .replace('#include <map_fragment>', `
         vec4 hmW = vSplat;
+        // Sharpen the blend: at hillside distance every map mips to
+        // its mean colour, and a linear 0.58-rock / 0.21-grass mix
+        // of means reads smooth olive-tan, not stone. A power curve
+        // lets the dominant layer actually dominate.
+        hmW = pow(hmW, vec4(1.7));
+        hmW /= max(hmW.x + hmW.y + hmW.z + hmW.w, 1e-5);
         float hmSandW = (1.0 - smoothstep(uWaterLevel + 0.3, uWaterLevel + 3.2, vGroundH))
                       * (1.0 - hmW.z);
         hmW *= 1.0 - hmSandW;
+        // Rock breakup at hill scale (the 8.5 m rock tile alone
+        // still mips smooth from town): strata-scale value noise
+        // only on the rock share.
+        float hmRockMacro = 0.72 + 0.56 * (hmNoise(vGroundUv / 61.0) * 0.6
+                                         + hmNoise(vGroundUv / 19.0) * 0.4);
         vec3 hmFallback = vColor; // full flat-palette albedo
         vec3 hmAlbedo =
             hmW.x * mix(hmFallback, texture2D(uGrassDiff,  vGroundUv / uTiling.x).rgb * vTint, uHasDiff.x)
           + hmW.y * mix(hmFallback, texture2D(uForestDiff, hmRot(vGroundUv, 0.7) / uTiling.y).rgb * vTint, uHasDiff.y)
-          + hmW.z * mix(hmFallback, texture2D(uRockDiff,   hmRot(vGroundUv, -0.5) / uTiling.z).rgb * mix(vTint, vec3(1.03, 1.0, 0.97), 0.8), uHasDiff.z)
+          + hmW.z * mix(hmFallback, texture2D(uRockDiff,   hmRot(vGroundUv, -0.5) / uTiling.z).rgb * mix(vTint, vec3(1.03, 1.0, 0.97), 0.8) * hmRockMacro, uHasDiff.z)
           + hmW.w * mix(hmFallback, texture2D(uSnowDiff,   vGroundUv / uTiling.w).rgb * mix(vTint, vec3(1.02), 0.85), uHasDiff.w)
           + hmSandW * mix(hmFallback, texture2D(uSandDiff,  vGroundUv / uSandTiling).rgb * vTint, uHasSand);
         float hmMacro = 0.90 + 0.20 * (hmNoise(vGroundUv / 23.0) * 0.65
