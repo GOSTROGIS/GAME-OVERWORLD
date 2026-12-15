@@ -1,0 +1,205 @@
+// Surface catalogue for the walkable world: which PBR texture set
+// each kind of ground/wall/roof/road wears, how large one tile is in
+// metres, and the flat colour that stands in until (or unless) the
+// texture arrives. Pure data + pure functions — no THREE, no DOM —
+// so node tests can pin the UV/splat/selection maths directly.
+//
+// Textures live in their own funnel repo and are fetched at runtime:
+//   https://gostrogis.github.io/HOLLOW-MARCH-TEXTURES/tex/<name>_<map>.webp
+//   maps: diff / nor / rough / ao
+//   index.json at the funnel root carries tilingMetres per surface.
+// Accent surfaces ship diffuse only and borrow normal/rough/ao from
+// their base surface. Everything here is a fallback default: if the
+// funnel is unreachable the world renders in vertex colour exactly
+// as it did before textures existed.
+
+export const TEX_BASE = 'https://gostrogis.github.io/HOLLOW-MARCH-TEXTURES/';
+
+// tiling = metres covered by one texture tile (fallback until
+// index.json answers). rough = roughness when no rough map loads.
+// fallback = material colour multiplied by the light vertex tint
+// while untextured; chosen so fallback x tint lands near the tones
+// the flat-colour world used. metal = metalness (kept low: there is
+// no environment map yet, so high metalness would just go black).
+export const SURFACES = {
+  grass:         { tiling: 6, rough: 1.0,  fallback: 0x5c6644 },
+  forest_floor:  { tiling: 5, rough: 1.0,  fallback: 0x33482e },
+  dirt:          { tiling: 4, rough: 1.0,  fallback: 0x8a7355 },
+  mud:           { tiling: 4, rough: 0.85, fallback: 0x5e4c38 },
+  rock:          { tiling: 7, rough: 0.92, fallback: 0x6e6257 },
+  cliff_rock:    { tiling: 9, rough: 0.95, fallback: 0x655a4e },
+  snow:          { tiling: 8, rough: 0.55, fallback: 0xe6e0d2 },
+  sand:          { tiling: 5, rough: 1.0,  fallback: 0x9a8663 },
+  gravel_road:   { tiling: 4, rough: 1.0,  fallback: 0x97855f },
+  cobble:        { tiling: 4, rough: 0.9,  fallback: 0x84735c },
+  worn_stone:    { tiling: 4, rough: 0.85, fallback: 0x77685a },
+  timber_planks: { tiling: 3, rough: 0.9,  fallback: 0x8a6a4a },
+  timber_beam:   { tiling: 2, rough: 0.92, fallback: 0x5a4632 },
+  plaster:       { tiling: 3, rough: 0.95, fallback: 0xa8895e },
+  brick:         { tiling: 3, rough: 0.92, fallback: 0x8a5a44 },
+  stone_wall:    { tiling: 4, rough: 0.95, fallback: 0x86755c },
+  concrete:      { tiling: 4, rough: 0.9,  fallback: 0x8d8a82 },
+  metal_siding:  { tiling: 3, rough: 0.55, fallback: 0x7a8288, metal: 0.35 },
+  rust_metal:    { tiling: 3, rough: 0.8,  fallback: 0x7a4c34, metal: 0.25 },
+  roof_shingle:  { tiling: 3, rough: 0.95, fallback: 0x4a3826 },
+  roof_tin:      { tiling: 3, rough: 0.5,  fallback: 0x707a7c, metal: 0.4 },
+  bark:          { tiling: 2, rough: 1.0,  fallback: 0x4a3826 },
+  thatch:        { tiling: 3, rough: 1.0,  fallback: 0xa08a5a },
+  moss_stone:    { tiling: 4, rough: 0.98, fallback: 0x5e6a4e },
+  // Accents: diffuse only, nor/rough/ao borrowed from base.
+  ember_brick:       { tiling: 3, rough: 0.92, fallback: 0x9a5a34, base: 'brick' },
+  slate_blue_plaster:{ tiling: 3, rough: 0.95, fallback: 0x94b4d0, base: 'plaster' },
+  moss_timber:       { tiling: 3, rough: 0.95, fallback: 0x4e6e42, base: 'timber_planks' },
+  salt_white_stone:  { tiling: 4, rough: 0.9,  fallback: 0xd8d2c4, base: 'stone_wall' },
+  kiln_black_brick:  { tiling: 3, rough: 0.92, fallback: 0x463e3a, base: 'brick' },
+  gold_trim_wood:    { tiling: 3, rough: 0.85, fallback: 0x9a7a42, base: 'timber_planks' },
+  violet_dark_stone: { tiling: 4, rough: 0.95, fallback: 0x4a4258, base: 'stone_wall' },
+  linen_plaster:     { tiling: 3, rough: 0.95, fallback: 0xd8d4c2, base: 'plaster' },
+};
+
+export const clamp01 = v => Math.min(1, Math.max(0, v));
+export const smoothstep = (a, b, v) => {
+  const t = clamp01((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+// Deterministic 0..1 hash of a world position (building identity).
+// Stable across chunks, rebuilds and sessions — a house keeps its
+// walls when the chunk streams back in.
+export function hash2(x, y, salt = 0) {
+  let h = Math.imul(Math.round(x * 8) | 0, 374761393)
+        ^ Math.imul(Math.round(y * 8) | 0, 668265263)
+        ^ Math.imul(salt | 0, 2246822519);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+// Smooth value noise over the world plane, two octaves. Used to
+// break forest/grass into patches instead of altitude bands.
+export function patchNoise(x, y) {
+  const octave = (scale, salt) => {
+    const gx = x / scale, gy = y / scale;
+    const ix = Math.floor(gx), iy = Math.floor(gy);
+    const fx = gx - ix, fy = gy - iy;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const a = hash2(ix * 13.7, iy * 13.7, salt), b = hash2((ix + 1) * 13.7, iy * 13.7, salt);
+    const c = hash2(ix * 13.7, (iy + 1) * 13.7, salt), d = hash2((ix + 1) * 13.7, (iy + 1) * 13.7, salt);
+    return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+  };
+  return octave(150, 7) * 0.65 + octave(47, 13) * 0.35;
+}
+
+// Parse the funnel index.json into { surface: tilingMetres }.
+// Tolerates the plausible shapes: {surfaces:{grass:{tilingMetres}}},
+// {grass:{tilingMetres}}, {grass:6}, [{name,tilingMetres}].
+export function parseTextureIndex(json) {
+  const out = {};
+  const take = (name, v) => {
+    const t = typeof v === 'number' ? v
+      : v && (v.tilingMetres ?? v.tiling ?? v.tileMetres);
+    if (SURFACES[name] && Number.isFinite(t) && t > 0.25 && t < 200)
+      out[name] = t;
+  };
+  if (Array.isArray(json)) {
+    for (const e of json) if (e && e.name) take(e.name, e);
+  } else if (json && typeof json === 'object') {
+    const root = json.surfaces && typeof json.surfaces === 'object'
+      ? json.surfaces : json;
+    for (const [name, v] of Object.entries(root)) take(name, v);
+  }
+  return out;
+}
+
+// Faction accent surface from the skin motif (skins.js). A minority
+// of buildings in a themed town wear it; the rest stay in the common
+// pool so the accent reads as identity, not uniform.
+export function accentForMotif(motif = '') {
+  const m = motif.toLowerCase();
+  if (/kiln black|cold ash, kiln/.test(m)) return 'kiln_black_brick';
+  if (/ember|cinder|foundry|slag/.test(m)) return 'ember_brick';
+  if (/slate blue|soap/.test(m)) return 'slate_blue_plaster';
+  if (/moss|root/.test(m)) return 'moss_timber';
+  if (/violet|living dark/.test(m)) return 'violet_dark_stone';
+  if (/linen|saint white/.test(m)) return 'linen_plaster';
+  if (/salt|mirror|white|meridian|noon/.test(m)) return 'salt_white_stone';
+  if (/gold|penny/.test(m)) return 'gold_trim_wood';
+  return null;
+}
+
+const WALL_POOL = [ // [surface, cumulative weight]
+  ['timber_planks', 0.34], ['plaster', 0.56], ['brick', 0.72],
+  ['stone_wall', 0.88], ['moss_stone', 1.0],
+];
+const BIG_WALL_POOL = [ // warehouses, works, halls
+  ['metal_siding', 0.30], ['concrete', 0.58], ['rust_metal', 0.78],
+  ['brick', 1.0],
+];
+
+export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '' }) {
+  const accent = accentForMotif(motif);
+  if (accent && hash2(cx, cy, 41) < 0.16) return accent;
+  const pool = (area > 700 || height > 16) ? BIG_WALL_POOL : WALL_POOL;
+  const r = hash2(cx, cy, 42);
+  for (const [name, cum] of pool) if (r < cum) return name;
+  return pool[pool.length - 1][0];
+}
+
+// Roof surface from the skin's roof colour: pale/grey/blue reads as
+// tin, warm straw tones as thatch, the rest shingle. Small roofs
+// lean thatch; a hash share keeps a street from going uniform.
+export function pickRoofSurface({ cx, cy, area = 100, roofHex = 0x4a3826 }) {
+  const r = ((roofHex >> 16) & 255) / 255, g = ((roofHex >> 8) & 255) / 255,
+        b = (roofHex & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  const light = (mx + mn) / 2, sat = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * light - 1) || 1);
+  const roll = hash2(cx, cy, 43);
+  if (light > 0.68 || (sat < 0.14 && light > 0.34)) return 'roof_tin';
+  if (b > r && sat > 0.12) return roll < 0.75 ? 'roof_tin' : 'roof_shingle';
+  if (area < 90 && roll < 0.42) return 'thatch';
+  if (r > g && g > b && sat > 0.3 && light > 0.32 && roll < 0.5) return 'thatch';
+  return roll < 0.12 ? 'thatch' : 'roof_shingle';
+}
+
+const ROAD_SURFACE = {
+  motorway: 'worn_stone', trunk: 'worn_stone',
+  primary: 'cobble', secondary: 'cobble',
+  tertiary: 'gravel_road', residential: 'gravel_road',
+  unclassified: 'gravel_road', living_street: 'gravel_road',
+  track: 'dirt', path: 'mud',
+};
+export const roadSurface = cls => ROAD_SURFACE[cls] || 'gravel_road';
+
+// Terrain splat weights [grass, forest_floor, rock, snow] from
+// height, slope (radians) and patch noise. Shore sand is blended
+// in the shader by height; here the shore is grass-weighted and
+// the vertex tint carries the sand colour until textures land.
+export function splatWeights(h, slope, waterLevel, patch = 0.5) {
+  const snowH = smoothstep(800, 1060, h);
+  let snow = snowH * (1 - smoothstep(0.85, 1.25, slope) * 0.85);
+  let rock = smoothstep(0.42, 0.80, slope);
+  rock = Math.max(rock, smoothstep(620, 900, h) * 0.55 * (1 - snowH));
+  rock *= 1 - snow;
+  const band = smoothstep(360, 470, h) * (1 - smoothstep(600, 760, h));
+  let forest = band * (0.30 + 0.70 * patch) * (1 - rock) * (1 - snow);
+  forest *= smoothstep(waterLevel + 1, waterLevel + 6, h);
+  let grass = Math.max(0, 1 - forest - rock - snow);
+  const sum = grass + forest + rock + snow || 1;
+  return [grass / sum, forest / sum, rock / sum, snow / sum];
+}
+
+// Light multiplier tint from a linear-space colour: hue preserved,
+// brightness normalised toward 1 so it can multiply a diffuse map
+// without double-darkening. strength 0 = white, 1 = full hue.
+export function tintFromLinear(r, g, b, strength = 0.5) {
+  const lum = Math.max(0.02, 0.2126 * r + 0.7152 * g + 0.0722 * b);
+  const ch = c => {
+    const norm = Math.sqrt(Math.max(0, c) / lum) * 0.95;
+    return Math.min(1.35, Math.max(0.45, 1 + (norm - 1) * strength));
+  };
+  return [ch(r), ch(g), ch(b)];
+}
+
+// Wrap a UV coordinate into [0, period) by whole periods. Applied
+// per-quad (both ends shifted together) so long roads keep small
+// UVs without a seam: period is a whole number of tiles.
+export const wrapUv = (v, period) => v - Math.floor(v / period) * period;

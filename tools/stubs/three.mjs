@@ -1,0 +1,129 @@
+// Minimal THREE stand-in for node tests: just enough surface for
+// builders/materials geometry maths. Not a renderer; materials are
+// plain records so tests can assert what got attached.
+export const RepeatWrapping = 1000;
+export const SRGBColorSpace = 'srgb';
+export const NoColorSpace = '';
+export const DoubleSide = 2;
+
+export class Color {
+  constructor(hex = 0xffffff) { this.setHex(hex); }
+  setHex(hex) {
+    // linear-ish: tests only need ordering/hue, keep sRGB values
+    this.r = ((hex >> 16) & 255) / 255;
+    this.g = ((hex >> 8) & 255) / 255;
+    this.b = (hex & 255) / 255;
+    return this;
+  }
+  set(v) { return typeof v === 'number' ? this.setHex(v) : this.copy(v); }
+  setRGB(r, g, b) { this.r = r; this.g = g; this.b = b; return this; }
+  setHSL(h, s, l) { this.r = this.g = this.b = l; return this; }
+  copy(c) { this.r = c.r; this.g = c.g; this.b = c.b; return this; }
+  clone() { const c = new Color(); return c.copy(this); }
+  lerp(c, t) {
+    this.r += (c.r - this.r) * t; this.g += (c.g - this.g) * t;
+    this.b += (c.b - this.b) * t; return this;
+  }
+  multiplyScalar(s) { this.r *= s; this.g *= s; this.b *= s; return this; }
+  getHex() {
+    return (Math.round(this.r * 255) << 16) | (Math.round(this.g * 255) << 8)
+      | Math.round(this.b * 255);
+  }
+}
+export class Vector2 {
+  constructor(x = 0, y = 0) { this.x = x; this.y = y; }
+  set(x, y) { this.x = x; this.y = y; return this; }
+  setComponent(i, v) { if (i === 0) this.x = v; else this.y = v; return this; }
+}
+export class Vector3 {
+  constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
+  set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; }
+  copy(v) { return this.set(v.x, v.y, v.z); }
+}
+export class Vector4 {
+  constructor(x = 0, y = 0, z = 0, w = 0) { this.x = x; this.y = y; this.z = z; this.w = w; }
+  set(x, y, z, w) { this.x = x; this.y = y; this.z = z; this.w = w; return this; }
+  setComponent(i, v) { this[['x', 'y', 'z', 'w'][i]] = v; return this; }
+}
+export class Euler { constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; } set(x, y, z) { this.x = x; this.y = y; this.z = z; } }
+export class Quaternion { setFromEuler() { return this; } }
+export class Matrix4 {
+  compose() { return this; }
+  makeTranslation(x, y, z) { this.pos = [x, y, z]; return this; }
+}
+export class Float32BufferAttribute {
+  constructor(array, itemSize) {
+    this.array = Float32Array.from(array); this.itemSize = itemSize;
+    this.count = this.array.length / itemSize;
+  }
+}
+export class BufferGeometry {
+  constructor() { this.attributes = {}; this.index = null; }
+  setAttribute(name, attr) { this.attributes[name] = attr; return this; }
+  getAttribute(name) { return this.attributes[name]; }
+  setIndex(idx) { this.index = Array.isArray(idx) ? idx : idx.array; return this; }
+  computeVertexNormals() {
+    const n = this.attributes.position.count;
+    this.attributes.normal = new Float32BufferAttribute(new Array(n * 3).fill(0), 3);
+    return this;
+  }
+  translate() { return this; }
+}
+function primitiveGeo() {
+  const g = new BufferGeometry();
+  // 8 verts with 0..1 uv, enough for uv-scaling code paths
+  const uv = [];
+  for (let i = 0; i < 8; i++) uv.push(i % 2, Math.floor(i / 2) / 3);
+  g.setAttribute('position', new Float32BufferAttribute(new Array(24).fill(0), 3));
+  g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  return g;
+}
+export class CylinderGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
+export class ConeGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
+export class OctahedronGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
+export class SphereGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
+
+class Material {
+  constructor(opts = {}) {
+    Object.assign(this, opts);
+    this.color = opts.color instanceof Color ? opts.color
+      : new Color(opts.color ?? 0xffffff);
+    this.normalScale = new Vector2(1, 1);
+    this.needsUpdate = false;
+  }
+}
+export class MeshStandardMaterial extends Material {}
+export class MeshLambertMaterial extends Material {}
+export class MeshBasicMaterial extends Material {}
+export class LineBasicMaterial extends Material {}
+
+export class Object3D {
+  constructor() { this.children = []; this.userData = {}; this.visible = true; }
+  add(...objs) { this.children.push(...objs); return this; }
+}
+export class Group extends Object3D {}
+export class Mesh extends Object3D {
+  constructor(geometry, material) { super(); this.geometry = geometry; this.material = material; }
+}
+export class LineSegments extends Object3D {
+  constructor(geometry, material) { super(); this.geometry = geometry; this.material = material; }
+}
+export class InstancedMesh extends Object3D {
+  constructor(geometry, material, count) {
+    super(); this.geometry = geometry; this.material = material; this.count = count;
+    this.instanceColor = null;
+  }
+  setMatrixAt() {}
+  setColorAt(i, c) { (this.instanceColor ??= { needsUpdate: false, colors: [] }).colors[i] = c; }
+}
+export class DataTexture {
+  constructor(data, w, h) { this.image = { data, width: w, height: h }; }
+}
+export class TextureLoader {
+  setCrossOrigin() {}
+  load(url, onLoad, _p, onError) {
+    // tests never reach here (no document in node); record if they do
+    this.lastUrl = url;
+    return { repeat: new Vector2(1, 1), offset: new Vector2() };
+  }
+}
