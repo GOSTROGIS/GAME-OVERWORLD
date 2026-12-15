@@ -9,10 +9,10 @@ import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { loadRegion, normalizeLayers } from './data.js?v=3';
-import * as B from './builders.js?v=10';
+import * as B from './builders.js?v=12';
 import { initTextures, updateWater, textureStatus, flickerGlow }
-  from './materials.js?v=10';
-import { buildLife } from './life.js?v=3';
+  from './materials.js?v=11';
+import { buildLife } from './life.js?v=4';
 import { planProps, loadProps } from './props.js?v=2';
 import { networkCensus } from './networks.js?v=1';
 import { Player } from './player.js';
@@ -60,7 +60,7 @@ async function boot() {
 
   const territory = territoryField(region.settlements.map(s => ({
     ...s, x: s.x, y: s.y })));
-  const ctx = { heightAt, territory, waterLevel: cfg.waterLevel };
+  const ctx = { heightAt, territory, waterLevel: cfg.waterLevel, spawn: cfg.spawn };
 
   // ---- renderer / scene ----
   const box = $('scene');
@@ -81,18 +81,21 @@ async function boot() {
   const scene = new THREE.Scene();
   // Noxious grade: sickly green-violet air, fog closing sooner,
   // sun dulled to a bruised glow. Despair is the weather here.
-  scene.background = new THREE.Color(0x232b26);
-  scene.fog = new THREE.Fog(0x27302a, 420, 5200);
+  scene.background = new THREE.Color(0x2c3a30);
+  // Exponential noxious fog: linear 420-5200 fog contributed
+  // nothing inside the first frame. Exp2 closes the town in
+  // sickly green by a few hundred metres, sky matches.
+  scene.fog = new THREE.FogExp2(0x35493b, 0.0028);
   const camera = new THREE.PerspectiveCamera(58, box.clientWidth / box.clientHeight, 0.1, 30000);
   // Fill light so shadow-side walls read textured, not near-black:
   // bright hemisphere with a warm (not dark-brown) ground bounce,
   // a soft ambient, and an IBL environment the PBR surfaces'
   // envMapIntensity can actually use.
-  scene.add(new THREE.HemisphereLight(0xa8b89a, 0x4a3c34, 1.15));
-  scene.add(new THREE.AmbientLight(0x7a7a8e, 0.24));
+  scene.add(new THREE.HemisphereLight(0x93a884, 0x37302a, 1.0));
+  scene.add(new THREE.AmbientLight(0x7a6a9e, 0.34));
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  const sun = new THREE.DirectionalLight(0xd8c49a, 1.85);
+  const sun = new THREE.DirectionalLight(0xc2cf9c, 1.55);
   sun.castShadow = true;
   sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048);
   Object.assign(sun.shadow.camera,
@@ -113,6 +116,8 @@ async function boot() {
   const far = B.buildTerrain(ctx,
     { x0: hf.xMin, x1: hf.xMax, y0: hf.yMin, y1: hf.yMax }, 129, 2.5);
   scene.add(far, near);
+  const spawnStreet = B.buildSpawnStreet(ctx);
+  if (spawnStreet) scene.add(spawnStreet);
   const terrainEntity = new Entity('Terrain', regionEntity);
   terrainEntity.add(Components.renderable(near, Infinity));
 
@@ -254,7 +259,7 @@ async function boot() {
     const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.13),
       new THREE.MeshBasicMaterial({ color: 0xffc46b }));
     lamp.position.set(0.45, 1.05, -0.35);
-    const glow = new THREE.PointLight(0xffb85c, 14, 17, 1.8);
+    const glow = new THREE.PointLight(0xff9a4d, 5, 15, 1.8);
     glow.position.copy(lamp.position);
     figure.add(cloak, head, hood, lamp, glow);
   }
@@ -264,7 +269,7 @@ async function boot() {
   const input = new Input();
   input.attachKeyboard();
   input.attachMouseLook(renderer.domElement);
-  let camDist = 9, firstPerson = false, paused = false;
+  let camDist = 10.5, firstPerson = false, paused = false;
   renderer.domElement.addEventListener('wheel', e => {
     camDist = Math.max(3.5, Math.min(20, camDist + Math.sign(e.deltaY) * 1.2));
   }, { passive: true });

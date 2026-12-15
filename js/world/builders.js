@@ -20,12 +20,12 @@ import earcut from 'earcut';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, clothMaterial,
-} from './materials.js?v=10';
+} from './materials.js?v=11';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
-  decayProfile, hash2, kitForMotif,
-} from './surfaces.js?v=8';
+  decayProfile, hash2, kitForMotif, openingDecay,
+} from './surfaces.js?v=10';
 
 export const CHUNK = 500;
 export const chunkKey = (x, y) => Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK);
@@ -183,6 +183,7 @@ export function buildTerrain(ctx, bounds, n, drop = 0) {
 // everything still buckets by surface inside the chunk.
 export function buildBuildings(ctx, buildings) {
   if (!buildings.length) return null;
+  const forcedDecay = openingDecay(buildings, ctx.spawn);
   const buckets = new Buckets();
   const wallTones = [0x8a6a4a, 0x9a7a56, 0x7a5c40, 0xa8895e, 0x86755c]
     .map(h => new THREE.Color(h));
@@ -246,7 +247,7 @@ export function buildBuildings(ctx, buildings) {
     const base = b.ground - 0.6, top = b.ground + b.height;
     const skin = ctx.territory.dominantAt(b.cx, b.cy);
     const kit = kitForMotif(skin.motif);
-    const decay = decayProfile(b.cx, b.cy);
+    const decay = forcedDecay.get(b.cx + ',' + b.cy) || decayProfile(b.cx, b.cy);
     const roofHex = skin.roof[Math.floor(hash2(b.cx, b.cy, 44) * skin.roof.length)
       % skin.roof.length];
     let area2 = 0;
@@ -256,8 +257,8 @@ export function buildBuildings(ctx, buildings) {
     }
     const area = Math.abs(area2) / 2;
     const wallSurface = pickWallSurface({
-      cx: b.cx, cy: b.cy, area, height: b.height, motif: skin.motif });
-    const roofSurface = pickRoofSurface({ cx: b.cx, cy: b.cy, area, roofHex });
+      cx: b.cx, cy: b.cy, area, height: b.height, motif: skin.motif, decay });
+    const roofSurface = pickRoofSurface({ cx: b.cx, cy: b.cy, area, roofHex, decay });
     // Darken + desaturate the roof tint: the shingle diffuse is a
     // warm weathered tan and the warm skin tint over it read
     // straw-brown at street distance. Shingle goes dark grey-brown,
@@ -380,20 +381,34 @@ export function buildBuildings(ctx, buildings) {
       // the slope plane and bare rafters spanning the gap.
       // Collapsed roofs also cave: one segment range drops
       // toward the eave as a fallen slope, fascia gone there.
-      const patchCount = decay.roofState === 'collapsed' ? 3
+      // Forced opening buildings: every missing section on the
+      // slope facing spawn, most of the slope gone. A hole on
+      // the far slope is invisible from the street — that is
+      // exactly how ruined roofs audited as intact.
+      const facingSide = decay.forced && ctx.spawn
+        ? ((vx * ctx.spawn.x + vy * ctx.spawn.y) >= bMid ? 1 : -1) : 0;
+      const patchCount = decay.forced ? 3
+        : decay.roofState === 'collapsed' ? 3
         : decay.roofState === 'ruined' ? 2
         : decay.roofState === 'weathered'
           ? (hash2(b.cx, b.cy, 130) < 0.65 ? 1 : 0) : 0;
       const patches = [];
       for (let pi = 0; pi < patchCount; pi++) {
-        const pSide = hash2(b.cx + pi * 7, b.cy, 131) < 0.5 ? -1 : 1;
-        const segSpan = decay.roofState === 'collapsed'
-          ? 1 + Math.floor(hash2(b.cx, b.cy + pi, 132) * 2) : 1;
-        const s0 = Math.floor(hash2(b.cx + pi, b.cy + pi * 3, 133)
-          * Math.max(1, segs - segSpan + 1));
-        const rFrac = 0.45 + hash2(b.cx, b.cy + pi * 5, 134) * 0.55;
-        const r0 = Math.floor(hash2(b.cx + pi * 11, b.cy, 135)
-          * Math.max(1, rows * (1 - rFrac)));
+        const pSide = decay.forced ? facingSide
+          : hash2(b.cx + pi * 7, b.cy, 131) < 0.5 ? -1 : 1;
+        const segSpan = decay.forced
+          ? Math.max(2, Math.ceil(segs * 0.55))
+          : decay.roofState === 'collapsed'
+            ? 1 + Math.floor(hash2(b.cx, b.cy + pi, 132) * 2) : 1;
+        const s0 = decay.forced
+          ? Math.min(Math.max(0, segs - segSpan), pi)
+          : Math.floor(hash2(b.cx + pi, b.cy + pi * 3, 133)
+            * Math.max(1, segs - segSpan + 1));
+        const rFrac = decay.forced ? 0.92
+          : 0.45 + hash2(b.cx, b.cy + pi * 5, 134) * 0.55;
+        const r0 = decay.forced ? 0
+          : Math.floor(hash2(b.cx + pi * 11, b.cy, 135)
+            * Math.max(1, rows * (1 - rFrac)));
         patches.push({ side: pSide, s0, s1: s0 + segSpan - 1,
                        r0, r1: Math.min(rows - 1, r0 + Math.ceil(rows * rFrac)) });
       }
@@ -401,7 +416,8 @@ export function buildBuildings(ctx, buildings) {
         p.side === side && s >= p.s0 && s <= p.s1
         && row >= p.r0 && row <= p.r1);
       const cave = decay.roofState === 'collapsed' ? {
-        side: hash2(b.cx, b.cy, 136) < 0.5 ? -1 : 1,
+        side: decay.forced ? facingSide
+          : hash2(b.cx, b.cy, 136) < 0.5 ? -1 : 1,
         s0: Math.floor(hash2(b.cx, b.cy, 137) * Math.max(1, segs - 1)),
       } : null;
       if (cave) cave.s1 = Math.min(segs - 1, cave.s0 + 1);
@@ -435,9 +451,13 @@ export function buildBuildings(ctx, buildings) {
             const c = [at(a0, 1), at(a1, 1), at(a1, 0), at(a0, 0)]
               .map(p => [p[0], p[1] - 0.55, p[2]]);
             const uv = [[u0, vEave], [u1, vEave], [u1, 0], [u0, 0]];
-            if (side < 0) quad(under, c, uv, [0.045, 0.038, 0.032]);
+            // Forced opening roofs: dull red glow in the
+            // interior under the missing slope, not just black.
+            const underTint = decay.forced && side === facingSide
+              ? [0.30, 0.045, 0.03] : [0.045, 0.038, 0.032];
+            if (side < 0) quad(under, c, uv, underTint);
             else quad(under, [c[1], c[0], c[3], c[2]],
-                      [uv[1], uv[0], uv[3], uv[2]], [0.045, 0.038, 0.032]);
+                      [uv[1], uv[0], uv[3], uv[2]], underTint);
           }
           // Rafters spanning each missing section: bare timbers
           // ridge-to-eave across the gap, some snapped short.
@@ -547,7 +567,7 @@ export function buildBuildings(ctx, buildings) {
     }
     // Horned ridge finials: curved dark timbers at the gable
     // apexes on a share of houses — silhouettes against the sky.
-    if (!plan.flat && hash2(b.cx, b.cy, 142) < 0.34) {
+    if (!plan.flat && (decay.forced || hash2(b.cx, b.cy, 142) < 0.34)) {
       const hb = buckets.get('dead_bark#horn');
       for (const end of [plan.aMin, plan.aMax]) {
         const apex = [plan.ux * end + plan.vx * ((plan.bMin + plan.bMax) / 2),
@@ -571,13 +591,29 @@ export function buildBuildings(ctx, buildings) {
     }
     // Occult sigil scratched glowing on some walls (violet for
     // demonic kits, ember-red elsewhere): a small diamond mark.
-    if (longest && hash2(b.cx, b.cy, 143) < 0.20) {
-      const { p, q, edge } = longest;
+    if (longest && (decay.forced || hash2(b.cx, b.cy, 143) < 0.20)) {
+      // Forced: sigil on the wall facing spawn, large enough
+      // to read across the street.
+      let sigilEdge = longest;
+      if (decay.forced && ctx.spawn) {
+        let bestScore = -2;
+        for (let i2 = 0; i2 < pts.length; i2++) {
+          const p2 = pts[i2], q2 = pts[(i2 + 1) % pts.length];
+          const e2 = Math.hypot(q2[0] - p2[0], q2[1] - p2[1]);
+          if (e2 < 3) continue;
+          const nx2 = (q2[1] - p2[1]) / e2, ny2 = -(q2[0] - p2[0]) / e2;
+          const mx = (p2[0] + q2[0]) / 2, my = (p2[1] + q2[1]) / 2;
+          const dl = Math.hypot(ctx.spawn.x - mx, ctx.spawn.y - my) || 1;
+          const score = (nx2 * (ctx.spawn.x - mx) + ny2 * (ctx.spawn.y - my)) / dl;
+          if (score > bestScore) { bestScore = score; sigilEdge = { p: p2, q: q2, edge: e2 }; }
+        }
+      }
+      const { p, q, edge } = sigilEdge;
       const nx = (q[1] - p[1]) / edge, ny = -(q[0] - p[0]) / edge;
       const f = 0.3 + hash2(b.cx, b.cy, 144) * 0.4;
       const cxp = p[0] + (q[0] - p[0]) * f + nx * 0.07;
       const cyp = p[1] + (q[1] - p[1]) * f + ny * 0.07;
-      const cy = b.ground + 1.9, r = 0.34;
+      const cy = b.ground + (decay.forced ? 2.6 : 1.9), r = decay.forced ? 0.62 : 0.34;
       const sb = buckets.get(kit === 'demonic-cyberpunk' ? 'glow:sigil' : 'glow:blood');
       const dx = (q[0] - p[0]) / edge, dy = (q[1] - p[1]) / edge;
       const ptS = (along, up) => [cxp + dx * along, up, cyp + dy * along];
@@ -813,9 +849,9 @@ export function buildRoads(ctx, roads) {
     // (mud 118,98,72; ash 93,92,88) and tintOf() normalises
     // brightness to ~1, so streets rendered pale clean strips.
     // Explicit dark multipliers instead — no normalisation.
-    const dark = surface === 'cobble' || surface === 'worn_stone' ? 0.46 : 0.32;
+    const dark = surface === 'cobble' || surface === 'worn_stone' ? 0.38 : 0.23;
     const tint = [dark, dark * 0.92, dark * 0.82];
-    const ashTint = [0.30, 0.29, 0.27];
+    const ashTint = [0.22, 0.21, 0.20];
     const half = width / 2, pts = road.p;
     let along = 0;
     for (let i = 0; i + 1 < pts.length; i++) {
@@ -863,7 +899,7 @@ export function buildRoads(ctx, roads) {
               [x1 + ux2 * (offC - rw), h1 + 0.035, y1 + uy2 * (offC - rw)]];
             for (const c of corners) {
               rb.pos.push(c[0], c[1], -c[2]);
-              rb.col.push(0.42, 0.40, 0.38);
+              rb.col.push(0.20, 0.19, 0.18);
             }
             const rv0 = wrapUv(along / rutTile, 64);
             const rv1 = rv0 + (len / steps) / rutTile;
@@ -883,7 +919,7 @@ export function buildRoads(ctx, roads) {
               [x1 + ux2 * -pw, h1 + 0.045, y1 + uy2 * -pw]];
             for (const c of corners) {
               rb.pos.push(c[0], c[1], -c[2]);
-              rb.col.push(0.30, 0.38, 0.34);
+              rb.col.push(0.16, 0.24, 0.20);
             }
             rb.uv.push(0, 0, 0.5, 0, 0.5, 0.5, 0, 0.5);
             rb.idx.push(rb.vi, rb.vi + 1, rb.vi + 2,
@@ -919,6 +955,107 @@ export function buildRoads(ctx, roads) {
         }
         along += len / steps;
       }
+    }
+  }
+  return buckets.build({ ao: false, receiveShadow: true });
+}
+
+
+// ---- Opening street: guaranteed dark mud + blighted apron ----
+// Spawn audits: foreground bright orange dirt, green grass, no
+// ruts — the player stood on terrain beside the road ribbon and
+// the carried lamp washed it amber. The opening street is laid
+// explicitly along spawn facing: blighted ash apron under the
+// first frame, dark rutted mud ribbon through it, debris in the
+// roadway. Every region spawn gets the same first frame.
+export function buildSpawnStreet(ctx) {
+  if (!ctx.spawn) return null;
+  const buckets = new Buckets();
+  const { x: sx, y: sy, yaw = 0 } = ctx.spawn;
+  const fx = Math.sin(yaw), fy = Math.cos(yaw);
+  const rx = Math.cos(yaw), ry = -Math.sin(yaw);
+  const at = (d, lat, lift) => {
+    const x = sx + fx * d + rx * lat, y = sy + fy * d + ry * lat;
+    return [x, Math.max(ctx.heightAt(x, y), ctx.waterLevel - 0.2) + lift, y];
+  };
+  const quad = (bucket, corners, uvs, tint) => {
+    corners.forEach(c => {
+      bucket.pos.push(c[0], c[1], -c[2]);
+      bucket.col.push(tint[0], tint[1], tint[2]);
+    });
+    for (const t of uvs) bucket.uv.push(t[0], t[1]);
+    bucket.idx.push(bucket.vi, bucket.vi + 1, bucket.vi + 2,
+                    bucket.vi, bucket.vi + 2, bucket.vi + 3);
+    bucket.vi += 4;
+  };
+  // Blighted apron: draped grid, ragged radius, ash-dark with
+  // poison-green variation. Covers the green/bright foreground.
+  const apron = buckets.get('ash_dirt#apron');
+  const aTile = fallbackTiling('ash_dirt');
+  const CELL = 4, EXT = 64;
+  for (let d = -20; d < EXT; d += CELL) for (let lat = -EXT; lat < EXT; lat += CELL) {
+    const cd = d + CELL / 2 - 14, cl = lat + CELL / 2;
+    const dist = Math.hypot(cd, cl);
+    const ang = Math.atan2(cl, cd);
+    const rag = 40 + hash2(Math.round(ang * 9), 3, 171) * 18;
+    if (dist > rag) continue;
+    const v = 0.20 + hash2(d, lat, 172) * 0.13;
+    const tint = hash2(d, lat, 173) < 0.22
+      ? [v * 0.75, v * 1.05, v * 0.8] : [v, v * 0.96, v * 0.88];
+    const c = [at(d, lat, 0.07), at(d, lat + CELL, 0.07),
+               at(d + CELL, lat + CELL, 0.07), at(d + CELL, lat, 0.07)];
+    quad(apron, c, c.map(p => [p[0] / aTile, p[2] / aTile]), tint);
+  }
+  // Mud ribbon through the apron, ruts + puddles + debris.
+  const mud = buckets.get('mud#spawnstreet');
+  const rut = buckets.get('wet_rut#spawnstreet');
+  const mTile = fallbackTiling('mud'), rTile = fallbackTiling('wet_rut');
+  const HALF = 3.4;
+  for (let d = -16; d < 84; d += 4) {
+    const v0 = wrapUv(d / mTile, 64), v1 = v0 + 4 / mTile;
+    quad(mud, [at(d, -HALF, 0.15), at(d, HALF, 0.15),
+               at(d + 4, HALF, 0.15), at(d + 4, -HALF, 0.15)],
+         [[-HALF / mTile, v0], [HALF / mTile, v0],
+          [HALF / mTile, v1], [-HALF / mTile, v1]],
+         [0.21, 0.19, 0.17]);
+    for (const sideSign of [-1, 1]) {
+      const off = sideSign * 0.9 + (hash2(d, sideSign, 174) - 0.5) * 0.3;
+      const rw = 0.42;
+      quad(rut, [at(d, off - rw, 0.19), at(d, off + rw, 0.19),
+                 at(d + 4, off + rw, 0.19), at(d + 4, off - rw, 0.19)],
+           [[0, v0], [0.2, v0], [0.2, v1], [0, v1]],
+           [0.17, 0.17, 0.16]);
+    }
+    if (hash2(d, 7, 175) < 0.45) { // poisoned puddle
+      const pw = 1.6 + hash2(d, 8, 176) * 1.4;
+      quad(rut, [at(d, -pw, 0.20), at(d, pw, 0.20),
+                 at(d + 4, pw, 0.20), at(d + 4, -pw, 0.20)],
+           [[0, 0], [0.6, 0], [0.6, 0.6], [0, 0.6]],
+           [0.15, 0.23, 0.19]);
+    }
+    if (hash2(d, 9, 177) < 0.8) { // debris in the roadway
+      const lat = (hash2(d, 10, 178) - 0.5) * 5.4;
+      const c = at(d + 2, lat, 0.16);
+      const db = buckets.get(hash2(d, 11, 179) < 0.6
+        ? 'ruined_stone#rubble' : 'rotting_wood#debris');
+      const r = 0.4 + hash2(d, 12, 180) * 0.8;
+      chunkLike(db, c, r, hash2(d, 13, 181) * 6.28);
+    }
+  }
+  function chunkLike(bucket, c, r, rot) {
+    const tile = fallbackTiling('ruined_stone');
+    const apex = [c[0], c[1] + r * 0.6, c[2]];
+    for (let i = 0; i < 3; i++) {
+      const a1 = rot + i * 2.094, a2 = a1 + 2.094;
+      const p1 = [c[0] + Math.cos(a1) * r, c[1], c[2] + Math.sin(a1) * r];
+      const p2 = [c[0] + Math.cos(a2) * r, c[1], c[2] + Math.sin(a2) * r];
+      for (const p of [p1, p2, apex]) {
+        bucket.pos.push(p[0], p[1], -p[2]);
+        bucket.col.push(0.42, 0.40, 0.37);
+        bucket.uv.push(p[0] / tile, p[2] / tile);
+      }
+      bucket.idx.push(bucket.vi, bucket.vi + 1, bucket.vi + 2);
+      bucket.vi += 3;
     }
   }
   return buckets.build({ ao: false, receiveShadow: true });

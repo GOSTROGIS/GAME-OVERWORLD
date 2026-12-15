@@ -220,6 +220,40 @@ export function decayProfile(cx, cy) {
   };
 }
 
+
+// Opening-cone guarantee (spawn audits kept failing on pixels,
+// not averages): town-wide decay majority still left the first
+// frame to chance — patches on far slopes, a sound roof in the
+// middle of the street. The nearest buildings in the spawn cone
+// are forced roof-collapsed/ruined, walls at most ruined (stone
+// stands, roof is gone — physically ordered), and builders put
+// the missing sections on the slope facing spawn. Pure: tests
+// pin the cone stats for every region spawn.
+export function openingDecay(buildings, spawn, count = 8) {
+  const out = new Map();
+  if (!spawn) return out;
+  const fx = Math.sin(spawn.yaw || 0), fy = Math.cos(spawn.yaw || 0);
+  const cone = buildings.map(b => {
+    const dx = b.cx - spawn.x, dy = b.cy - spawn.y;
+    const d = Math.hypot(dx, dy);
+    return { b, d, dot: d ? (dx * fx + dy * fy) / d : 0 };
+  }).filter(c => c.d < 110 && c.dot > 0.2)
+    .sort((a, b2) => a.d - b2.d).slice(0, count);
+  cone.forEach(({ b }, rank) => {
+    const base = decayProfile(b.cx, b.cy);
+    out.set(b.cx + ',' + b.cy, {
+      ...base, forced: true, rank,
+      level: 0.92, roofLevel: 1, wallLevel: 0.55,
+      roofState: rank < 5 ? 'collapsed' : 'ruined',
+      wallState: rank < 2 ? 'ruined' : 'weathered',
+      state: rank < 2 ? 'ruined' : 'weathered',
+      sag: 0.9 + base.sag, jitter: Math.max(base.jitter, 0.45),
+      holeChance: 0.9,
+    });
+  });
+  return out;
+}
+
 const WALL_POOL = [ // [surface, cumulative weight]
   ['timber_planks', 0.34], ['plaster', 0.56], ['brick', 0.72],
   ['stone_wall', 0.88], ['moss_stone', 1.0],
@@ -239,8 +273,8 @@ const RUINED_FORM = {
   demonic_obsidian: 'blackened_metal',
 };
 
-export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '' }) {
-  const decay = decayProfile(cx, cy);
+export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null }) {
+  const decay = decayIn || decayProfile(cx, cy);
   const accent = accentForMotif(motif);
   let surface;
   if (accent && hash2(cx, cy, 41) < 0.16) surface = accent;
@@ -270,8 +304,8 @@ export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '' }) 
 // lean thatch; a hash share keeps a street from going uniform.
 // Ruined and collapsed roofs wear broken_roof instead — patched,
 // holed, and sagging in the geometry to match.
-export function pickRoofSurface({ cx, cy, area = 100, roofHex = 0x4a3826 }) {
-  const decay = decayProfile(cx, cy);
+export function pickRoofSurface({ cx, cy, area = 100, roofHex = 0x4a3826, decay: decayIn = null }) {
+  const decay = decayIn || decayProfile(cx, cy);
   const brokenP = decay.roofState === 'collapsed' ? 0.97
     : decay.roofState === 'ruined' ? 0.88
     : decay.roofState === 'weathered' ? 0.58 : 0.10;

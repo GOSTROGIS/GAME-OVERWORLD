@@ -21,7 +21,7 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=8';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=10';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;
@@ -488,11 +488,11 @@ export function terrainMaterial(waterLevel) {
         // dark in linear terms. Sickly green-violet cast overall.
         vec3 hmGrassTex = texture2D(uGrassDiff, vGroundUv / uTiling.x).rgb;
         float hmGrassLum = dot(hmGrassTex, vec3(0.2126, 0.7152, 0.0722));
-        vec3 hmGrassCol = mix(hmGrassTex, vec3(hmGrassLum), 0.88)
-                        * vec3(0.46, 0.52, 0.40);
+        vec3 hmGrassCol = mix(hmGrassTex, vec3(hmGrassLum), 0.95)
+                        * vec3(0.36, 0.42, 0.32);
         float hmDeadN = hmNoise(vGroundUv / 13.0) * 0.6
                       + hmNoise(vGroundUv / 4.5) * 0.4;
-        float hmDead = step(0.38, hmDeadN);
+        float hmDead = step(0.28, hmDeadN);
         hmGrassCol = mix(hmGrassCol, vec3(0.050, 0.042, 0.028)
           * (0.7 + 0.7 * hmNoise(vGroundUv / 3.0)), hmDead * 0.94);
         // Poisoned sheen patches: violet-green iridescence where
@@ -502,8 +502,8 @@ export function terrainMaterial(waterLevel) {
                          hmPoison * 0.55);
         vec3 hmForestTex = texture2D(uForestDiff, hmRot(vGroundUv, 0.7) / uTiling.y).rgb;
         float hmForestLum = dot(hmForestTex, vec3(0.2126, 0.7152, 0.0722));
-        vec3 hmForestCol = mix(hmForestTex, vec3(hmForestLum), 0.82)
-                         * vec3(0.42, 0.48, 0.38);
+        vec3 hmForestCol = mix(hmForestTex, vec3(hmForestLum), 0.90)
+                         * vec3(0.34, 0.40, 0.31);
         hmForestCol = mix(hmForestCol, vec3(0.040, 0.036, 0.026),
                           hmDead * 0.9);
         vec3 hmAlbedo =

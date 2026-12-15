@@ -8,8 +8,8 @@
 // the CPU for a few dozen bodies: phone-cheap by design.
 
 import * as THREE from 'three';
-import { hash2 } from './surfaces.js?v=8';
-import { clothMaterial, glowMaterial } from './materials.js?v=10';
+import { hash2 } from './surfaces.js?v=10';
+import { clothMaterial, glowMaterial } from './materials.js?v=11';
 
 // Cloak colours by trade: mourning black and penny gold carry
 // Cairnmarket; each trade keeps a muted working colour.
@@ -179,7 +179,7 @@ export function buildLife(ctx, spawns,
       phase: hash2(s.p[0], s.p[1], 162) * 10,
     }));
   // Chimneys over the opening street, guaranteed in frame.
-  for (const [d, lat] of [[18, 5], [30, -6], [42, 6], [24, -5]]) {
+  for (const [d, lat] of [[13, -4.5], [21, 5], [33, -6], [27, -5]]) {
     const [x, y] = ahead(d, lat);
     emitters.unshift({ x, y, steam: false, phase: d * 0.37 });
   }
@@ -193,8 +193,10 @@ export function buildLife(ctx, spawns,
     smokeAlpha = new Float32Array(total);
     const smokeCol = new Float32Array(total * 3);
     emitters.forEach((em, ei) => {
-      // Noxious dark smoke; steam sickly pale-green.
-      const c = em.steam ? [0.55, 0.62, 0.55] : [0.10, 0.09, 0.10];
+      // Smoke must contrast the dark scene or it is invisible
+      // (audit: no plume). Pale sickly grey-green, lit by the
+      // bruised sun; steam paler still.
+      const c = em.steam ? [0.66, 0.73, 0.65] : [0.56, 0.62, 0.55];
       for (let i = 0; i < PER; i++) smokeCol.set(c, (ei * PER + i) * 3);
     });
     const g = new THREE.BufferGeometry();
@@ -258,12 +260,38 @@ export function buildLife(ctx, spawns,
   }
   const ashTex = ashCanvas ? new THREE.CanvasTexture(ashCanvas) : null;
   const ash = new THREE.Points(ashGeo, new THREE.PointsMaterial({
-    color: 0xb8a888, size: 0.42, transparent: true, opacity: 0.6,
+    color: 0xa8a294, size: 0.42, transparent: true, opacity: 0.6,
     map: ashTex, alphaTest: 0.01,
     depthWrite: false, sizeAttenuation: true,
   }));
   ash.frustumCulled = false;
   group.add(ash);
+
+  // ---- noxious mist banks over the opening street ----
+  // Fog at 420 m never reaches the first frame (audit: no
+  // sickly fog). Low pale-green vapour drifting through the
+  // street itself, soft sprites, wraps around the player.
+  const MIST = touch ? 46 : 80;
+  const mistPos = new Float32Array(MIST * 3);
+  const mistSeed = new Float32Array(MIST * 2);
+  {
+    const rand = rng(4242);
+    for (let i = 0; i < MIST; i++) {
+      mistPos.set([(rand() - 0.5) * 130, 0.6 + rand() * 3.2,
+                   (rand() - 0.5) * 130], i * 3);
+      mistSeed.set([rand() * 10, 0.5 + rand()], i * 2);
+    }
+  }
+  const mistGeo = new THREE.BufferGeometry();
+  mistGeo.setAttribute('position', new THREE.Float32BufferAttribute(mistPos, 3));
+  const mist = new THREE.Points(mistGeo, new THREE.PointsMaterial({
+    color: 0x9db89b, size: 13, transparent: true, opacity: 0.13,
+    map: ashTex, alphaTest: 0.005, depthWrite: false,
+    sizeAttenuation: true,
+  }));
+  mist.frustumCulled = false;
+  mist.renderOrder = 4;
+  group.add(mist);
 
   // ---- birds: dark wings circling over town and river ----
   const BIRDS = touch ? 10 : 16;
@@ -391,7 +419,7 @@ export function buildLife(ctx, spawns,
 
     if (smoke) {
       emitters.forEach((em, ei) => {
-        const g = Math.max(ctx.heightAt(em.x, em.y), ctx.waterLevel) + 7.2;
+        const g = Math.max(ctx.heightAt(em.x, em.y), ctx.waterLevel) + 8.6;
         for (let i = 0; i < PER; i++) {
           const f = ((t * 0.055 + em.phase + i / PER) % 1);
           const drift = f * f * 30;
@@ -401,8 +429,8 @@ export function buildLife(ctx, spawns,
             g + f * 23,
             -(em.y + Math.cos(f * 7 + em.phase) * (0.5 + f * 3.4) - drift * 0.3),
           ], j * 3);
-          smokeSize[j] = 2.2 + f * 10.5;
-          smokeAlpha[j] = 0.62 * Math.sin(Math.PI * Math.min(1, f * 1.15));
+          smokeSize[j] = 3.4 + f * 11.5;
+          smokeAlpha[j] = 0.85 * Math.sin(Math.PI * Math.min(1, f * 1.15));
         }
       });
       smoke.geometry.getAttribute('position').needsUpdate = true;
@@ -423,6 +451,18 @@ export function buildLife(ctx, spawns,
       if (ashPos[j + 2] < -55) ashPos[j + 2] += 110;
     }
     ash.geometry.getAttribute('position').needsUpdate = true;
+    mist.position.set(player.x + Math.sin(yaw) * 22,
+      Math.max(ctx.heightAt(player.x, player.y), ctx.waterLevel),
+      -(player.y + Math.cos(yaw) * 22));
+    for (let i = 0; i < MIST; i++) {
+      const j = i * 3;
+      mistPos[j] += dt * mistSeed[i * 2 + 1] * 1.4;
+      mistPos[j + 2] += dt * Math.sin(t * 0.22 + mistSeed[i * 2]) * 0.9;
+      if (mistPos[j] > 65) mistPos[j] -= 130;
+      if (mistPos[j + 2] > 65) mistPos[j + 2] -= 130;
+      if (mistPos[j + 2] < -65) mistPos[j + 2] += 130;
+    }
+    mist.geometry.getAttribute('position').needsUpdate = true;
 
     for (let i = 0; i < BIRDS; i++) {
       const flock = flocks[i % flocks.length];

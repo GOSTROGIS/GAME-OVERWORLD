@@ -119,6 +119,28 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
     ok(broken > 380 && broken < 500, `broken roofs majority, roofs fail first ${broken}/530`);
     ok(ruinedWalls > 140 && ruinedWalls < broken, `walls crumble after roofs ${ruinedWalls}/530`);
   }
+  // opening cone: nearest spawn buildings forced roof-gone,
+  // walls at most ruined — first frame, not town average
+  {
+    const fs = await import('node:fs');
+    const skel = JSON.parse(fs.readFileSync(
+      new URL('../data/regions/cairnmarket-skeleton.json', import.meta.url)));
+    const cent = p => [p.reduce((s, q) => s + q[0], 0) / p.length,
+                       p.reduce((s, q) => s + q[1], 0) / p.length];
+    const bs = skel.buildings.map(b => { const [cx, cy] = cent(b.p);
+      return { ...b, cx, cy }; });
+    const forced = S.openingDecay(bs, { x: -227, y: 68, yaw: 0.15 });
+    ok(forced.size === 8, `opening cone forced 8, got ${forced.size}`);
+    for (const d of forced.values()) {
+      ok(d.roofState === 'collapsed' || d.roofState === 'ruined',
+        'opening roof collapsed/ruined');
+      ok(d.wallState !== 'collapsed', 'opening wall not collapsed (stone stands)');
+      ok(d.forced && d.sag > 0.9, 'opening sag pronounced');
+    }
+    const collapsed = [...forced.values()]
+      .filter(d => d.roofState === 'collapsed').length;
+    ok(collapsed >= 5, `opening collapsed roofs ${collapsed}/8`);
+  }
   ok(S.roadSurface('primary') === 'cobble' && S.roadSurface('residential') === 'mud'
     && S.roadSurface('track') === 'dirt' && S.roadSurface('path') === 'mud'
     && S.roadSurface('motorway') === 'worn_stone' && S.roadSurface('???') === 'gravel_road',

@@ -5,7 +5,7 @@
 export class Player {
   constructor(spawn, heightAt, colliders, waterLevel) {
     this.x = spawn.x; this.y = spawn.y;
-    this.yaw = spawn.yaw || 0; this.pitch = 0.32;
+    this.yaw = spawn.yaw || 0; this.pitch = 0.20; // roofs/sky in first frame
     this.heightAt = heightAt;
     this.colliders = colliders;
     this.waterLevel = waterLevel;
