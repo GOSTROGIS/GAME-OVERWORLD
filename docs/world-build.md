@@ -119,8 +119,7 @@ close-up surfaces (walls, roofs, timber).
   (130 m box following the player, 2048/1024 map), merged geometry
   per chunk-system, instancing for trees/poles/masts/lanterns.
 - Data is still fetched per-region whole; geometry is what streams.
-  Dense regions need **chunk data packs** (generalized format-5,
-  `docs/pipeline.md`) before they can ship — see rollout gates.
+  Dense regions ship on **chunk data packs** (step 20, below).
 
 ### Entity placement hooks (peoples/forms)
 
@@ -216,7 +215,26 @@ proof bake) shipped 2026-12-15 as walkable regions behind
 `walk.html?r=<slug>` with an in-world road picker: spawn in the
 densest street, water level and tree cover per region, terrain
 bands riding each region's water level, network synthesis centred
-on the spawn street. Dense steps 21–25 stay gated on chunk packs.
+on the spawn street.
+
+Dense steps 20–25 shipped 2026-12-15 behind chunk packs
+(`tools/build_packs.py` → `data/packs/<slug>/`, 500 m packs,
+compact flat arrays, re-encoding of the baked OSM skeleton only):
+the loader fetches the pack index + heightmap + funnels and only
+the packs within 1,750 m of spawn (33–39 packs, a few hundred KB),
+then streams packs ahead of the player. Geometry tiers: full ruin
+detail for buildings within 340 m of the player (the ruin ring
+travels; detail chunks rebuild after 200 m of movement), impostor
+massing (`buildImpostors`, dark walls + flat cap) to 1,750 m,
+time-sliced chunk builds (9 ms/frame), far chunks disposed past
+2,300 m so crossing a city cannot accumulate it in GPU memory.
+Measured headless: detail geometry ~600 verts/building is why the
+ring is tight; impostors ~65 verts/building. Spawns are the
+densest low-ground residential street per city, yaw facing the
+building cone; opening frame, life, props, and purposed utilities
+inherit unchanged. Washhouse Row is the gate; Rushlight Fen,
+Sluice Chapel, Anchor Field, and Pale Measure ride the same
+pipeline.
 
 After step 10, regions stop being separate walks: settlement spawn
 hooks and road corridors join them into one streamed world (the atlas

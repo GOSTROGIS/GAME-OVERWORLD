@@ -8,7 +8,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
-import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=4';
+import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=5';
 import * as B from './builders.js?v=16';
 import { initTextures, updateWater, textureStatus, flickerGlow,
          NOXIOUS_AIR } from './materials.js?v=14';
@@ -129,7 +129,10 @@ async function boot() {
 
   // Terrain LODs: near walkable ground + far country under it.
   const hf = region.heightfield;
-  const near = B.buildTerrain(ctx, { x0: -R, x1: R, y0: -R, y1: R }, 257);
+  const near = B.buildTerrain(ctx, cfg.dense
+    ? { x0: cfg.spawn.x - R, x1: cfg.spawn.x + R,
+        y0: cfg.spawn.y - R, y1: cfg.spawn.y + R }
+    : { x0: -R, x1: R, y0: -R, y1: R }, 257);
   const far = B.buildTerrain(ctx,
     { x0: hf.xMin, x1: hf.xMax, y0: hf.yMin, y1: hf.yMax }, 129, 2.5);
   scene.add(far, near);
@@ -181,10 +184,22 @@ async function boot() {
 
   // ---- chunk streaming ----
   // Features are bucketed into 500 m chunks per system; chunk
-  // geometry builds on approach (budgeted per frame) and each
-  // system's objects cull by their own LOD range.
-  const LOD = { buildings: 2600, roads: 1900, water: 3400, forest: 1500,
-                utilities: 1700, lanterns: 650, layers: 1000 };
+  // geometry builds on approach (time-sliced per frame) and each
+  // system's objects cull by their own LOD range. Dense cities:
+  // full ruin detail inside DETAIL_R, dark impostor massing to
+  // BUILD_R, packs fetched on approach, far chunks disposed so
+  // flying across a city cannot accumulate the whole town in GPU
+  // memory. Fog closes sightlines long before BUILD_R; impostors
+  // are the skyline through the murk.
+  const dense = !!cfg.dense;
+  const DETAIL_R = dense ? 850 : Infinity;
+  const BUILD_R = dense ? 1750 : 3000;
+  const DISPOSE_R = dense ? 2300 : Infinity;
+  const LOD = dense
+    ? { buildings: 1750, roads: 1100, water: 1750, forest: 900,
+        utilities: 900, lanterns: 650, layers: 800 }
+    : { buildings: 2600, roads: 1900, water: 3400, forest: 1500,
+        utilities: 1700, lanterns: 650, layers: 1000 };
   const buckets = {
     buildings: B.bucket(sections[1], b => [b.cx, b.cy]),
     roads: B.bucket(sections[2], r => r.p[0]),
@@ -195,17 +210,30 @@ async function boot() {
     utilPoints: B.bucket(sections[7], p => p.p),
     lanterns: B.bucket(sections[10], s => s.p),
   };
-  const chunkKeys = new Set();
-  for (const m of Object.values(buckets)) for (const k of m.keys()) chunkKeys.add(k);
   const chunks = new Map();
-  for (const key of chunkKeys) {
+  const ensureChunk = key => {
+    let chunk = chunks.get(key);
+    if (chunk) return chunk;
     const [cx, cy] = key.split(',').map(Number);
     const entity = new Entity('Chunk:' + key, regionEntity);
     entity.add(Components.chunk(cx, cy, B.CHUNK));
-    chunks.set(key, { key, cx, cy, entity, group: null, state: 'unloaded',
-      center: [(cx + 0.5) * B.CHUNK, (cy + 0.5) * B.CHUNK] });
-  }
-  const buildChunk = chunk => {
+    chunk = { key, cx, cy, entity, group: null, state: 'unloaded',
+      center: [(cx + 0.5) * B.CHUNK, (cy + 0.5) * B.CHUNK] };
+    chunks.set(key, chunk);
+    return chunk;
+  };
+  for (const m of Object.values(buckets))
+    for (const k of m.keys()) ensureChunk(k);
+  const disposeChunk = chunk => {
+    if (!chunk.group) return;
+    chunk.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    scene.remove(chunk.group);
+    chunk.group = null;
+    chunk.state = 'unloaded';
+    chunk.entity.get('Chunk').state = 'unloaded';
+  };
+  const buildChunk = (chunk, detail) => {
+    disposeChunk(chunk);
     const group = new THREE.Group();
     const add = (obj, lod) => {
       if (!obj) return;
@@ -215,51 +243,80 @@ async function boot() {
       e.add(Components.renderable(obj, lod));
     };
     const k = chunk.key;
-    add(B.buildBuildings(ctx, buckets.buildings.get(k) || []), LOD.buildings);
-    add(B.buildRoads(ctx, buckets.roads.get(k) || []), LOD.roads);
-    add(B.buildWater(ctx, buckets.waterPolys.get(k) || [],
-      buckets.waterLines.get(k) || []), LOD.water);
-    add(B.buildForest(ctx, buckets.forest.get(k) || []), LOD.forest);
-    add(B.buildUtilities(ctx, buckets.utilLines.get(k) || [],
-      buckets.utilPoints.get(k) || []), LOD.utilities);
-    add(B.buildLanterns(ctx, buckets.lanterns.get(k) || []), LOD.lanterns);
+    if (detail && dense) {
+      // Full ruin only near the player (vertex budget: a dense
+      // detail chunk is ~600 verts/building); the rest of the
+      // chunk is impostor massing. Chunk rebuilds as the player
+      // moves (streaming queue), so the ruin ring travels.
+      const list = buckets.buildings.get(k) || [];
+      const near = list.filter(b =>
+        Math.hypot(b.cx - player.x, b.cy - player.y) < 340);
+      const far = list.filter(b =>
+        Math.hypot(b.cx - player.x, b.cy - player.y) >= 340);
+      add(B.buildBuildings(ctx, near), LOD.buildings);
+      add(B.buildImpostors(ctx, far), LOD.buildings);
+      chunk.builtAt = [player.x, player.y];
+    } else {
+      add(detail
+        ? B.buildBuildings(ctx, buckets.buildings.get(k) || [])
+        : B.buildImpostors(ctx, buckets.buildings.get(k) || []),
+        LOD.buildings);
+    }
+    if (detail) {
+      add(B.buildRoads(ctx, buckets.roads.get(k) || []), LOD.roads);
+      add(B.buildWater(ctx, buckets.waterPolys.get(k) || [],
+        buckets.waterLines.get(k) || []), LOD.water);
+      add(B.buildForest(ctx, buckets.forest.get(k) || []), LOD.forest);
+      add(B.buildUtilities(ctx, buckets.utilLines.get(k) || [],
+        buckets.utilPoints.get(k) || []), LOD.utilities);
+      add(B.buildLanterns(ctx, buckets.lanterns.get(k) || []), LOD.lanterns);
+      if (chunk.layerLines) attachLayers(chunk, group);
+    }
     chunk.group = group;
-    chunk.state = 'built';
-    chunk.entity.get('Chunk').state = 'built';
+    chunk.state = detail ? 'detail' : 'impostor';
+    chunk.entity.get('Chunk').state = chunk.state;
     scene.add(group);
   };
-  // Layers arrive late: attach their lines + extra spawn hooks to
-  // whichever chunks already exist, build the rest on approach.
+  function attachLayers(chunk, group = chunk.group) {
+    if (!group) return;
+    const obj = B.buildLayers(ctx, chunk.layerLines || []);
+    if (obj) { obj.userData.lodRange = LOD.layers; group.add(obj); }
+    const lamps = B.buildLanterns(ctx, chunk.layerLamps || []);
+    if (lamps) { lamps.userData.lodRange = LOD.lanterns; group.add(lamps); }
+  }
+  // Layers arrive late: record their lines per chunk; detail
+  // chunks built later pick them up in buildChunk, already-built
+  // detail chunks attach now.
   region.layersPromise.then(layers => {
     const { lines, spawns: extra } = normalizeLayers(layers, cfg);
     addSpawns(extra);
     const lineBuckets = B.bucket(lines, l => l.p[0]);
     const lampBuckets = B.bucket(extra, s => s.p);
     for (const [k, list] of lineBuckets) {
-      let chunk = chunks.get(k);
-      if (!chunk) {
-        const [cx, cy] = k.split(',').map(Number);
-        const entity = new Entity('Chunk:' + k, regionEntity);
-        entity.add(Components.chunk(cx, cy, B.CHUNK));
-        chunk = { key: k, cx, cy, entity, group: null, state: 'unloaded',
-          center: [(cx + 0.5) * B.CHUNK, (cy + 0.5) * B.CHUNK] };
-        chunks.set(k, chunk);
-      }
+      const chunk = ensureChunk(k);
       chunk.layerLines = list;
       chunk.layerLamps = lampBuckets.get(k) || [];
-      if (chunk.state === 'built') attachLayers(chunk);
+      if (chunk.state === 'detail') attachLayers(chunk);
     }
-    function attachLayers(chunk) {
-      const obj = B.buildLayers(ctx, chunk.layerLines || []);
-      if (obj) { obj.userData.lodRange = LOD.layers; chunk.group.add(obj); }
-      const lamps = B.buildLanterns(ctx, chunk.layerLamps || []);
-      if (lamps) { lamps.userData.lodRange = LOD.lanterns; chunk.group.add(lamps); }
-    }
-    // chunks built later pick layers up in buildChunk via this hook
-    const orig = buildChunk;
-    buildChunkHook = chunk => { orig(chunk); attachLayers(chunk); };
   });
-  let buildChunkHook = buildChunk;
+  // Dense pack merge: new chunk data joins buckets + colliders;
+  // geometry builds through the same streaming queue.
+  const mergePack = pack => {
+    const addTo = (map, list, xy) => {
+      for (const f of list) {
+        const k = B.chunkKey(...xy(f));
+        if (!map.has(k)) map.set(k, []);
+        map.get(k).push(f);
+        ensureChunk(k);
+      }
+    };
+    addTo(buckets.buildings, pack.buildings, b => [b.cx, b.cy]);
+    addTo(buckets.roads, pack.roads, r => r.p[0]);
+    addTo(buckets.waterPolys, pack.waterPolygons, p => p[0]);
+    addTo(buckets.waterLines, pack.waterLines, p => p[0]);
+    for (const b of pack.buildings) colliders.add(b.p, b.height, b.ground);
+    sections[1].push(...pack.buildings);
+  };
 
   // ---- player + figure ----
   const player = new Player(cfg.spawn, heightAt, colliders, cfg.waterLevel);
@@ -311,17 +368,29 @@ async function boot() {
   world.addSystem('player', null, (w, dt) => {
     if (!paused) player.update(input, dt);
   });
+  let packFetching = false;
   world.addSystem('streaming', (w, dt) => {
     streamTimer -= dt;
-    // build queue: nearest unbuilt chunks first, 3 per frame budget
+    // Build queue: nearest chunks first, time-sliced so a dense
+    // chunk (hundreds of ruined houses) cannot stall a frame
+    // stack; at least one build per frame so progress never waits.
     const want = [];
     for (const c of chunks.values()) {
-      if (c.state !== 'unloaded') continue;
       const d = Math.hypot(c.center[0] - player.x, c.center[1] - player.y);
-      if (d < 3000) want.push([d, c]);
+      if (c.state === 'unloaded' && d < BUILD_R) want.push([d, c, d < DETAIL_R]);
+      else if (c.state === 'impostor' && d < DETAIL_R - 150) want.push([d, c, true]);
+      else if (dense && c.state === 'detail' && d < DETAIL_R && c.builtAt
+        && Math.hypot(player.x - c.builtAt[0], player.y - c.builtAt[1]) > 200)
+        want.push([d, c, true]);
+      else if (c.state === 'detail' && d > DETAIL_R + 300) disposeChunk(c);
+      else if (c.group && d > DISPOSE_R) disposeChunk(c);
     }
     want.sort((a, b) => a[0] - b[0]);
-    for (const [, c] of want.slice(0, 3)) buildChunkHook(c);
+    const t0 = performance.now();
+    for (const [, c, detail] of want) {
+      buildChunk(c, detail);
+      if (performance.now() - t0 > 9) break;
+    }
     if (streamTimer <= 0) {
       streamTimer = 0.25;
       for (const c of chunks.values()) {
@@ -333,6 +402,14 @@ async function boot() {
       if (propsGroup) for (const obj of propsGroup.children) {
         const c = obj.userData.centre || [0, 0];
         obj.visible = Math.hypot(c[0] - player.x, c[1] - player.y) < 560;
+      }
+      // Dense packs stream in ahead of the player.
+      if (region.packStream && !packFetching) {
+        packFetching = true;
+        region.packStream.fetchAround(player.x, player.y, 3)
+          .then(packs => { packs.forEach(mergePack); })
+          .catch(() => {})
+          .finally(() => { packFetching = false; });
       }
     }
   });
@@ -373,7 +450,15 @@ async function boot() {
                   sections, input, setPaused, textureStatus,
                   life: life.counts, npcs: life.sim.npcs,
                   networks: networkCensus(sections[6], sections[7]),
-                  propsStatus: () => propsStatus };
+                  propsStatus: () => propsStatus,
+                  packs: () => region.packStream
+                    ? region.packStream.loaded.size : null,
+                  chunkStates: () => {
+                    const o = {};
+                    for (const c of chunks.values())
+                      o[c.state] = (o[c.state] || 0) + 1;
+                    return o;
+                  } };
   let last = performance.now(), bob = 0;
   renderer.setAnimationLoop(now => {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;

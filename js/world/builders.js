@@ -906,6 +906,60 @@ export function buildBuildings(ctx, buildings) {
   return group;
 }
 
+// ---- Far building impostors (dense LOD) ----
+// Beyond detail range a city chunk is dark massing only: extruded
+// walls + flat cap, two shared surfaces, no decay geometry. Fog
+// (NOXIOUS_AIR) has eaten most of it by then; this is the skyline
+// silhouette through the murk and from fly height, at a fraction
+// of the vertex cost of buildBuildings.
+export function buildImpostors(ctx, buildings) {
+  if (!buildings.length) return null;
+  const buckets = new Buckets();
+  const wall = buckets.get('spalling_concrete');
+  const roof = buckets.get('broken_roof');
+  const quad = (bucket, corners, tint) => {
+    corners.forEach(c => {
+      bucket.pos.push(c[0], c[1], -c[2]);
+      bucket.col.push(tint[0], tint[1], tint[2]);
+      bucket.uv.push(c[0] / 6, c[1] / 6);
+    });
+    bucket.idx.push(bucket.vi, bucket.vi + 1, bucket.vi + 2,
+                    bucket.vi, bucket.vi + 2, bucket.vi + 3);
+    bucket.vi += 4;
+  };
+  for (const b of buildings) {
+    let pts = b.p; if (pts.length < 3) continue;
+    let signed = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length];
+      signed += p[0] * q[1] - q[0] * p[1];
+    }
+    if (signed < 0) pts = [...pts].reverse();
+    const base = b.ground - 0.6, top = b.ground + b.height;
+    const shade = 0.32 + hash2(b.cx, b.cy, 91) * 0.22;
+    const tint = [shade, shade * 0.97, shade * 0.92];
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length];
+      quad(wall, [[p[0], base, p[1]], [q[0], base, q[1]],
+                  [q[0], top, q[1]], [p[0], top, p[1]]], tint);
+    }
+    // Flat cap fan around the centroid (footprints are near-convex
+    // at impostor distance; earcut cost is not worth it here).
+    const rt = tint.map(c => c * 0.55);
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length];
+      roof.pos.push(b.cx, top, -b.cy, p[0], top, -p[1], q[0], top, -q[1]);
+      for (let j = 0; j < 3; j++) {
+        roof.col.push(rt[0], rt[1], rt[2]);
+        roof.uv.push(0, 0);
+      }
+      roof.idx.push(roof.vi, roof.vi + 1, roof.vi + 2);
+      roof.vi += 3;
+    }
+  }
+  return buckets.build({ ao: false });
+}
+
 // ---- Roads (section 2): draped ribbons by class ----
 // Surface by class; uv u across the width, v along the length in
 // fallback tiles, wrapped per-quad at 64 tiles so kilometre roads

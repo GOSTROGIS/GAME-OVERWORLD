@@ -80,7 +80,29 @@ export const REGIONS = {
   'cinderward': { slug: 'cinderward', title: 'Cinderward',
     tagline: 'Rust on every rail. The hospice bell is iron.', faction: 'Cinderward', playRadius: 3200, trees: 0.4,
     spawn: { x: -203, y: -6, yaw: 2.75 }, waterLevel: 410 },
+  // Dense cities (rollout 21-25): chunk packs, not whole skeletons.
+  // Spawn = densest residential street, yaw facing the building cone.
+  'washhouse-row': { slug: 'washhouse-row', title: 'Washhouse Row',
+    tagline: 'Soap on the wind. The row washes what the inlet brings.', faction: 'Washhouse Row', playRadius: 3200, trees: 0.7, dense: true,
+    spawn: { x: 1536, y: -1090, yaw: 1.92 }, waterLevel: 0.5 },
+  'rushlight-fen': { slug: 'rushlight-fen', title: 'Rushlight Fen',
+    tagline: 'Rushlights burn low over black water.', faction: 'Rushlight Fen', playRadius: 3200, trees: 0.3, dense: true,
+    spawn: { x: -837, y: -1013, yaw: 0.17 }, waterLevel: -4 },
+  'sluice-chapel': { slug: 'sluice-chapel', title: 'Sluice Chapel',
+    tagline: 'The gates groan. The chapel counts the tide.', faction: 'Sluice Chapel', playRadius: 3200, trees: 0.5, dense: true,
+    spawn: { x: 1362, y: 920, yaw: 0.61 }, waterLevel: 0.5 },
+  'anchor-field': { slug: 'anchor-field', title: 'Anchor Field',
+    tagline: 'Rust on the chains. The field holds what the tide left.', faction: 'Anchor Field', playRadius: 3200, trees: 0.3, dense: true,
+    spawn: { x: 2337, y: -1903, yaw: 2.09 }, waterLevel: 0.5 },
+  'pale-measure': { slug: 'pale-measure', title: 'Pale Measure',
+    tagline: 'Weights are checked twice. The salt keeps the difference.', faction: 'Pale Measure', playRadius: 3200, trees: 0.2, dense: true,
+    spawn: { x: 1356, y: -2390, yaw: 3.84 }, waterLevel: 1282 },
 };
+
+// Dense pack streaming radius: packs whose chunk centre sits
+// within this of the player are fetched; geometry detail is far
+// tighter (main.js), fog closes the rest.
+export const PACK_RADIUS = 1750;
 
 const FUNNELS = {
   utilities: 'https://gostrogis.github.io/HOLLOW-MARCH-UTILITIES/data/',
@@ -103,6 +125,7 @@ function rng(seed) {
 
 function scatterTrees(skel, heightAt, radius, buildingAt, cfg) {
   const wl = cfg.waterLevel, treeiness = cfg.trees ?? 1;
+  const [ox, oy] = [cfg.spawn.x, cfg.spawn.y]; // scatter around spawn, not origin
   const rnd = rng(20261215);
   const trees = [];
   const polys = (skel.forest || []).filter(p => p.length > 3).map(p => {
@@ -113,7 +136,7 @@ function scatterTrees(skel, heightAt, radius, buildingAt, cfg) {
   for (let i = 0; i < 26000 && trees.length < 4200 * treeiness && polys.length; i++) {
     const o = polys[Math.floor(rnd() * polys.length)];
     const x = o.x0 + rnd() * (o.x1 - o.x0), y = o.y0 + rnd() * (o.y1 - o.y0);
-    if (Math.abs(x) > radius || Math.abs(y) > radius) continue;
+    if (Math.hypot(x - ox, y - oy) > radius) continue;
     const h = heightAt(x, y);
     if (h < wl + 1 || h > wl + 580) continue;
     if (pointInPolygon(x, y, o.p) && !buildingAt(x, y))
@@ -121,8 +144,8 @@ function scatterTrees(skel, heightAt, radius, buildingAt, cfg) {
   }
   // Slope stands: conifers climb the hills around the town flat.
   for (let i = 0; i < 30000 && trees.length < 6500 * treeiness; i++) {
-    const x = (rnd() * 2 - 1) * radius, y = (rnd() * 2 - 1) * radius;
-    const d = Math.hypot(x, y);
+    const x = ox + (rnd() * 2 - 1) * radius, y = oy + (rnd() * 2 - 1) * radius;
+    const d = Math.hypot(x - ox, y - oy);
     if (d < 420) continue;                       // keep the town clear
     const h = heightAt(x, y);
     if (h < wl + 18 || h > wl + 440) continue;
@@ -134,8 +157,133 @@ function scatterTrees(skel, heightAt, radius, buildingAt, cfg) {
   return trees;
 }
 
+// ---- Dense chunk packs (tools/build_packs.py) ----
+// Expand one pack's flat arrays into the same section records the
+// sparse skeleton adapter produces, so systems never see the seam.
+const unflat = a => {
+  const pts = [];
+  for (let i = 0; i + 1 < a.length; i += 2) pts.push([a[i], a[i + 1]]);
+  return pts;
+};
+export function expandPack(pack, cfg, heightAt) {
+  const buildings = (pack.buildings || []).map(a => {
+    const p = unflat(a.slice(1));
+    const cx = p.reduce((s, q) => s + q[0], 0) / p.length;
+    const cy = p.reduce((s, q) => s + q[1], 0) / p.length;
+    return { p, h: a[0], cx, cy,
+             ground: Math.max(heightAt(cx, cy), cfg.waterLevel + 0.4),
+             height: Math.max(a[0] || 0, 3.2) };
+  });
+  return {
+    chunk: pack.chunk,
+    buildings,
+    roads: (pack.roads || []).map(a => ({ c: a[0], p: unflat(a.slice(1)) })),
+    waterPolygons: (pack.waterPolygons || []).map(unflat),
+    waterLines: (pack.waterLines || []).map(unflat),
+    forest: (pack.forest || []).map(unflat),
+  };
+}
+
+function heightfieldOf(hm, origin) {
+  const [S, W, N, E] = hm.bbox, G = hm.grid;
+  const raw = Uint8Array.from(atob(hm.data), c => c.charCodeAt(0));
+  const kx = 111320 * Math.cos(origin.lat * Math.PI / 180), ky = 110540;
+  return new Heightfield(new Int16Array(raw.buffer), G,
+    (W - origin.lon) * kx, (E - origin.lon) * kx,
+    (S - origin.lat) * ky, (N - origin.lat) * ky);
+}
+
+// Dense load: pack index + heightmap + funnels up front, then only
+// the packs around spawn. packStream.fetchAround(x, y) fetches the
+// rest on approach (main.js streaming system owns the cadence).
+async function loadDense(cfg) {
+  const [index, hm, utilities, businesses] = await Promise.all([
+    getJSON(`data/packs/${cfg.slug}/index.json?v=1`),
+    getJSON(`data/regions/${cfg.slug}-heightmap.json?v=1`),
+    getJSONOrNull(FUNNELS.utilities + cfg.slug + '.json'),
+    getJSONOrNull(FUNNELS.businesses + cfg.slug + '.json'),
+  ]);
+  const layersPromise = getJSONOrNull(FUNNELS.layers + cfg.slug + '.json');
+  const heightfield = heightfieldOf(hm, index.origin);
+  const heightAt = (x, y) => heightfield.heightAt(x, y);
+  const loaded = new Set(), inFlight = new Set();
+  const centreOf = ([cx, cy]) =>
+    [(cx + 0.5) * index.chunkSize, (cy + 0.5) * index.chunkSize];
+  const fetchPack = async ([cx, cy]) => {
+    const k = cx + ',' + cy;
+    loaded.add(k); inFlight.add(k);
+    try {
+      const pack = await getJSON(`data/packs/${cfg.slug}/${cx}_${cy}.json?v=1`);
+      return expandPack(pack, cfg, heightAt);
+    } catch { loaded.delete(k); return null; }
+    finally { inFlight.delete(k); }
+  };
+  const packStream = {
+    index, loaded,
+    // Packs within PACK_RADIUS of (x, y) not yet fetched, nearest
+    // first; caller caps concurrency. Returns expanded packs.
+    async fetchAround(x, y, cap = 2) {
+      const want = index.chunks
+        .filter(c => !loaded.has(c[0] + ',' + c[1]))
+        .map(c => [Math.hypot(centreOf(c)[0] - x, centreOf(c)[1] - y), c])
+        .filter(([d]) => d < PACK_RADIUS)
+        .sort((a, b) => a[0] - b[0]).slice(0, cap);
+      const packs = await Promise.all(want.map(([, c]) => fetchPack(c)));
+      return packs.filter(Boolean);
+    },
+  };
+
+  const initial = [];
+  let batch;
+  while ((batch = await packStream.fetchAround(cfg.spawn.x, cfg.spawn.y, 24)).length)
+    initial.push(...batch);
+
+  const nearSpawn = (x, y, r = PACK_RADIUS) =>
+    Math.hypot(x - cfg.spawn.x, y - cfg.spawn.y) <= r;
+  const buildings = initial.flatMap(p => p.buildings);
+  const bCells = new Map();
+  for (const b of buildings) {
+    const k = Math.floor(b.cx / 40) + ',' + Math.floor(b.cy / 40);
+    if (!bCells.has(k)) bCells.set(k, []);
+    bCells.get(k).push(b);
+  }
+  const buildingAt = (x, y) => {
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const list = bCells.get((Math.floor(x / 40) + i) + ',' + (Math.floor(y / 40) + j));
+      if (list && list.some(b => Math.hypot(b.cx - x, b.cy - y) < 22)) return true;
+    }
+    return false;
+  };
+  const forest = initial.flatMap(p => p.forest);
+  const sections = {
+    1: buildings,
+    2: initial.flatMap(p => p.roads),
+    4: initial.flatMap(p => p.waterPolygons),
+    6: (utilities?.lines || []).filter(l => l.p.some(p => nearSpawn(p[0], p[1]))),
+    7: (utilities?.points || []).filter(p => nearSpawn(p.p[0], p.p[1])),
+    9: initial.flatMap(p => p.waterLines),
+    10: [
+      ...(index.settlements || []).map(s => ({ kind: 'place', name: s.inworld, p: [s.x, s.y] })),
+      ...(businesses?.points || []).filter(p => nearSpawn(p.p[0], p.p[1]))
+        .map(p => ({ kind: 'trade', trade: p.t, p: p.p })),
+    ],
+    11: scatterTrees({ forest }, heightAt, PACK_RADIUS, buildingAt, cfg),
+    13: forest,
+  };
+  const synth = synthesizeTownNetworks({
+    centre: [cfg.spawn.x, cfg.spawn.y],
+    roads: sections[2], spawns: sections[10],
+    existingLines: sections[6], existingPoints: sections[7],
+  });
+  sections[6].push(...synth.lines);
+  sections[7].push(...synth.points);
+  return { cfg, skel: index, heightfield, heightAt, sections, layersPromise,
+           settlements: index.settlements || [], packStream };
+}
+
 export async function loadRegion(slug) {
   const cfg = REGIONS[slug] || REGIONS.cairnmarket;
+  if (cfg.dense) return loadDense(cfg);
   const [skel, hm, utilities, businesses] = await Promise.all([
     getJSON(`data/regions/${cfg.slug}-skeleton.json?v=1`),
     getJSON(`data/regions/${cfg.slug}-heightmap.json?v=1`),
@@ -216,7 +364,9 @@ export async function loadRegion(slug) {
 export function normalizeLayers(layers, cfg) {
   if (!layers) return { lines: [], spawns: [] };
   const R = cfg.playRadius;
-  const inPlay = (x, y) => Math.abs(x) <= R && Math.abs(y) <= R;
+  const inPlay = cfg.dense
+    ? (x, y) => Math.hypot(x - cfg.spawn.x, y - cfg.spawn.y) <= PACK_RADIUS
+    : (x, y) => Math.abs(x) <= R && Math.abs(y) <= R;
   const keep = new Set(['civic', 'historic', 'recreation', 'cemetery',
                         'transport', 'landuse', 'agriculture', 'hydro']);
   const lines = [];
