@@ -20,12 +20,12 @@ import earcut from 'earcut';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, clothMaterial,
-} from './materials.js?v=11';
+} from './materials.js?v=12';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay,
-} from './surfaces.js?v=10';
+} from './surfaces.js?v=11';
 
 export const CHUNK = 500;
 export const chunkKey = (x, y) => Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK);
@@ -114,9 +114,9 @@ export function buildTerrain(ctx, bounds, n, drop = 0) {
     uv.push(x, y);
     if (h < ctx.waterLevel + 0.4) tmp.copy(cBed).lerp(cShore, 0.35);
     else if (h < ctx.waterLevel + 3) tmp.copy(cShore).lerp(cLow, (h - ctx.waterLevel) / 3);
-    else if (h < 470) tmp.copy(cLow).lerp(cForest, Math.min(1, (h - 320) / 150));
-    else if (h < 820) tmp.copy(cForest).lerp(cRock, (h - 470) / 350);
-    else tmp.copy(cRock).lerp(cSnow, Math.min(1, (h - 820) / 260));
+    else if (h < ctx.waterLevel + 150) tmp.copy(cLow).lerp(cForest, Math.min(1, (h - ctx.waterLevel) / 150));
+    else if (h < ctx.waterLevel + 500) tmp.copy(cForest).lerp(cRock, (h - ctx.waterLevel - 150) / 350);
+    else tmp.copy(cRock).lerp(cSnow, Math.min(1, (h - ctx.waterLevel - 500) / 260));
     // slope from the heightfield gradient
     const gx = (heightAt(x + gradD, y) - heightAt(x - gradD, y)) / (2 * gradD);
     const gy = (heightAt(x, y + gradD) - heightAt(x, y - gradD)) / (2 * gradD);
@@ -137,7 +137,7 @@ export function buildTerrain(ctx, bounds, n, drop = 0) {
     // Ash worked into the low ground: grey, desaturated patches
     // where the patch noise runs high near the town flat.
     const ash = smoothstep(0.58, 0.85, patchNoise(x + 900, y - 400))
-      * (1 - smoothstep(430, 620, h)) * smoothstep(ctx.waterLevel + 1, ctx.waterLevel + 8, h);
+      * (1 - smoothstep(ctx.waterLevel + 110, ctx.waterLevel + 300, h)) * smoothstep(ctx.waterLevel + 1, ctx.waterLevel + 8, h);
     if (ash > 0) {
       const grey = (tr + tg + tb) / 3;
       tr += (grey * 0.82 - tr) * ash; tg += (grey * 0.80 - tg) * ash;

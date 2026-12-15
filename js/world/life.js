@@ -8,8 +8,8 @@
 // the CPU for a few dozen bodies: phone-cheap by design.
 
 import * as THREE from 'three';
-import { hash2 } from './surfaces.js?v=10';
-import { clothMaterial, glowMaterial } from './materials.js?v=11';
+import { hash2 } from './surfaces.js?v=11';
+import { clothMaterial, glowMaterial } from './materials.js?v=12';
 
 // Cloak colours by trade: mourning black and penny gold carry
 // Cairnmarket; each trade keeps a muted working colour.

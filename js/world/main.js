@@ -8,13 +8,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
-import { loadRegion, normalizeLayers } from './data.js?v=3';
-import * as B from './builders.js?v=12';
+import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=4';
+import * as B from './builders.js?v=13';
 import { initTextures, updateWater, textureStatus, flickerGlow }
-  from './materials.js?v=11';
-import { buildLife } from './life.js?v=4';
-import { planProps, loadProps } from './props.js?v=2';
-import { networkCensus } from './networks.js?v=1';
+  from './materials.js?v=12';
+import { buildLife } from './life.js?v=5';
+import { planProps, loadProps } from './props.js?v=3';
+import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
 
@@ -55,6 +55,16 @@ async function boot() {
   const region = await loadRegion(slug);
   const { cfg, heightAt, sections } = region;
   document.title = cfg.title + ' · The Hollow March';
+  const pick = $('region-pick');
+  for (const r of Object.values(REGIONS)) {
+    const o = document.createElement('option');
+    o.value = r.slug; o.textContent = r.title;
+    if (r.slug === cfg.slug) o.selected = true;
+    pick.appendChild(o);
+  }
+  pick.addEventListener('change', () => {
+    location.search = '?r=' + pick.value;
+  });
   hud.place.textContent = cfg.title;
   $('tagline').textContent = cfg.tagline;
 

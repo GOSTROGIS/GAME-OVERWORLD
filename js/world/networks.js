@@ -16,7 +16,7 @@
 //   t: power telecom gas water sewer rushlight
 //   k: pole mast cabinet vent valve standpipe hydrant manhole lamp
 
-import { hash2 } from './surfaces.js?v=8';
+import { hash2 } from './surfaces.js?v=11';
 
 export const NETWORK_TYPES = ['power', 'telecom', 'gas', 'water', 'sewer', 'rushlight'];
 
@@ -49,6 +49,8 @@ function sampleRuns(pts, step, offset, centre, radius) {
 
 const nearCount = (points, t, centre, radius) => points.filter(p =>
   p.t === t && Math.hypot(p.p[0] - centre[0], p.p[1] - centre[1]) <= radius).length;
+const nearLines = (lines, t, centre, radius) => lines.filter(l =>
+  l.t === t && l.p.some(p => Math.hypot(p[0] - centre[0], p[1] - centre[1]) <= radius)).length;
 
 // Keep points at least `minDist` apart (first wins), cap the list.
 function thin(points, minDist, cap) {
@@ -102,7 +104,7 @@ export function synthesizeTownNetworks({
   }
   // Ember mains: a rusted main down the far side of the streets,
   // vents where fire is worked, valves between.
-  if (nearCount(existingPoints, 'gas', centre, radius) < 4) {
+  if (nearCount(existingPoints, 'gas', centre, radius) < 4 || nearLines(existingLines, 'gas', centre, radius) < 2) {
     for (const road of townRoads)
       for (const run of sampleRuns(road.p, 34, -6, centre, radius))
         lines.push({ t: 'gas', k: 'ember-main', p: run });
@@ -116,7 +118,7 @@ export function synthesizeTownNetworks({
   }
   // Clear veins: water along the near side, standpipes and red
   // sentries (hydrants) where the town drinks and washes.
-  if (nearCount(existingPoints, 'water', centre, radius) < 4) {
+  if (nearCount(existingPoints, 'water', centre, radius) < 4 || nearLines(existingLines, 'water', centre, radius) < 2) {
     for (const road of townRoads)
       for (const run of sampleRuns(road.p, 34, 4.5, centre, radius))
         lines.push({ t: 'water', k: 'clear-vein', p: run });
@@ -127,7 +129,7 @@ export function synthesizeTownNetworks({
   }
   // Under-roads: the dark channel under the street centre, iron
   // mouths where a person could go down.
-  if (nearCount(existingPoints, 'sewer', centre, radius) < 4) {
+  if (nearCount(existingPoints, 'sewer', centre, radius) < 4 || nearLines(existingLines, 'sewer', centre, radius) < 2) {
     for (const road of townRoads)
       for (const run of sampleRuns(road.p, 30, -1.8, centre, radius))
         lines.push({ t: 'sewer', k: 'under-road', p: run });

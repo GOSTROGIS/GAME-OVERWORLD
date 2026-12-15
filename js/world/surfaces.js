@@ -339,7 +339,8 @@ export const roadSurface = cls => ROAD_SURFACE[cls] || 'gravel_road';
 // in the shader by height; here the shore is grass-weighted and
 // the vertex tint carries the sand colour until textures land.
 export function splatWeights(h, slope, waterLevel, patch = 0.5) {
-  const snowH = smoothstep(800, 1060, h);
+  const rel = h - waterLevel; // bands ride the region's water, not Cairnmarket's metres
+  const snowH = smoothstep(480, 740, rel);
   let snow = snowH * (1 - smoothstep(0.85, 1.25, slope) * 0.85);
   // Rock breaks through at ordinary hillside slopes, not just
   // cliff angles. Measured on the Cairnmarket heightfield: the
@@ -351,9 +352,9 @@ export function splatWeights(h, slope, waterLevel, patch = 0.5) {
   // on high ground even where it levels off.
   let rock = smoothstep(0.14, 0.38, slope);
   rock = Math.max(rock, smoothstep(0.09, 0.30, slope) * (0.2 + 0.8 * patch) * 0.75);
-  rock = Math.max(rock, smoothstep(480, 780, h) * 0.6 * (1 - snowH));
+  rock = Math.max(rock, smoothstep(160, 460, rel) * 0.6 * (1 - snowH));
   rock *= 1 - snow;
-  const band = smoothstep(360, 470, h) * (1 - smoothstep(600, 760, h));
+  const band = smoothstep(40, 150, rel) * (1 - smoothstep(280, 440, rel));
   let forest = band * (0.30 + 0.70 * patch) * (1 - rock) * (1 - snow);
   forest *= smoothstep(waterLevel + 1, waterLevel + 6, h);
   let grass = Math.max(0, 1 - forest - rock - snow);

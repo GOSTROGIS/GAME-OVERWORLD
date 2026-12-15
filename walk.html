@@ -19,6 +19,10 @@
   #title nav{margin-top:.35rem;font-size:.8rem}
   #title a{color:#d8b36a;text-decoration:none;margin-right:.7rem}
   #title a:hover{text-decoration:underline}
+  #roads{margin-top:.45rem;font-size:.8rem}
+  #roads label{opacity:.8;margin-right:.4rem}
+  #region-pick{background:rgba(44,36,24,.9);color:#ece2cc;border:1px solid rgba(216,179,106,.55);
+    border-radius:999px;padding:.25rem .6rem;font:inherit;font-size:.8rem;max-width:11rem}
   #prompt{left:50%;bottom:5.2rem;transform:translateX(-50%);
     font-size:.95rem;pointer-events:none}
   #prompt:empty{display:none}
@@ -76,6 +80,7 @@
     <a href="index.html">Atlas</a>
     <a href="https://gostrogis.github.io/HOLLOW-MARCH/fight/">Sill Yard</a>
   </nav>
+  <div id="roads"><label for="region-pick">Roads to</label><select id="region-pick"></select></div>
 </div>
 <button id="look-btn" type="button">Look with mouse</button>
 <div id="toast" class="plate"></div>
@@ -95,6 +100,6 @@
   <button id="resume" type="button">Walk on</button>
 </div>
 <div id="loading">The road is opening…</div>
-<script type="module" src="js/world/main.js?v=14"></script>
+<script type="module" src="js/world/main.js?v=15"></script>
 </body>
 </html>

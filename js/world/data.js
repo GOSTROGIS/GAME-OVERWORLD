@@ -17,22 +17,69 @@
 // never the private Metro Vancouver pack.
 
 import { Heightfield, pointInPolygon } from './collision.js';
-import { synthesizeTownNetworks } from './networks.js?v=1';
+import { synthesizeTownNetworks } from './networks.js?v=2';
 
 export const REGIONS = {
   cairnmarket: {
-    slug: 'cairnmarket',
-    title: 'Cairnmarket',
+    slug: 'cairnmarket', title: 'Cairnmarket',
     tagline: 'Ash on the roofs. The river is loud here.',
-    faction: 'Cairnmarket',
-    playRadius: 3200,          // metres from origin kept as walkable world
-    // In the street among the houses (8 m from the nearest wall,
-    // five roofs in the opening view, hill to the east) — the old
-    // junction spawn faced north past the cluster, so the roofs
-    // in frame were 60 m+ away on open ground.
-    spawn: { x: -227, y: 68, yaw: 0.15 },
-    waterLevel: 319.4,
+    faction: 'Cairnmarket', playRadius: 3200, trees: 1,
+    spawn: { x: -227, y: 68, yaw: 0.15 }, waterLevel: 319.4,
   },
+  'salt-watch': { slug: 'salt-watch', title: 'Salt Watch Gate',
+    tagline: 'Salt in the wind. The gate bell never rests.', faction: 'Salt Watch Gate', playRadius: 3200, trees: 0,
+    spawn: { x: -119, y: -1159, yaw: 5.11 }, waterLevel: 1584 },
+  'ninth-mile': { slug: 'ninth-mile', title: 'Ninth Mile Inn',
+    tagline: 'The canyon holds its breath. Widows keep the mileposts.', faction: 'Ninth Mile Inn', playRadius: 3200, trees: 1,
+    spawn: { x: -106, y: 176, yaw: 5.89 }, waterLevel: 42 },
+  'blind-serai': { slug: 'blind-serai', title: 'Blind Serai',
+    tagline: 'Bells come out of the dust before the caravan does.', faction: 'Blind Serai', playRadius: 3200, trees: 0,
+    spawn: { x: -833, y: 30, yaw: 1.57 }, waterLevel: 1194 },
+  'far-mile': { slug: 'far-mile', title: 'Far Mile Depot',
+    tagline: 'Every road is measured from here, and every measure lies a little.', faction: 'Far Mile Depot', playRadius: 3200, trees: 0.4,
+    spawn: { x: 746, y: 260, yaw: 3.14 }, waterLevel: 448 },
+  'mirror-salt': { slug: 'mirror-salt', title: 'Mirror-Salt Court',
+    tagline: 'The pan throws the sky back. Do not answer it.', faction: 'Mirror-Salt Court', playRadius: 3200, trees: 0,
+    spawn: { x: 377, y: -531, yaw: 5.5 }, waterLevel: 1292 },
+  'white-wells': { slug: 'white-wells', title: 'White Wells',
+    tagline: 'The wells are white, the water is not. Drink slow.', faction: 'White Wells', playRadius: 3200, trees: 0,
+    spawn: { x: -560, y: -1620, yaw: 1.57 }, waterLevel: 1050 },
+  'court-common': { slug: 'court-common', title: 'Court Common',
+    tagline: 'Hooves on the common. The court is in session.', faction: 'Court Common', playRadius: 3200, trees: 0.8,
+    spawn: { x: -446, y: 592, yaw: 1.57 }, waterLevel: 912 },
+  'unclaimed-fields': { slug: 'unclaimed-fields', title: 'Unclaimed Fields',
+    tagline: 'Nobody owns the dead here. The fields keep them anyway.', faction: 'Unclaimed Fields', playRadius: 3200, trees: 0.2,
+    spawn: { x: -515, y: 55, yaw: 1.18 }, waterLevel: 2550 },
+  'white-meridian': { slug: 'white-meridian', title: 'White Meridian',
+    tagline: 'Noon lasts too long here. Shadows keep their distance.', faction: 'White Meridian', playRadius: 3200, trees: 0,
+    spawn: { x: 462, y: -332, yaw: 3.93 }, waterLevel: 1741 },
+  'ebb-strand': { slug: 'ebb-strand', title: 'Ebb Strand',
+    tagline: 'The tide gives back less than it takes.', faction: 'Ebb Strand', playRadius: 3200, trees: 0.8,
+    spawn: { x: 776, y: 655, yaw: 2.75 }, waterLevel: 0.5 },
+  'smothered-kiln': { slug: 'smothered-kiln', title: 'Smothered Kiln',
+    tagline: 'Cold ash over the fjord. Something still breathes under it.', faction: 'Smothered Kiln', playRadius: 3200, trees: 0.8,
+    spawn: { x: -999, y: -224, yaw: 3.14 }, waterLevel: 0.5 },
+  'innermost-village': { slug: 'innermost-village', title: 'Innermost Village',
+    tagline: 'The dark is polite here. That is worse.', faction: 'Innermost Village', playRadius: 3200, trees: 1,
+    spawn: { x: 406, y: 643, yaw: 2.36 }, waterLevel: 2 },
+  'last-bed': { slug: 'last-bed', title: 'Last Bed Hospice',
+    tagline: 'Clean linen, low voices, and the lake going quiet.', faction: 'Last Bed Hospice', playRadius: 3200, trees: 1,
+    spawn: { x: 718, y: -1128, yaw: 3.53 }, waterLevel: 11 },
+  'dunmire-ferry': { slug: 'dunmire-ferry', title: 'Dunmire Ferry',
+    tagline: 'The ferry bell rings whether anyone waits or not.', faction: 'Dunmire Ferry', playRadius: 3200, trees: 0.9,
+    spawn: { x: 1231, y: 356, yaw: 1.57 }, waterLevel: 1.2 },
+  'gloamharbor': { slug: 'gloamharbor', title: 'Gloamharbor',
+    tagline: 'Teal water, wet slate, and gulls with opinions.', faction: 'Gloamharbor', playRadius: 3200, trees: 0.6,
+    spawn: { x: -1871, y: -749, yaw: 5.5 }, waterLevel: 0.5 },
+  'rime-lantern': { slug: 'rime-lantern', title: 'Rime Lantern Coast',
+    tagline: 'Lanterns burn blue in the rime. Follow them, not the shore.', faction: 'Rime Lantern Coast', playRadius: 3200, trees: 0.8,
+    spawn: { x: -79, y: 416, yaw: 2.75 }, waterLevel: 0.5 },
+  'hollow-abbey': { slug: 'hollow-abbey', title: 'Hollow Abbey',
+    tagline: 'The clause is read at dusk. Nobody interrupts.', faction: 'Hollow Abbey', playRadius: 3200, trees: 0.7,
+    spawn: { x: -553, y: 853, yaw: 5.5 }, waterLevel: 47 },
+  'cinderward': { slug: 'cinderward', title: 'Cinderward',
+    tagline: 'Rust on every rail. The hospice bell is iron.', faction: 'Cinderward', playRadius: 3200, trees: 0.4,
+    spawn: { x: -203, y: -6, yaw: 2.75 }, waterLevel: 410 },
 };
 
 const FUNNELS = {
@@ -54,7 +101,8 @@ function rng(seed) {
   return () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
 }
 
-function scatterTrees(skel, heightAt, radius, buildingAt) {
+function scatterTrees(skel, heightAt, radius, buildingAt, cfg) {
+  const wl = cfg.waterLevel, treeiness = cfg.trees ?? 1;
   const rnd = rng(20261215);
   const trees = [];
   const polys = (skel.forest || []).filter(p => p.length > 3).map(p => {
@@ -62,25 +110,25 @@ function scatterTrees(skel, heightAt, radius, buildingAt) {
     return { p, x0: Math.min(...xs), x1: Math.max(...xs),
              y0: Math.min(...ys), y1: Math.max(...ys) };
   });
-  for (let i = 0; i < 26000 && trees.length < 4200 && polys.length; i++) {
+  for (let i = 0; i < 26000 && trees.length < 4200 * treeiness && polys.length; i++) {
     const o = polys[Math.floor(rnd() * polys.length)];
     const x = o.x0 + rnd() * (o.x1 - o.x0), y = o.y0 + rnd() * (o.y1 - o.y0);
     if (Math.abs(x) > radius || Math.abs(y) > radius) continue;
     const h = heightAt(x, y);
-    if (h < 321 || h > 900) continue;
+    if (h < wl + 1 || h > wl + 580) continue;
     if (pointInPolygon(x, y, o.p) && !buildingAt(x, y))
       trees.push({ p: [x, y], h: 9 + rnd() * 9, ground: h });
   }
   // Slope stands: conifers climb the hills around the town flat.
-  for (let i = 0; i < 30000 && trees.length < 6500; i++) {
+  for (let i = 0; i < 30000 && trees.length < 6500 * treeiness; i++) {
     const x = (rnd() * 2 - 1) * radius, y = (rnd() * 2 - 1) * radius;
     const d = Math.hypot(x, y);
     if (d < 420) continue;                       // keep the town clear
     const h = heightAt(x, y);
-    if (h < 338 || h > 760) continue;
+    if (h < wl + 18 || h > wl + 440) continue;
     const slope = Math.abs(heightAt(x + 24, y) - h) + Math.abs(heightAt(x, y + 24) - h);
     if (slope > 26 || buildingAt(x, y)) continue;
-    if (rnd() < Math.min(0.85, (h - 330) / 220))
+    if (rnd() < Math.min(0.85, (h - wl - 10) / 220))
       trees.push({ p: [x, y], h: 8 + rnd() * 10, ground: h });
   }
   return trees;
@@ -143,7 +191,7 @@ export async function loadRegion(slug) {
       ...(businesses?.points || []).filter(p => inPlay(p.p[0], p.p[1]))
         .map(p => ({ kind: 'trade', trade: p.t, p: p.p })),
     ],
-    11: scatterTrees(skel, heightAt, R, buildingAt),
+    11: scatterTrees(skel, heightAt, R, buildingAt, cfg),
     13: skel.forest || [],
   };
 
@@ -151,6 +199,7 @@ export async function loadRegion(slug) {
   // signal thread, ember mains, clear veins, under-roads,
   // rushlights) from the street plan; real funnel records stay.
   const synth = synthesizeTownNetworks({
+    centre: [cfg.spawn.x, cfg.spawn.y],
     roads: sections[2], spawns: sections[10],
     existingLines: sections[6], existingPoints: sections[7],
   });

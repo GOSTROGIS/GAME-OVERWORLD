@@ -211,6 +211,13 @@ architecture.
 | 24 | Anchor Field | 100,782 | 12.49 MB | dense |
 | 25 | Pale Measure | 126,079 | 15.48 MB | densest; ships last, proves the pack pipeline |
 
+Steps 1–19 (all but Howe Sound, whose skeleton still lives in the
+proof bake) shipped 2026-12-15 as walkable regions behind
+`walk.html?r=<slug>` with an in-world road picker: spawn in the
+densest street, water level and tree cover per region, terrain
+bands riding each region's water level, network synthesis centred
+on the spawn street. Dense steps 21–25 stay gated on chunk packs.
+
 After step 10, regions stop being separate walks: settlement spawn
 hooks and road corridors join them into one streamed world (the atlas
 already holds them in one scene; the walkable world follows the same
