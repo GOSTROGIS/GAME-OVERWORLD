@@ -63,8 +63,24 @@ export class BufferGeometry {
   getAttribute(name) { return this.attributes[name]; }
   setIndex(idx) { this.index = Array.isArray(idx) ? idx : idx.array; return this; }
   computeVertexNormals() {
+    // Real indexed normals (area-weighted), matching THREE closely
+    // enough for winding assertions in tests.
+    const pos = this.attributes.position.array;
     const n = this.attributes.position.count;
-    this.attributes.normal = new Float32BufferAttribute(new Array(n * 3).fill(0), 3);
+    const nor = new Array(n * 3).fill(0);
+    const idx = this.index ?? [...Array(n).keys()];
+    for (let t = 0; t + 2 < idx.length; t += 3) {
+      const [a, b, c] = [idx[t] * 3, idx[t + 1] * 3, idx[t + 2] * 3];
+      const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+      const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      for (const i of [a, b, c]) { nor[i] += nx; nor[i + 1] += ny; nor[i + 2] += nz; }
+    }
+    for (let i = 0; i < nor.length; i += 3) {
+      const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1;
+      nor[i] /= l; nor[i + 1] /= l; nor[i + 2] /= l;
+    }
+    this.attributes.normal = new Float32BufferAttribute(nor, 3);
     return this;
   }
   translate() { return this; }

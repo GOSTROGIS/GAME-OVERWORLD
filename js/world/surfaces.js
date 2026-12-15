@@ -39,10 +39,10 @@ export const SURFACES = {
   brick:         { tiling: 3, rough: 0.92, fallback: 0x8a5a44 },
   stone_wall:    { tiling: 4, rough: 0.95, fallback: 0x86755c },
   concrete:      { tiling: 4, rough: 0.9,  fallback: 0x8d8a82 },
-  metal_siding:  { tiling: 3, rough: 0.55, fallback: 0x7a8288, metal: 0.35 },
-  rust_metal:    { tiling: 3, rough: 0.8,  fallback: 0x7a4c34, metal: 0.25 },
+  metal_siding:  { tiling: 3, rough: 0.55, fallback: 0x7a8288, metal: 0.12 },
+  rust_metal:    { tiling: 3, rough: 0.8,  fallback: 0x7a4c34, metal: 0.1 },
   roof_shingle:  { tiling: 3, rough: 0.95, fallback: 0x4a3826 },
-  roof_tin:      { tiling: 3, rough: 0.5,  fallback: 0x707a7c, metal: 0.4 },
+  roof_tin:      { tiling: 3, rough: 0.5,  fallback: 0x707a7c, metal: 0.15 },
   bark:          { tiling: 2, rough: 1.0,  fallback: 0x4a3826 },
   thatch:        { tiling: 3, rough: 1.0,  fallback: 0xa08a5a },
   moss_stone:    { tiling: 4, rough: 0.98, fallback: 0x5e6a4e },
@@ -176,8 +176,12 @@ export const roadSurface = cls => ROAD_SURFACE[cls] || 'gravel_road';
 export function splatWeights(h, slope, waterLevel, patch = 0.5) {
   const snowH = smoothstep(800, 1060, h);
   let snow = snowH * (1 - smoothstep(0.85, 1.25, slope) * 0.85);
-  let rock = smoothstep(0.42, 0.80, slope);
-  rock = Math.max(rock, smoothstep(620, 900, h) * 0.55 * (1 - snowH));
+  // Rock breaks through at hillside slopes (~15-33°), not just
+  // cliff angles; patch noise keeps the break-up ragged so a hill
+  // reads as scree and outcrop instead of a smooth green dome.
+  let rock = smoothstep(0.26, 0.58, slope);
+  rock = Math.max(rock, smoothstep(0.16, 0.42, slope) * (0.25 + 0.75 * patch) * 0.7);
+  rock = Math.max(rock, smoothstep(560, 860, h) * 0.55 * (1 - snowH));
   rock *= 1 - snow;
   const band = smoothstep(360, 470, h) * (1 - smoothstep(600, 760, h));
   let forest = band * (0.30 + 0.70 * patch) * (1 - rock) * (1 - snow);

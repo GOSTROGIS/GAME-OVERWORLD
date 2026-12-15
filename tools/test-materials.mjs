@@ -242,6 +242,30 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   ok(lamps.children.length === 2, 'lantern post + lamp');
   ok(B.buildBuildings(ctx, []) === null && B.buildRoads(ctx, []) === null,
      'empty systems stay null');
+  // winding: baked footprints arrive CW and CCW; both must end with
+  // roof normals up and wall normals outward (black-slab regression)
+  for (const flip of [false, true]) {
+    const rect = [[0, 0], [12, 0], [12, 9], [0, 9]];
+    const p = flip ? [...rect].reverse() : rect;
+    const g1 = B.buildBuildings(ctx,
+      [{ p, cx: 6, cy: 4.5, height: 6, ground: 325 }]);
+    for (const mesh of g1.children) {
+      const pos = mesh.geometry.attributes.position.array;
+      const nor = mesh.geometry.attributes.normal.array;
+      const isRoof = mesh.geometry.attributes.position.count === 4;
+      for (let i = 0; i < nor.length; i += 3) {
+        if (isRoof) ok(nor[i + 1] > 0.99, `roof normal up (flip=${flip})`);
+        else {
+          const dx = pos[i] - 6, dz = pos[i + 2] + 4.5;
+          ok(nor[i] * dx + nor[i + 2] * dz > 0,
+             `wall normal outward (flip=${flip})`);
+        }
+      }
+    }
+  }
+  // hillside slope breaks to rock, not a smooth green dome
+  ok(S.splatWeights(420, 0.45, 319.4, 0.6)[2] > 0.35, 'hillside is rock-broken');
+  ok(S.splatWeights(340, 0.05, 319.4, 0.6)[2] < 0.05, 'flat lowland stays grass');
 }
 
 console.log(`test-materials: ${n} checks passed`);

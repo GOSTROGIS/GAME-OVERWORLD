@@ -24,7 +24,7 @@ import {
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep,
-} from './surfaces.js?v=1';
+} from './surfaces.js?v=2';
 
 export const CHUNK = 500;
 export const chunkKey = (x, y) => Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK);
@@ -155,7 +155,18 @@ export function buildBuildings(ctx, buildings) {
   const wallTones = [0x8a6a4a, 0x9a7a56, 0x7a5c40, 0xa8895e, 0x86755c]
     .map(h => new THREE.Color(h));
   buildings.forEach((b, bi) => {
-    const pts = b.p; if (pts.length < 3) return;
+    // Footprint winding in the baked data is mixed (OSM ways arrive
+    // both ways). Normalise to CCW in (x, y-north): wall quads then
+    // face outward and roof triangles face up under z = -y. Without
+    // this, CW buildings show inward walls and CCW roofs shade as
+    // flat black slabs (normal pointing at the ground).
+    let pts = b.p; if (pts.length < 3) return;
+    let signed = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length];
+      signed += p[0] * q[1] - q[0] * p[1];
+    }
+    if (signed < 0) pts = [...pts].reverse();
     const base = b.ground - 0.6, top = b.ground + b.height;
     const skin = ctx.territory.dominantAt(b.cx, b.cy);
     const roofHex = skin.roof[bi % skin.roof.length];
@@ -186,7 +197,7 @@ export function buildBuildings(ctx, buildings) {
     const flat = []; pts.forEach(p => flat.push(p[0], p[1]));
     const tris = earcut(flat);
     for (let t = 0; t < tris.length; t += 3)
-      rb.idx.push(roofStart + tris[t], roofStart + tris[t + 2], roofStart + tris[t + 1]);
+      rb.idx.push(roofStart + tris[t], roofStart + tris[t + 1], roofStart + tris[t + 2]);
 
     // walls, walking the perimeter so texture runs unbroken round
     const wb = buckets.get(wallSurface);
@@ -266,13 +277,21 @@ export function buildWater(ctx, polygons, lines) {
   const pos = [], uv = [], idx = [];
   let vi = 0;
   const y = ctx.waterLevel;
-  for (const poly of polygons) {
+  for (let poly of polygons) {
     if (poly.length < 3) continue;
+    // Same mixed winding as buildings: normalise CCW so the
+    // surface faces up under z = -y instead of shading black.
+    let signed = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const p = poly[i], q = poly[(i + 1) % poly.length];
+      signed += p[0] * q[1] - q[0] * p[1];
+    }
+    if (signed < 0) poly = [...poly].reverse();
     const flat = []; poly.forEach(p => flat.push(p[0], p[1]));
     const tris = earcut(flat);
     poly.forEach(p => { pos.push(p[0], y, -p[1]); uv.push(p[0] / 26, p[1] / 26); });
     for (let t = 0; t < tris.length; t += 3)
-      idx.push(vi + tris[t], vi + tris[t + 2], vi + tris[t + 1]);
+      idx.push(vi + tris[t], vi + tris[t + 1], vi + tris[t + 2]);
     vi += poly.length;
   }
   for (const line of lines) {
