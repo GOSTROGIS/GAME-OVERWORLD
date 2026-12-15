@@ -21,7 +21,7 @@ import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, clothMaterial,
   softDiscTexture,
-} from './materials.js?v=16';
+} from './materials.js?v=17';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
@@ -1004,61 +1004,35 @@ export function buildRoads(ctx, roads) {
         const ashy = hash2(x0, y0, 111) < 0.30;
         const b = buckets.get(ashy ? 'ash_dirt' : surface);
         const segTint = ashy ? ashTint : tint;
-        b.pos.push(x0 + nx, h0, -(y0 + ny), x0 - nx, h0, -(y0 - ny),
-                   x1 - nx, h1, -(y1 - ny), x1 + nx, h1, -(y1 + ny));
-        for (let k = 0; k < 4; k++) b.col.push(segTint[0], segTint[1], segTint[2]);
         const segTile = ashy ? fallbackTiling('ash_dirt') : tile;
         const v0 = wrapUv(along / segTile, 64);
         const v1 = v0 + (len / steps) / segTile;
-        b.uv.push(-half / segTile, v0, half / segTile, v0, half / segTile, v1, -half / segTile, v1);
-        b.idx.push(b.vi, b.vi + 1, b.vi + 2, b.vi, b.vi + 2, b.vi + 3);
-        b.vi += 4;
-        // Wheel ruts: two dark glossy tracks along the street,
-        // standing-water gloss (wet_rut rough 0.16). Offset in
-        // the normal direction; slight wander per step so the
-        // tracks weave like cart traffic, not tram lines.
-        {
-          const rb = buckets.get('wet_rut');
-          const rutTile = fallbackTiling('wet_rut');
-          const ux2 = nx / half, uy2 = ny / half;
-          for (const sideSign of [-1, 1]) {
-            const offC = sideSign * Math.min(0.85, half * 0.45)
-              + (hash2(x0, y0, 117 + sideSign) - 0.5) * 0.35;
-            const rw = 0.34;
-            const corners = [
-              [x0 + ux2 * (offC - rw), h0 + 0.035, y0 + uy2 * (offC - rw)],
-              [x0 + ux2 * (offC + rw), h0 + 0.035, y0 + uy2 * (offC + rw)],
-              [x1 + ux2 * (offC + rw), h1 + 0.035, y1 + uy2 * (offC + rw)],
-              [x1 + ux2 * (offC - rw), h1 + 0.035, y1 + uy2 * (offC - rw)]];
-            for (const c of corners) {
-              rb.pos.push(c[0], c[1], -c[2]);
-              rb.col.push(0.20, 0.19, 0.18);
-            }
-            const rv0 = wrapUv(along / rutTile, 64);
-            const rv1 = rv0 + (len / steps) / rutTile;
-            rb.uv.push(0, rv0, 0.17, rv0, 0.17, rv1, 0, rv1);
-            rb.idx.push(rb.vi, rb.vi + 1, rb.vi + 2,
-                        rb.vi, rb.vi + 2, rb.vi + 3);
-            rb.vi += 4;
+        // Ruts baked into vertex tint across a subdivided
+        // ribbon — NO separate glossy strip geometry (audited
+        // as wet rectangular slabs with hard edges). Two dark
+        // wheel tracks + poisoned centre sheen, matte surface.
+        const CROSS = [-1, -0.72, -0.52, -0.34, -0.14, 0.14,
+                       0.34, 0.52, 0.72, 1];
+        const rutMul = f => {
+          const track = Math.exp(-(((Math.abs(f) - 0.43) / 0.16) ** 2));
+          const centre = Math.exp(-((f / 0.30) ** 2));
+          return 1 - 0.55 * track - 0.18 * centre;
+        };
+        for (let ci = 0; ci + 1 < CROSS.length; ci++) {
+          const f0 = CROSS[ci], f1 = CROSS[ci + 1];
+          b.pos.push(x0 + nx * f0, h0, -(y0 + ny * f0),
+                     x0 + nx * f1, h0, -(y0 + ny * f1),
+                     x1 + nx * f1, h1, -(y1 + ny * f1),
+                     x1 + nx * f0, h1, -(y1 + ny * f0));
+          for (const f of [f0, f1, f1, f0]) {
+            const m = rutMul(f);
+            b.col.push(segTint[0] * m, segTint[1] * m,
+                       segTint[2] * (m + 0.06 * (1 - m)));
           }
-          // Puddle: glossy dark patch filling the street width
-          // in places, poisoned sheen tint.
-          if (hash2(x0, y0, 119) < 0.22) {
-            const pw = half * (0.55 + hash2(x0, y0, 120) * 0.4);
-            const corners = [
-              [x0 + ux2 * -pw, h0 + 0.045, y0 + uy2 * -pw],
-              [x0 + ux2 * pw, h0 + 0.045, y0 + uy2 * pw],
-              [x1 + ux2 * pw, h1 + 0.045, y1 + uy2 * pw],
-              [x1 + ux2 * -pw, h1 + 0.045, y1 + uy2 * -pw]];
-            for (const c of corners) {
-              rb.pos.push(c[0], c[1], -c[2]);
-              rb.col.push(0.16, 0.24, 0.20);
-            }
-            rb.uv.push(0, 0, 0.5, 0, 0.5, 0.5, 0, 0.5);
-            rb.idx.push(rb.vi, rb.vi + 1, rb.vi + 2,
-                        rb.vi, rb.vi + 2, rb.vi + 3);
-            rb.vi += 4;
-          }
+          b.uv.push(f0 * half / segTile, v0, f1 * half / segTile, v0,
+                    f1 * half / segTile, v1, f0 * half / segTile, v1);
+          b.idx.push(b.vi, b.vi + 1, b.vi + 2, b.vi, b.vi + 2, b.vi + 3);
+          b.vi += 4;
         }
         // Debris in the mud: fallen stone and timber chunks in
         // the roadway, frequent enough that no street reads swept.
@@ -1164,8 +1138,7 @@ export function buildSpawnStreet(ctx) {
   }
   // Mud ribbon through the apron, ruts + puddles + debris.
   const mud = buckets.get('mud#spawnstreet');
-  const rut = buckets.get('wet_rut#spawnstreet');
-  const mTile = fallbackTiling('mud'), rTile = fallbackTiling('wet_rut');
+  const mTile = fallbackTiling('mud');
   const edgeLat = (d, sign) => sign * (3.4
     + (smooth(d / 11, sign * 7, 181) - 0.5) * 1.7);
   const mudTint = (d, lat) => {
@@ -1174,45 +1147,28 @@ export function buildSpawnStreet(ctx) {
   };
   for (let d = -16; d < 84; d += 4) {
     const v0 = wrapUv(d / mTile, 64), v1 = v0 + 4 / mTile;
-    const corners = [[d, edgeLat(d, -1)], [d, edgeLat(d, 1)],
-                     [d + 4, edgeLat(d + 4, 1)], [d + 4, edgeLat(d + 4, -1)]];
-    quad(mud, corners.map(([cd2, cl2]) => at(cd2, cl2, 0.13)),
-         [[-3.4 / mTile, v0], [3.4 / mTile, v0],
-          [3.4 / mTile, v1], [-3.4 / mTile, v1]],
-         corners.map(([cd2, cl2]) => mudTint(cd2, cl2)));
-    for (const sideSign of [-1, 1]) {
-      const off = sideSign * 0.9 + (smooth(d / 9, sideSign * 3, 174) - 0.5) * 0.5;
-      // Three strips, tint feathered at the edges: no hard
-      // rectangular rut strips.
-      const strips = [[-0.55, 0.30], [-0.28, 0.13], [0.28, 0.13], [0.55, 0.30]];
-      for (let si = 0; si < 3; si++) {
-        const [o0, t0] = strips[si], [o1, t1] = strips[si + 1];
-        quad(rut, [at(d, off + o0, 0.17), at(d, off + o1, 0.17),
-                   at(d + 4, off + o1, 0.17), at(d + 4, off + o0, 0.17)],
-             [[0, v0], [0.2, v0], [0.2, v1], [0, v1]],
-             [[t0, t0, t0 * 0.95], [t1, t1, t1 * 0.95],
-              [t1, t1, t1 * 0.95], [t0, t0, t0 * 0.95]]);
-      }
-    }
-    if (hash2(d, 7, 175) < 0.45) { // poisoned puddle: disc, not a quad
-      const pw = 1.6 + hash2(d, 8, 176) * 1.4;
-      const centre = at(d + 2, (hash2(d, 14, 183) - 0.5) * 2, 0.18);
-      const SEG = 12;
-      for (let i = 0; i < SEG; i++) {
-        const a1 = i / SEG * Math.PI * 2, a2 = (i + 1) / SEG * Math.PI * 2;
-        const rim = a => at(d + 2 + Math.cos(a) * pw * 1.5,
-                            (hash2(d, 14, 183) - 0.5) * 2 + Math.sin(a) * pw, 0.18);
-        const p1 = rim(a1), p2 = rim(a2);
-        for (const [pt, t] of [[centre, [0.13, 0.24, 0.19]],
-                               [p1, [0.20, 0.26, 0.21]],
-                               [p2, [0.20, 0.26, 0.21]]]) {
-          rut.pos.push(pt[0], pt[1], -pt[2]);
-          rut.col.push(t[0], t[1], t[2]);
-          rut.uv.push(pt[0] / rTile, pt[2] / rTile);
-        }
-        rut.idx.push(rut.vi, rut.vi + 1, rut.vi + 2);
-        rut.vi += 3;
-      }
+    // Cross-subdivided mud ribbon; wheel ruts + poisoned
+    // centre baked into vertex tint. No glossy strip/disc
+    // geometry — audited as hard-edged wet slabs.
+    const CROSS = [-1, -0.7, -0.48, -0.3, -0.12, 0.12, 0.3,
+                   0.48, 0.7, 1];
+    const latAt = (dd, f) => f < 0
+      ? edgeLat(dd, -1) * -f : edgeLat(dd, 1) * f;
+    const tintAt = (dd, f) => {
+      const base = mudTint(dd, latAt(dd, f));
+      const track = Math.exp(-(((Math.abs(f) - 0.40) / 0.15) ** 2));
+      const centre = Math.exp(-((f / 0.28) ** 2));
+      const m = 1 - 0.58 * track - 0.15 * centre;
+      return [base[0] * m, base[1] * (m + 0.10 * centre),
+              base[2] * (m + 0.08 * centre)];
+    };
+    for (let ci = 0; ci + 1 < CROSS.length; ci++) {
+      const f0 = CROSS[ci], f1 = CROSS[ci + 1];
+      const corners = [[d, f0], [d, f1], [d + 4, f1], [d + 4, f0]];
+      quad(mud, corners.map(([cd2, f]) => at(cd2, latAt(cd2, f), 0.13)),
+           corners.map(([cd2, f], i) =>
+             [f * 3.4 / mTile, i < 2 ? v0 : v1]),
+           corners.map(([cd2, f]) => tintAt(cd2, f)));
     }
     if (hash2(d, 9, 177) < 0.8) { // debris in the roadway
       const lat = (hash2(d, 10, 178) - 0.5) * 5.4;

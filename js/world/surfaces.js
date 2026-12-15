@@ -486,9 +486,14 @@ export function openingFrame(buildings, spawn, spawnGround = 0) {
           axis: [hplan.ux, hplan.uy], side: [hplan.vx, hplan.vy],
           key: hb.cx + ',' + hb.cy,
         };
-        const tip = projectSpawn({ ...cand, h: cand.h + 2.4 },
+        const tip = projectSpawn({ ...cand, h: cand.h + 3.3 },
                                  spawn, spawnGround);
-        if (Math.abs(tip.x) > 0.68 || tip.y < 0.25 || tip.y > 0.88)
+        const base = projectSpawn(cand, spawn, spawnGround);
+        // Base AND tips in frame: horns audited as a detached
+        // floating V when the ridge sat outside the frame.
+        if (Math.abs(tip.x) > 0.60 || tip.y < 0.25 || tip.y > 0.85
+            || Math.abs(base.x) > 0.72 || base.y < 0.02
+            || base.y > 0.72)
           continue;
         // Tips against sky are what reads; a nearer roof may
         // hide the horn bases and the silhouette still stands.
@@ -553,7 +558,8 @@ export function openingFrame(buildings, spawn, spawnGround = 0) {
               proj: projectSpawn(glowPoint, spawn, spawnGround) },
       horns: { ...apex, span: 6.4, rise: 3.3,
                proj: projectSpawn(
-                 { ...apex, h: apex.h + 2.4 }, spawn, spawnGround) },
+                 { ...apex, h: apex.h + 3.3 }, spawn, spawnGround),
+               baseProj: projectSpawn(apex, spawn, spawnGround) },
     };
   }
 
@@ -575,16 +581,16 @@ export function openingFrame(buildings, spawn, spawnGround = 0) {
   });
   const heroLat = frame.hero ? frame.hero.lat : 0;
   let smokeBest = null;
-  for (const ahead of [27, 31, 35, 39, 24, 43]) {
-    for (const latAbs of [8, 11, 6, 14, 4.5]) {
+  for (const ahead of [23, 27, 31, 35, 20, 39]) {
+    for (const latAbs of [6, 8, 4.5, 10, 12]) {
       for (const sign of [heroLat > 0 ? -1 : 1, heroLat > 0 ? 1 : -1]) {
         const lat = sign * latAbs;
         const p = at(ahead, lat);
         if (inFootprint(p.x, p.y)) continue;
-        const baseH = spawnGround + 6, topH = spawnGround + 20;
+        const baseH = spawnGround + 6, topH = spawnGround + 27;
         // Whole column clear of every roof between camera and
         // plume — not just the top sliver.
-        const column = [6, 10, 14, 18, 20].map(dh =>
+        const column = [6, 10, 14, 18, 22, 26].map(dh =>
           ({ ...p, h: spawnGround + dh }));
         if (column.some(pt => occluded(pt, null))) continue;
         const projBase = projectSpawn({ ...p, h: baseH },
@@ -599,8 +605,8 @@ export function openingFrame(buildings, spawn, spawnGround = 0) {
         if (Math.abs(projBase.x) > 0.82 || projBase.y < -0.05
             || projBase.y > 0.68 || projMid.y > 0.92
             || projTop.y < 0.70) continue;
-        const score = Math.abs(Math.abs(projBase.x) - 0.45) * 2
-          + Math.abs(ahead - 32) * 0.02
+        const score = Math.abs(Math.abs(projBase.x) - 0.35) * 2.4
+          + Math.abs(ahead - 27) * 0.02
           + (sign * heroLat > 0 ? 0.6 : 0);
         if (!smokeBest || score < smokeBest.score)
           smokeBest = { score, smoke: { ...p, ahead, lat, baseH,

@@ -9,15 +9,15 @@ import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
-import * as B from './builders.js?v=18';
+import * as B from './builders.js?v=19';
 import { initTextures, updateWater, textureStatus, flickerGlow,
-         NOXIOUS_AIR } from './materials.js?v=16';
-import { buildLife } from './life.js?v=10';
+         NOXIOUS_AIR } from './materials.js?v=17';
+import { buildLife } from './life.js?v=11';
 import { planProps, loadProps } from './props.js?v=4';
 import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
-import { openingFrame } from './surfaces.js?v=15';
+import { openingFrame } from './surfaces.js?v=16';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
 const $ = id => document.getElementById(id);
@@ -109,11 +109,12 @@ async function boot() {
   // bright hemisphere with a warm (not dark-brown) ground bounce,
   // a soft ambient, and an IBL environment the PBR surfaces'
   // envMapIntensity can actually use.
-  scene.add(new THREE.HemisphereLight(0xaebf9d, 0x37302a, 1.15));
-  scene.add(new THREE.AmbientLight(0x7a6a9e, 0.34));
+  const hemi = new THREE.HemisphereLight(0xc4d6ae, 0x37302a, 1.25);
+  const amb = new THREE.AmbientLight(0x7a6a9e, 0.34);
+  scene.add(hemi, amb);
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  const sun = new THREE.DirectionalLight(0xc2cf9c, 1.55);
+  const sun = new THREE.DirectionalLight(0xd2e0ae, 1.7);
   sun.castShadow = true;
   sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048);
   Object.assign(sun.shadow.camera,
@@ -122,6 +123,19 @@ async function boot() {
   sun.shadow.normalBias = 0.5; // metre-scale scene, textured walls
   sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun, sun.target);
+  // GRADE LOCK: sickly pale dusk, permanently. No day cycle.
+  // Sky audited muted green at load, near-black by 25 s — so
+  // the grade is reasserted every frame; nothing (texture
+  // loads, chunk streaming, future systems) can drift it.
+  const applyGrade = () => {
+    scene.background.setHex(NOXIOUS_AIR.color);
+    scene.fog.color.setHex(NOXIOUS_AIR.color);
+    scene.fog.density = NOXIOUS_AIR.density;
+    renderer.toneMappingExposure = 1.15;
+    hemi.intensity = 1.25; amb.intensity = 0.34;
+    sun.intensity = 1.7;
+  };
+  applyGrade();
 
   // ---- entity-component world ----
   const world = new World();
@@ -487,6 +501,7 @@ async function boot() {
     if (!firstPerson) // keep the camera out of the hillside
       camera.position.y = Math.max(camera.position.y,
         heightAt(camera.position.x, -camera.position.z) + 0.6);
+    applyGrade(); // locked dusk, every frame
     updateWater(now / 1000);
     sun.position.set(player.x - 260, player.h + 380, -player.y + 170);
     sun.target.position.set(player.x, player.h, -player.y);

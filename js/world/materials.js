@@ -281,7 +281,11 @@ export function softDiscTexture() {
   return _softDisc;
 }
 
-export const NOXIOUS_AIR = { color: 0x74906b, density: 0.0060 }; // pale sickly: dark smoke/horns silhouette against it (0x3f5540 audited flat black, plume invisible)
+// Locked sickly pale dusk — NO day cycle, ever. Sky audited
+// near-black by 25 s; grade is reasserted every frame in
+// main.js so nothing can drift it to night. Pale enough that
+// near-black smoke/horns silhouette hard against it.
+export const NOXIOUS_AIR = { color: 0xb2cc98, density: 0.0060 };
 export const fogFactorAt = d =>
   1 - Math.exp(-((NOXIOUS_AIR.density * d) ** 2));
 export function flickerGlow(t) {

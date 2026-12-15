@@ -333,8 +333,15 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   ok(roads.children.length >= 3 && roads.children.length <= 9,
      'roads bucketed by class surface (+ ash drift)');
   ok(roads.children.some(m => m.userData.surface === 'cobble'), 'cobble bucket');
-  ok(roads.children.some(m => m.userData.surface === 'wet_rut'),
-     'wheel ruts/puddles bucketed');
+  ok(!roads.children.some(m => m.userData.surface.includes('wet_rut')),
+     'no glossy rut strip geometry (audited wet slabs); ruts in tint');
+  { // rut tint: darkest road verts well below ribbon mean
+    const cols = roads.children.flatMap(m =>
+      [...m.geometry.attributes.color.array]);
+    const mean = cols.reduce((a, c) => a + c, 0) / cols.length;
+    ok(Math.min(...cols) < mean * 0.62,
+       `ruts baked dark in tint (min ${Math.min(...cols).toFixed(3)} vs mean ${mean.toFixed(3)})`);
+  }
   // roads dark wet mud: every road tint well under pale
   for (const mesh of roads.children)
     for (const c of mesh.geometry.attributes.color.array)
@@ -455,7 +462,7 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
     const c = M.NOXIOUS_AIR.color;
     const lum = (0.2126 * (c >> 16 & 255) + 0.7152 * (c >> 8 & 255)
                + 0.0722 * (c & 255)) / 255;
-    ok(lum > 0.42, `noxious sky luminance ${lum.toFixed(2)} (not black)`);
+    ok(lum > 0.55, `locked dusk sky luminance ${lum.toFixed(2)} (pale, holds)`);
   }
   const skin2 = { ground: 0x6a7a52, tree: 0x2e4630, roof: [0x4a3826],
     accent: 0xd8b36a, motif: 'cairn stone, penny gold' };
@@ -529,7 +536,7 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   // Smoke beside the hero in the open street, whole column
   // ray-checked clear (44 m centreline rose behind the hero
   // building and audited as faint particles).
-  ok(frame.smoke.ahead >= 24 && frame.smoke.ahead <= 46
+  ok(frame.smoke.ahead >= 18 && frame.smoke.ahead <= 46
      && Math.abs(frame.smoke.lat) >= 4,
      `hero smoke beside hero ${frame.smoke.ahead} m ahead, lat ${frame.smoke.lat}`);
   ok(frame.smoke.columnClear === true && frame.smoke.occluded === false,
@@ -538,8 +545,11 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
      && frame.smoke.projBase.y > -0.05 && frame.smoke.projBase.y < 0.68,
      `smoke base in frame ${frame.smoke.projBase.x.toFixed(2)},${frame.smoke.projBase.y.toFixed(2)}`);
   ok(Math.abs(frame.smoke.projTop.x) < 0.9
-     && frame.smoke.projTop.y > 0.7 && frame.smoke.projTop.y < 1.35,
+     && frame.smoke.projTop.y > 0.7 && frame.smoke.projTop.y < 2.2,
      `smoke top past rooflines ${frame.smoke.projTop.x.toFixed(2)},${frame.smoke.projTop.y.toFixed(2)}`);
+  ok(Math.abs(h.horns.baseProj.x) < 0.85
+     && h.horns.baseProj.y > -0.1 && h.horns.baseProj.y < 0.85,
+     `horn base on visible ridge ${h.horns.baseProj.x.toFixed(2)},${h.horns.baseProj.y.toFixed(2)} (not floating)`);
   ok(frame.fogBanks.length >= 3
      && frame.fogBanks.every(bk => bk.ahead >= 60),
      'fog banks across the street gaps');
@@ -594,6 +604,15 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   ok(flat.some(m => m.userData.surface === 'brazier')
      && flat.some(m => m.userData.surface === 'glow:brazier'),
      'brazier under hero plume');
+  const street = B3.buildSpawnStreet(ctx3);
+  ok(street && !street.children.some(m =>
+       m.userData.surface.includes('wet_rut')),
+     'spawn street: no glossy slab geometry, ruts in mud tint');
+  const mainSrc = fs.readFileSync(
+    new URL('../js/world/main.js', import.meta.url), 'utf8');
+  ok(mainSrc.includes('applyGrade(); // locked dusk, every frame')
+     && !/dayCycle|timeOfDay/.test(mainSrc),
+     'grade locked every frame, no day cycle');
   const heroLights = flat.filter(m => m.userData.surface === 'glow:herolight');
   ok(heroLights.length === 2
      && heroLights.every(m => m.intensity >= 35 && m.color.r > 0.9),

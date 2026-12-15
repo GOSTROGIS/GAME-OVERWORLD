@@ -116,7 +116,7 @@ const existingPoints = [
 // Smoke plume contract (audit: faint specks, no plume)
 {
   const L2 = await import('../js/world/life.js');
-  ok(L2.SMOKE.per >= 36 && L2.SMOKE.size1 >= 20 && L2.SMOKE.alpha >= 0.95
+  ok(L2.SMOKE.per >= 48 && L2.SMOKE.size0 >= 8 && L2.SMOKE.size1 >= 26 && L2.SMOKE.alpha >= 0.95
      && L2.SMOKE.rise >= 13 && L2.SMOKE.base >= 5,
      `smoke plume ${JSON.stringify(L2.SMOKE)}`);
   const fs = await import('node:fs');
@@ -138,9 +138,19 @@ const existingPoints = [
   const walk2 = o => { flat2.push(o); (o.children || []).forEach(walk2); };
   walk2(life2.group);
   const hero = flat2.filter(m => m.userData.surface === 'smoke:hero');
+  { // contrast: near-black smoke vs locked pale sky
+    const lum = c => (0.2126 * (c >> 16 & 255)
+      + 0.7152 * (c >> 8 & 255) + 0.0722 * (c & 255)) / 255;
+    const M = await import('../js/world/materials.js');
+    const ratio = (lum(M.NOXIOUS_AIR.color) + 0.05)
+                / (lum(L2.SMOKE_COLOR) + 0.05);
+    ok(ratio > 8, `smoke/sky contrast ${ratio.toFixed(1)}:1`);
+    ok(hero.every(m => m.material.color.getHex() === L2.SMOKE_COLOR),
+       'hero sprites near-black');
+  }
   ok(hero.length === L2.SMOKE.per
      && hero.every(m => m.isSprite && m.scale.x >= L2.SMOKE.size0 - 0.01)
-     && hero.filter(m => m.material.opacity > 0.3).length >= 24,
+     && hero.filter(m => m.material.opacity > 0.45).length >= 36,
      `hero plume sprites sized/visible (${hero.length})`);
 }
 console.log(`test-life: ${n} checks passed`);

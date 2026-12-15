@@ -8,14 +8,17 @@
 // the CPU for a few dozen bodies: phone-cheap by design.
 
 import * as THREE from 'three';
-import { hash2 } from './surfaces.js?v=15';
-import { clothMaterial, glowMaterial, softDiscTexture } from './materials.js?v=16';
+import { hash2 } from './surfaces.js?v=16';
+import { clothMaterial, glowMaterial, softDiscTexture } from './materials.js?v=17';
 
 // Smoke plume contract, pinned by tests: stacked soft sprites
 // rising a full roof-height and more, large and near-opaque at
 // mid-life. The first pass audited as faint specks.
-export const SMOKE = { per: 42, size0: 6, size1: 22,
+export const SMOKE = { per: 56, size0: 9, size1: 30,
                        alpha: 1.0, rise: 14, base: 6 };
+// Near-black against the locked pale sky (0xb2cc98, lum ~0.72):
+// contrast ratio > 12:1, pinned in test-life.
+export const SMOKE_COLOR = 0x0a0d0b;
 
 // Cloak colours by trade: mourning black and penny gold carry
 // Cairnmarket; each trade keeps a muted working colour.
@@ -211,7 +214,7 @@ export function buildLife(ctx, spawns,
     const tex = softDiscTexture();
     emitters.forEach((em, ei) => {
       const per = em.hero ? SMOKE.per : 14;
-      const col = em.steam ? 0x5a6b5c : 0x141a16;
+      const col = em.steam ? 0x5a6b5c : SMOKE_COLOR;
       for (let i = 0; i < per; i++) {
         const mat = new THREE.SpriteMaterial({
           map: tex, color: col, transparent: true, opacity: 0,
@@ -417,17 +420,19 @@ export function buildLife(ctx, spawns,
       // in the composed frame.
       const g = Math.max(ctx.heightAt(em.x, em.y), ctx.waterLevel)
         + (em.hero ? 1.4 : SMOKE.base);
-      const rise = em.hero ? 18.6 : SMOKE.rise;
+      const rise = em.hero ? 26 : SMOKE.rise;
       const f = ((t * 0.055 + em.phase + i / per) % 1);
       const drift = f * f * (em.hero ? 5 : 13);
       sp.position.set(
-        em.x + Math.sin(f * 9 + em.phase) * (0.5 + f * 3.4) + drift * 0.55,
+        em.x + Math.sin(f * 9 + em.phase) * (0.5 + f * (em.hero ? 1.6 : 3.4)) + drift * 0.55,
         g + f * rise,
-        -(em.y + Math.cos(f * 7 + em.phase) * (0.5 + f * 3.4) - drift * 0.3));
+        -(em.y + Math.cos(f * 7 + em.phase) * (0.5 + f * (em.hero ? 1.6 : 3.4)) - drift * 0.3));
       const size = SMOKE.size0 + f * (SMOKE.size1 - SMOKE.size0);
       sp.scale.set(size, size * 0.92, 1);
-      sp.material.opacity = (em.hero ? 0.92 : 0.8) * SMOKE.alpha
-        * Math.pow(Math.sin(Math.PI * Math.min(1, f * 1.08)), 0.65);
+      sp.material.opacity = (em.hero ? 0.98 : 0.8) * SMOKE.alpha
+        * (em.hero
+          ? 0.55 + 0.45 * Math.pow(Math.sin(Math.PI * Math.min(1, f * 1.08)), 0.5)
+          : Math.pow(Math.sin(Math.PI * Math.min(1, f * 1.08)), 0.65));
       sp.material.rotation = em.phase + f * 1.7;
     }
     // ash wraps in a box around the player
