@@ -285,7 +285,7 @@ export function terrainMaterial(waterLevel) {
         float hmSandW = (1.0 - smoothstep(uWaterLevel + 0.3, uWaterLevel + 3.2, vGroundH))
                       * (1.0 - hmW.z);
         hmW *= 1.0 - hmSandW;
-        vec3 hmFallback = diffuseColor.rgb;
+        vec3 hmFallback = vColor; // full flat-palette albedo
         vec3 hmAlbedo =
             hmW.x * mix(hmFallback, texture2D(uGrassDiff,  vGroundUv / uTiling.x).rgb * vTint, uHasDiff.x)
           + hmW.y * mix(hmFallback, texture2D(uForestDiff, hmRot(vGroundUv, 0.7) / uTiling.y).rgb * vTint, uHasDiff.y)

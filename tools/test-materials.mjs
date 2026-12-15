@@ -139,6 +139,8 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
     'vertex injection');
   ok(shader.fragmentShader.includes('uGrassDiff') && shader.fragmentShader.includes('hmSandW'),
     'fragment splat injection');
+  ok(shader.fragmentShader.includes('hmFallback = vColor'),
+    'untextured layers fall back to vertex colour, not white');
   ok(!shader.fragmentShader.includes('#include <color_fragment>'),
     'vertex colour handled once, in the splat blend');
   ok(shader.uniforms.uTiling.value.x === S.SURFACES.grass.tiling, 'tiling uniform seeded');
