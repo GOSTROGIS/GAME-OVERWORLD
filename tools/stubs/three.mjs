@@ -5,6 +5,7 @@ export const RepeatWrapping = 1000;
 export const SRGBColorSpace = 'srgb';
 export const NoColorSpace = '';
 export const DoubleSide = 2;
+export const AdditiveBlending = 2;
 
 export class Color {
   constructor(hex = 0xffffff) { this.setHex(hex); }
@@ -94,6 +95,8 @@ export class BufferGeometry {
     if (a) for (let i = 0; i < a.length; i += 3) { a[i] += x; a[i + 1] += y; a[i + 2] += z; }
     return this;
   }
+  rotateX() { return this; }
+  rotateZ() { return this; }
   scale(x = 1, y = 1, z = 1) {
     const a = this.attributes.position?.array;
     if (a) for (let i = 0; i < a.length; i += 3) { a[i] *= x; a[i + 1] *= y; a[i + 2] *= z; }
@@ -114,6 +117,7 @@ export class ConeGeometry extends BufferGeometry { constructor() { super(); Obje
 export class OctahedronGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
 export class SphereGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
 export class BoxGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
+export class IcosahedronGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
 export class CircleGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
 export class PlaneGeometry extends BufferGeometry {
   constructor(w = 1, h = 1, sx = 1, sy = 1) {

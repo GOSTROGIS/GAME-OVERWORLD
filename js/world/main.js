@@ -9,15 +9,16 @@ import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
-import * as B from './builders.js?v=20';
+import * as B from './builders.js?v=21';
 import { initTextures, updateWater, textureStatus, flickerGlow,
-         NOXIOUS_AIR } from './materials.js?v=17';
-import { buildLife } from './life.js?v=12';
+         NOXIOUS_AIR } from './materials.js?v=18';
+import { buildLife } from './life.js?v=13';
 import { planProps, loadProps } from './props.js?v=4';
 import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
 import { openingFrame } from './surfaces.js?v=17';
+import { buildDetail } from './detail.js?v=1';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
 const $ = id => document.getElementById(id);
@@ -204,6 +205,13 @@ async function boot() {
   };
   startProps(); // opening street must not wait on idle time
 
+  // Detail density: every square metre near the player dressed
+  // (detail.js) — stones, tufts, litter, undergrowth, street
+  // polish in rings around the player, rebuilt time-sliced.
+  const detail = buildDetail(ctx, sections, { touch });
+  detail.buildAt(cfg.spawn.x, cfg.spawn.y);
+  scene.add(detail.group);
+
   // ---- chunk streaming ----
   // Features are bucketed into 500 m chunks per system; chunk
   // geometry builds on approach (time-sliced per frame) and each
@@ -338,6 +346,7 @@ async function boot() {
     addTo(buckets.waterLines, pack.waterLines, p => p[0]);
     for (const b of pack.buildings) colliders.add(b.p, b.height, b.ground);
     sections[1].push(...pack.buildings);
+    detail.addData(pack);
   };
 
   // ---- player + figure ----
@@ -436,7 +445,8 @@ async function boot() {
     }
   });
   world.addSystem('life', (w, dt) => {
-    if (!paused) life.update(dt, w.time, player);
+    if (!paused) { life.update(dt, w.time, player);
+                   detail.update(dt, w.time, player); }
     flickerGlow(w.time);
   });
   world.addSystem('hud', () => {
@@ -470,7 +480,7 @@ async function boot() {
   hud.loading.classList.add('done');
   window.__hm = { ready: true, player, world, spawns, chunks, cfg,
                   sections, input, setPaused, textureStatus,
-                  life: life.counts, npcs: life.sim.npcs,
+                  life: life.counts, npcs: life.sim.npcs, detail: detail.counts,
                   networks: networkCensus(sections[6], sections[7]),
                   propsStatus: () => propsStatus,
                   packs: () => region.packStream

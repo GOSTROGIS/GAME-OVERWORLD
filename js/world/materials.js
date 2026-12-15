@@ -196,12 +196,36 @@ export function propSurfaceMaterial(name) {
   return mat;
 }
 
+// Shared wind clock: canopy, tufts, ferns and bushes sway on
+// one uniform, advanced by flickerGlow each frame. Displacement
+// grows with local height so trunks stay planted and crowns move.
+export const swayTime = { value: 0 };
+export function addSway(mat, amp) {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uSwayTime = swayTime;
+    sh.vertexShader = 'uniform float uSwayTime;\n' + sh.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+       #ifdef USE_INSTANCING
+         transformed.x += sin(uSwayTime * 1.35 + instanceMatrix[3][0] * 0.30
+           + instanceMatrix[3][2] * 0.23) * ${amp.toFixed(3)}
+           * max(position.y, 0.0);
+         transformed.z += cos(uSwayTime * 1.05 + instanceMatrix[3][0] * 0.19)
+           * ${(amp * 0.6).toFixed(3)} * max(position.y, 0.0);
+       #endif`);
+  };
+  mat.customProgramCacheKey = () => 'sway' + amp;
+  return mat;
+}
+
 // Canopy: no foliage texture in the funnel, and a dirt/forest-floor
 // map on a cone reads as dirt. Faceted standard material over the
-// instanced territory colour is the honest cheap upgrade.
+// instanced territory colour, swaying in the noxious wind.
 export function canopyMaterial() {
-  if (!matCache.has('canopy')) matCache.set('canopy', new THREE.MeshStandardMaterial({
-    color: 0xffffff, roughness: 1, flatShading: true, envMapIntensity: 0.35 }));
+  if (!matCache.has('canopy')) matCache.set('canopy', addSway(
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 1, flatShading: true, envMapIntensity: 0.35 }),
+    0.045));
   return matCache.get('canopy');
 }
 
@@ -289,6 +313,7 @@ export const NOXIOUS_AIR = { color: 0xb2cc98, density: 0.0060 };
 export const fogFactorAt = d =>
   1 - Math.exp(-((NOXIOUS_AIR.density * d) ** 2));
 export function flickerGlow(t) {
+  swayTime.value = t;
   const set = (kind, f) => {
     const m = matCache.get('glow|' + kind);
     if (m) m.color.setHex(GLOW[kind]).multiplyScalar(f);

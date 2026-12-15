@@ -21,7 +21,7 @@ import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, clothMaterial,
   softDiscTexture,
-} from './materials.js?v=17';
+} from './materials.js?v=18';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
@@ -1497,8 +1497,18 @@ function scaleUv(geo, su, sv) {
 const trunkGeo = scaleUv(new THREE.CylinderGeometry(0.14, 0.22, 2.4, 5),
   (2 * Math.PI * 0.18) / fallbackTiling('bark'), 2.4 / fallbackTiling('bark'));
 trunkGeo.translate(0, 1.2, 0);
-const canopyGeo = new THREE.ConeGeometry(1.9, 7.5, 6);
-canopyGeo.translate(0, 5.6, 0);
+// Layered canopy forms: pine cone, broadleaf crown, narrow spire,
+// plus a smaller upper crown on every live tree so the stand has
+// depth instead of one cone repeated. All instanced, all swaying
+// (materials.js canopyMaterial).
+const canopyForms = [
+  (() => { const g = new THREE.ConeGeometry(1.9, 7.5, 6); g.translate(0, 5.6, 0); return g; })(),
+  (() => { const g = new THREE.IcosahedronGeometry(2.3, 0);
+           g.scale(1, 0.78, 1); g.translate(0, 5.4, 0); return g; })(),
+  (() => { const g = new THREE.ConeGeometry(1.05, 9.5, 6); g.translate(0, 6.4, 0); return g; })(),
+];
+const crownGeo = new THREE.ConeGeometry(1.15, 4.2, 6);
+crownGeo.translate(0, 8.6, 0);
 export function buildForest(ctx, trees) {
   if (!trees.length) return null;
   const group = new THREE.Group();
@@ -1506,20 +1516,32 @@ export function buildForest(ctx, trees) {
   // bare branch cones and no canopy. The rest keep territory
   // colour, desaturated toward ash-grey near the town.
   const dead = trees.map((t, i) => hash2(t.p[0], t.p[1], 121) < 0.40);
-  const liveN = dead.filter(d => !d).length, deadN = trees.length - liveN;
+  const formOf = t => {
+    const h = hash2(t.p[0], t.p[1], 127);
+    return h < 0.5 ? 0 : h < 0.82 ? 1 : 2;
+  };
+  const live = trees.filter((t, i) => !dead[i]);
+  const liveN = live.length, deadN = trees.length - liveN;
+  const formCounts = [0, 0, 0];
+  for (const t of live) formCounts[formOf(t)]++;
   const trunks = new THREE.InstancedMesh(trunkGeo,
     surfaceMaterial('bark', { vertexColors: false }), Math.max(1, liveN));
-  const canopies = new THREE.InstancedMesh(canopyGeo, canopyMaterial(),
+  const canopies = canopyForms.map((geo, f) => new THREE.InstancedMesh(
+    geo, canopyMaterial(), Math.max(1, formCounts[f])));
+  const crowns = new THREE.InstancedMesh(crownGeo, canopyMaterial(),
     Math.max(1, liveN));
   const snags = deadN ? new THREE.InstancedMesh(trunkGeo,
     surfaceMaterial('dead_bark', { vertexColors: false }), deadN) : null;
   const branchGeo = new THREE.ConeGeometry(0.09, 2.6, 4);
   branchGeo.translate(0, 1.3, 0);
-  const branches = deadN ? new THREE.InstancedMesh(branchGeo,
-    surfaceMaterial('dead_bark', { vertexColors: false }), deadN * 3) : null;
+  // Bare branches on snags, living limbs under live crowns.
+  const branches = new THREE.InstancedMesh(branchGeo,
+    surfaceMaterial('dead_bark', { vertexColors: false }),
+    Math.max(1, deadN * 3 + liveN * 2));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(),
         e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
-  let li = 0, di = 0;
+  let li = 0, di = 0, bi = 0;
+  const fi = [0, 0, 0];
   trees.forEach((t, i) => {
     const sc = t.h / 10;
     const lean = (hash2(t.p[0], t.p[1], 122) - 0.5) * 0.30;
@@ -1536,24 +1558,45 @@ export function buildForest(ctx, trees) {
         v.set(t.p[0], t.ground + t.h * (0.42 + k * 0.16), -t.p[1]);
         s.set(sc, sc * (0.8 - k * 0.18), sc);
         m.compose(v, q, s);
-        branches.setMatrixAt(di * 3 + k, m);
+        branches.setMatrixAt(bi++, m);
       }
       di++;
     } else {
-      s.set(sc, sc * (0.9 + hash2(t.p[0], t.p[1], 125) * 0.35), sc);
+      const wide = 0.85 + hash2(t.p[0], t.p[1], 126) * 0.55;
+      s.set(sc * wide, sc * (0.9 + hash2(t.p[0], t.p[1], 125) * 0.35), sc * wide);
       m.compose(v, q, s);
-      trunks.setMatrixAt(li, m); canopies.setMatrixAt(li, m);
+      trunks.setMatrixAt(li, m);
+      const f = formOf(t);
+      canopies[f].setMatrixAt(fi[f], m);
+      crowns.setMatrixAt(li, m);
       const col = ctx.territory.treeAt(t.p[0], t.p[1], new THREE.Color());
       const grey = (col.r + col.g + col.b) / 3;
       col.lerp(new THREE.Color(grey, grey, grey), 0.22); // ash-dulled
-      canopies.setColorAt(li, col.multiplyScalar(0.8 + (i % 7) * 0.05));
-      li++;
+      const shade = 0.75 + hash2(t.p[0], t.p[1], 128) * 0.45;
+      canopies[f].setColorAt(fi[f], col.clone().multiplyScalar(shade));
+      // Upper crown lighter — light catches the top of the stand.
+      crowns.setColorAt(li, col.multiplyScalar(shade * 1.18));
+      fi[f]++; li++;
+      for (let k = 0; k < 2; k++) {
+        const a = hash2(t.p[0] + k * 3, t.p[1], 129) * Math.PI * 2;
+        e.set(1.05 + hash2(t.p[0], t.p[1] + k, 130) * 0.4, a, 0);
+        q.setFromEuler(e);
+        v.set(t.p[0], t.ground + t.h * (0.34 + k * 0.15), -t.p[1]);
+        s.set(sc * 0.9, sc * (0.75 - k * 0.2), sc * 0.9);
+        m.compose(v, q, s);
+        branches.setMatrixAt(bi++, m);
+      }
     }
   });
-  if (canopies.instanceColor) canopies.instanceColor.needsUpdate = true;
-  canopies.castShadow = true;
-  for (const mesh of [trunks, canopies, snags, branches])
+  for (const c of [...canopies, crowns]) {
+    if (!c.instanceColor) c.setColorAt(0, new THREE.Color(1, 1, 1));
+    c.instanceColor.needsUpdate = true;
+    c.castShadow = true;
+  }
+  branches.count = bi;
+  for (const mesh of [trunks, ...canopies, crowns, snags, branches])
     if (mesh) { mesh.frustumCulled = false; group.add(mesh); }
+  group.userData.forestForms = formCounts;
   return group;
 }
 
