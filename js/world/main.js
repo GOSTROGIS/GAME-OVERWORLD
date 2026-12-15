@@ -10,7 +10,7 @@ import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { loadRegion, normalizeLayers } from './data.js?v=2';
 import * as B from './builders.js?v=6';
-import { initTextures, updateWater, textureStatus } from './materials.js?v=4';
+import { initTextures, updateWater, textureStatus } from './materials.js?v=5';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
 

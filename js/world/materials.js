@@ -292,17 +292,22 @@ export function terrainMaterial(waterLevel) {
         // grey-brown wash. Push the rock weight to extremes with
         // hill-scale noise so the slope breaks into rock patches
         // and grass/forest patches with real value separation.
-        float hmPatch = hmNoise(vGroundUv / 97.0) * 0.55
-                      + hmNoise(vGroundUv / 37.0) * 0.30
-                      + hmNoise(vGroundUv / 14.0) * 0.15;
-        hmW.z = clamp(hmW.z + (hmPatch - 0.5) * 1.15
-                      * smoothstep(0.08, 0.35, vSplat.z), 0.0, 1.0);
-        hmW.x *= 1.0 - hmW.z * 0.85;
-        hmW.y *= 1.0 - hmW.z * 0.85;
+        // Hard-edged patchwork: high-frequency octaves drive a
+        // narrow-band threshold, so the slope is discrete dark
+        // rock patches interspersed with grass — boundaries a
+        // metre or two wide, not a blurred gradient wash.
+        float hmPatch = hmNoise(vGroundUv / 40.0) * 0.50
+                      + hmNoise(vGroundUv / 15.0) * 0.32
+                      + hmNoise(vGroundUv / 6.0) * 0.18;
+        float hmRockDrive = vSplat.z + (hmPatch - 0.5) * 1.7
+                      * smoothstep(0.05, 0.30, vSplat.z);
+        hmW.z = smoothstep(0.40, 0.48, hmRockDrive);
+        hmW.x *= 1.0 - hmW.z;
+        hmW.y *= 1.0 - hmW.z;
         // Sharpen the blend: a linear mix of mip means reads
         // smooth olive-tan, not stone. A power curve lets the
         // dominant layer actually dominate.
-        hmW = pow(hmW, vec4(2.2));
+        hmW = pow(hmW, vec4(3.0));
         hmW /= max(hmW.x + hmW.y + hmW.z + hmW.w, 1e-5);
         float hmSandW = (1.0 - smoothstep(uWaterLevel + 0.3, uWaterLevel + 3.2, vGroundH))
                       * (1.0 - hmW.z);
@@ -311,11 +316,20 @@ export function terrainMaterial(waterLevel) {
         // strata banding, and the rock sample itself darkened and
         // desaturated toward grey so it separates from olive grass
         // instead of blending into it.
-        float hmRockMacro = 0.52 + 0.95 * (hmNoise(vGroundUv / 61.0) * 0.6
-                                         + hmNoise(vGroundUv / 19.0) * 0.4);
-        float hmStrata = 0.68 + 0.32 * smoothstep(-0.55, 0.55,
-            sin(vGroundH * 0.52 + hmNoise(vGroundUv / 43.0) * 4.2));
-        vec3 hmRockTex = texture2D(uRockDiff, hmRot(vGroundUv, -0.5) / uTiling.z).rgb;
+        float hmRockMacro = 0.45 + 1.05 * (hmNoise(vGroundUv / 23.0) * 0.55
+                                         + hmNoise(vGroundUv / 7.0) * 0.45);
+        // Strata: crisp step bands, phase-warped hard and masked
+        // by patch noise so they break up instead of reading as
+        // smooth contour lines wrapping the hill.
+        float hmBand = step(0.0, sin(vGroundH * 0.85
+            + hmNoise(vGroundUv / 17.0) * 7.0
+            + hmNoise(vGroundUv / 5.0) * 2.0));
+        float hmStrata = mix(1.0, 0.74 + 0.26 * hmBand,
+            smoothstep(0.35, 0.65, hmNoise(vGroundUv / 29.0)));
+        // Rock tiling halved so surface detail reads at hill
+        // distance; second rotated octave breaks repetition.
+        vec3 hmRockTex = texture2D(uRockDiff, hmRot(vGroundUv, -0.5) / (uTiling.z * 0.45)).rgb
+                       * (0.72 + 0.55 * texture2D(uRockDiff, hmRot(vGroundUv, 0.9) / (uTiling.z * 0.16)).g);
         float hmRockLum = dot(hmRockTex, vec3(0.2126, 0.7152, 0.0722));
         vec3 hmRockCol = mix(hmRockTex, vec3(hmRockLum), 0.6)
                        * vec3(0.60, 0.59, 0.58) * hmRockMacro * hmStrata;
@@ -340,16 +354,16 @@ export function terrainMaterial(waterLevel) {
       .replace('#include <normal_fragment_maps>', `
         if (uHasNor.x + uHasNor.y > 0.5) {
           vec3 hmNmG = texture2D(uGrassNor, vGroundUv / uTiling.x).xyz * 2.0 - 1.0;
-          vec3 hmNmC = texture2D(uCliffNor, hmRot(vGroundUv, -0.5) / uCliffTiling).xyz * 2.0 - 1.0;
+          vec3 hmNmC = texture2D(uCliffNor, hmRot(vGroundUv, -0.5) / (uCliffTiling * 0.45)).xyz * 2.0 - 1.0;
           hmNmC.xy = hmRot(hmNmC.xy, 0.5);
-          float hmRockShare = clamp(vSplat.z * 1.6, 0.0, 1.0);
+          float hmRockShare = clamp(hmW.z * 1.4, 0.0, 1.0);
           vec3 hmNm = normalize(mix(
             mix(vec3(0.0, 0.0, 1.0), hmNmG, uHasNor.x),
             mix(vec3(0.0, 0.0, 1.0), hmNmC, uHasNor.y),
             hmRockShare));
           vec3 hmGeo = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
           vec3 hmFrame = vec3(hmGeo.x, -hmGeo.z, hmGeo.y);
-          float hmStr = (0.75 + 0.55 * hmRockShare) * (1.0 - vSplat.w * 0.7);
+          float hmStr = (0.8 + 1.35 * hmRockShare) * (1.0 - vSplat.w * 0.7);
           vec3 hmBlend = normalize(vec3(
             hmFrame.x + hmNm.x * hmStr,
             hmFrame.y + hmNm.y * hmStr,
