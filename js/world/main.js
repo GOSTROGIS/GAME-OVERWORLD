@@ -323,6 +323,9 @@ async function boot() {
         -player.y - fz * back);
       camera.lookAt(player.x + fx * 2.5, player.h + 1.55, -player.y + fz * 2.5);
     }
+    if (!firstPerson) // keep the camera out of the hillside
+      camera.position.y = Math.max(camera.position.y,
+        heightAt(camera.position.x, -camera.position.z) + 0.6);
     sun.position.set(player.x - 260, player.h + 380, -player.y + 170);
     sun.target.position.set(player.x, player.h, -player.y);
     renderer.render(scene, camera);
@@ -342,7 +345,7 @@ function setupTouch(input) {
       stick.style.left = (e.clientX - 55) + 'px';
       stick.style.top = (e.clientY - 55) + 'px';
       stick.style.bottom = 'auto';
-    } else if (lookId === null && e.target.id !== 'look-btn') {
+    } else if (lookId === null && !e.target.closest('.tbtn,#title,#pause,#look-btn')) {
       lookId = e.pointerId; lx = e.clientX; ly = e.clientY;
     }
   };
