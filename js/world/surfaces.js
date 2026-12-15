@@ -229,7 +229,7 @@ export function decayProfile(cx, cy) {
 // stands, roof is gone — physically ordered), and builders put
 // the missing sections on the slope facing spawn. Pure: tests
 // pin the cone stats for every region spawn.
-export function openingDecay(buildings, spawn, count = 8) {
+export function openingDecay(buildings, spawn, count = 8, heroKey = null) {
   const out = new Map();
   if (!spawn) return out;
   const fx = Math.sin(spawn.yaw || 0), fy = Math.cos(spawn.yaw || 0);
@@ -239,7 +239,15 @@ export function openingDecay(buildings, spawn, count = 8) {
     return { b, d, dot: d ? (dx * fx + dy * fy) / d : 0 };
   }).filter(c => c.d < 110 && c.dot > 0.2)
     .sort((a, b2) => a.d - b2.d).slice(0, count);
-  cone.forEach(({ b }, rank) => {
+  // The opening-frame hero (openingFrame below) may sit past the
+  // nearest eight — its roof must still be collapsed, or the
+  // glow in its gap floats on an intact roof.
+  if (heroKey && !cone.some(c => c.b.cx + ',' + c.b.cy === heroKey)) {
+    const hero = buildings.find(b => b.cx + ',' + b.cy === heroKey);
+    if (hero) cone.push({ b: hero, d: 0, dot: 1 });
+  }
+  cone.forEach(({ b }, rankIn) => {
+    const rank = heroKey === b.cx + ',' + b.cy ? 0 : rankIn;
     const base = decayProfile(b.cx, b.cy);
     out.set(b.cx + ',' + b.cy, {
       ...base, forced: true, rank,
@@ -252,6 +260,297 @@ export function openingDecay(buildings, spawn, count = 8) {
     });
   });
   return out;
+}
+
+// ---- Opening frame by construction ----
+// Audits kept failing on legibility, not existence: sigils on
+// flanking walls outside the narrow portrait frame, smoke
+// occluded by roofs or above the top ray, horns edge-on sticks,
+// fog with no distant layer to melt. So the first frame is
+// composed, not hoped for: pick the building most central in
+// the spawn view cone with a wall facing spawn and a clear
+// sightline, put a 3-4 m sigil + red glow + curved horns on
+// it, a smoke plume dead ahead against the sky, and fog banks
+// across the distant street. Pure maths; tests project every
+// element through the spawn camera (portrait) and assert it
+// lands in frame.
+export const SPAWN_CAM = { dist: 10.5, pitch: 0.20, fov: 58, aspect: 0.46 };
+
+// Camera for the opening frame, mirroring main.js third person:
+// 10.5 m behind the player, pitch 0.20, looking at a point
+// 2.5 m ahead of the player. Coordinates (x east, y north,
+// h up) — the pure-maths frame, not THREE's (x, up, -north).
+export function spawnCamera(spawn, ground = 0) {
+  const yaw = spawn.yaw || 0;
+  const fwd = [Math.sin(yaw), Math.cos(yaw)];
+  const rgt = [Math.cos(yaw), -Math.sin(yaw)];
+  const back = SPAWN_CAM.dist * Math.cos(SPAWN_CAM.pitch);
+  const cam = [spawn.x - fwd[0] * back, spawn.y - fwd[1] * back,
+               ground + 1.7 + SPAWN_CAM.dist * Math.sin(SPAWN_CAM.pitch)];
+  const target = [spawn.x + fwd[0] * 2.5, spawn.y + fwd[1] * 2.5,
+                  ground + 1.55];
+  let f3 = [target[0] - cam[0], target[1] - cam[1], target[2] - cam[2]];
+  const fl = Math.hypot(...f3) || 1; f3 = f3.map(v => v / fl);
+  const r3 = [rgt[0], rgt[1], 0];
+  // up = (-forward) x right
+  const u3 = [-f3[1] * r3[2] + f3[2] * r3[1],
+              -f3[2] * r3[0] + f3[0] * r3[2],
+              -f3[0] * r3[1] + f3[1] * r3[0]];
+  return { cam, target, fwd, rgt, f3, r3, u3, ground };
+}
+
+// Project a world point {x, y, h} to portrait NDC (-1..1 in
+// frame). depth = metres along the view axis.
+export function projectSpawn(point, spawn, ground = 0,
+                             aspect = SPAWN_CAM.aspect) {
+  const c = spawnCamera(spawn, ground);
+  const rel = [point.x - c.cam[0], point.y - c.cam[1],
+               point.h - c.cam[2]];
+  const depth = rel[0] * c.f3[0] + rel[1] * c.f3[1] + rel[2] * c.f3[2];
+  const tanV = Math.tan(SPAWN_CAM.fov * Math.PI / 360);
+  const tanH = tanV * aspect;
+  return {
+    x: depth > 0 ? (rel[0] * c.r3[0] + rel[1] * c.r3[1]) / (depth * tanH) : 99,
+    y: depth > 0 ? (rel[0] * c.u3[0] + rel[1] * c.u3[1]
+                    + rel[2] * c.u3[2]) / (depth * tanV) : 99,
+    depth,
+  };
+}
+
+const footprintArea = pts => {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = pts[(i + 1) % pts.length];
+    a += p[0] * q[1] - q[0] * p[1];
+  }
+  return Math.abs(a) / 2;
+};
+
+const segHit = (a, b, c, d) => {
+  const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]];
+  const den = r[0] * s[1] - r[1] * s[0];
+  if (Math.abs(den) < 1e-9) return null;
+  const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den;
+  const u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+  return t > 0.02 && t < 0.98 && u >= 0 && u <= 1 ? t : null;
+};
+
+// Compose the opening frame for a region spawn. buildings:
+// section-1 records {p, cx, cy, height, ground?}. Returns
+// hero placement (sigil/glow/horns), smoke emitter, fog banks
+// — all with portrait projections attached for tests/audits.
+export function openingFrame(buildings, spawn, spawnGround = 0) {
+  if (!spawn || !buildings?.length) return null;
+  const yaw = spawn.yaw || 0;
+  const fwd = [Math.sin(yaw), Math.cos(yaw)];
+  const rgt = [Math.cos(yaw), -Math.sin(yaw)];
+  const aheadLat = (x, y) => {
+    const dx = x - spawn.x, dy = y - spawn.y;
+    return [dx * fwd[0] + dy * fwd[1], dx * rgt[0] + dy * rgt[1]];
+  };
+  const at = (ahead, lat) => ({
+    x: spawn.x + fwd[0] * ahead + rgt[0] * lat,
+    y: spawn.y + fwd[1] * ahead + rgt[1] * lat,
+  });
+  const cam = spawnCamera(spawn, spawnGround);
+  const heightOf = b => Math.max(b.height || b.h || 0, 3.2);
+  const groundOf = b => b.ground ?? spawnGround;
+
+  // Sightline camera -> point blocked by another footprint
+  // tall enough to cut the ray?
+  const occluded = (point, self) => {
+    const a = [cam.cam[0], cam.cam[1]];
+    for (const b of buildings) {
+      if (b === self || !b.p || b.p.length < 3) continue;
+      const [ba, bl] = aheadLat(b.cx, b.cy);
+      if (ba < -15 || Math.abs(bl) > 70) continue;
+      for (let i = 0; i < b.p.length; i++) {
+        const t = segHit(a, [point.x, point.y], b.p[i],
+                         b.p[(i + 1) % b.p.length]);
+        if (t === null) continue;
+        const rayH = cam.cam[2] + (point.h - cam.cam[2]) * t;
+        if (groundOf(b) + heightOf(b) > rayH + 0.4) return true;
+      }
+    }
+    return false;
+  };
+
+  // Strict pass first (central, facing, unoccluded); sparse
+  // regions relax rather than opening with no hero at all.
+  let best = null;
+  for (const pass of [
+    { minAhead: 13, maxAhead: 90, angle: 0.36, edge: 5,
+      facing: 0.45, projX: 0.82, minH: 4.5 },
+    { minAhead: 9, maxAhead: 120, angle: 0.52, edge: 4,
+      facing: 0.28, projX: 0.94, minH: 3.6 },
+  ]) {
+   if (best) break;
+   for (const b of buildings) {
+    if (!b.p || b.p.length < 3 || heightOf(b) < pass.minH) continue;
+    const [ahead, lat] = aheadLat(b.cx, b.cy);
+    if (ahead < pass.minAhead || ahead > pass.maxAhead) continue;
+    const angle = Math.atan2(Math.abs(lat), ahead);
+    if (angle > pass.angle) continue;
+    // Wall edges facing spawn (outward normal toward spawn).
+    let pts = b.p, signed = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length];
+      signed += p[0] * q[1] - q[0] * p[1];
+    }
+    if (signed < 0) pts = [...pts].reverse();
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length];
+      const edge = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (edge < pass.edge) continue;
+      const dir = [(q[0] - p[0]) / edge, (q[1] - p[1]) / edge];
+      const normal = [dir[1], -dir[0]]; // outward for CCW footprint
+      const radius = Math.min(1.9, Math.max(1.5, edge * 0.24),
+                              (heightOf(b) - 1.2) / 2);
+      // Sigil centre along the edge: as central in frame as the
+      // wall allows, keeping the ring on the wall.
+      const lo = radius + 0.3, hi = edge - radius - 0.3;
+      if (hi < lo) continue;
+      let frac = null, fracScore = 1e9;
+      for (let s = lo; s <= hi; s += 0.5) {
+        const x = p[0] + dir[0] * s, y = p[1] + dir[1] * s;
+        const [a2, l2] = aheadLat(x, y);
+        if (a2 < 10) continue;
+        const sc = Math.abs(Math.atan2(l2, a2)) * 60
+          + Math.abs(a2 - 42) * 0.12;
+        if (sc < fracScore) { fracScore = sc; frac = s; }
+      }
+      if (frac === null) continue;
+      const sx = p[0] + dir[0] * frac, sy = p[1] + dir[1] * frac;
+      const toSpawn = [spawn.x - sx, spawn.y - sy];
+      const dl = Math.hypot(...toSpawn) || 1;
+      const facing = (normal[0] * toSpawn[0]
+                      + normal[1] * toSpawn[1]) / dl;
+      if (facing < pass.facing) continue;
+      const sigilH = groundOf(b)
+        + Math.min(heightOf(b) - radius - 0.5, radius + 2.6);
+      const point = { x: sx + normal[0] * 0.35,
+                      y: sy + normal[1] * 0.35, h: sigilH };
+      const proj = projectSpawn(point, spawn, spawnGround);
+      if (Math.abs(proj.x) > pass.projX || proj.y < -0.75 || proj.y > 0.85)
+        continue;
+      if (occluded(point, b)) continue;
+      const score = Math.abs(proj.x) * 3.2 + Math.abs(proj.y - 0.1)
+        + Math.abs(ahead - 45) * 0.012 - facing * 0.7
+        - Math.min(edge, 14) * 0.03;
+      if (!best || score < best.score)
+        best = { score, b, pts, edge, dir, normal, frac, radius,
+                 point, proj, facing, ahead, lat };
+    }
+   }
+  }
+
+  const smokeAt = at(44, 0.5);
+  const frame = {
+    spawn, spawnGround,
+    smoke: { ...smokeAt, ahead: 44, lat: 0.5,
+             baseH: spawnGround + 6, topH: spawnGround + 20 },
+    fogBanks: [
+      { ...at(95, 0), ahead: 95, width: 190, height: 34, opacity: 0.34 },
+      { ...at(140, 0), ahead: 140, width: 260, height: 44, opacity: 0.46 },
+      { ...at(195, 0), ahead: 195, width: 340, height: 56, opacity: 0.58 },
+    ],
+    hero: null,
+  };
+  frame.smoke.projBase = projectSpawn(
+    { ...smokeAt, h: frame.smoke.baseH }, spawn, spawnGround);
+  frame.smoke.projTop = projectSpawn(
+    { ...smokeAt, h: frame.smoke.topH }, spawn, spawnGround);
+  for (const bank of frame.fogBanks)
+    bank.proj = projectSpawn(
+      { x: bank.x, y: bank.y, h: spawnGround + bank.height * 0.45 },
+      spawn, spawnGround);
+
+  if (best) {
+    const b = best.b;
+    const plan = roofPlan(best.pts,
+      { area: footprintArea(best.pts), height: heightOf(b) });
+    // Horns silhouetted against sky, centred in frame: search
+    // ridge ends across the cone (the hero's own apex can sit
+    // at the frame edge when the hero is close). Fall back to
+    // the hero ridge / footprint centre.
+    let apex = null, apexScore = 1e9;
+    for (const hb of buildings) {
+      if (!hb.p || hb.p.length < 3 || heightOf(hb) < 4.5) continue;
+      const [ha, hl] = aheadLat(hb.cx, hb.cy);
+      if (ha < 22 || ha > 85 || Math.abs(Math.atan2(hl, ha)) > 0.34)
+        continue;
+      let hpts = hb.p, hs = 0;
+      for (let i = 0; i < hpts.length; i++) {
+        const p = hpts[i], q = hpts[(i + 1) % hpts.length];
+        hs += p[0] * q[1] - q[0] * p[1];
+      }
+      if (hs < 0) hpts = [...hpts].reverse();
+      const hplan = roofPlan(hpts, { area: footprintArea(hpts), height: heightOf(hb) });
+      if (hplan.flat) continue;
+      const bMid = (hplan.bMin + hplan.bMax) / 2;
+      for (const a of [hplan.aMin, hplan.aMax]) {
+        const cand = {
+          x: hplan.ux * a + hplan.vx * bMid,
+          y: hplan.uy * a + hplan.vy * bMid,
+          h: groundOf(hb) + heightOf(hb) + hplan.rise * 0.55,
+          axis: [hplan.ux, hplan.uy], side: [hplan.vx, hplan.vy],
+          key: hb.cx + ',' + hb.cy,
+        };
+        const tip = projectSpawn({ ...cand, h: cand.h + 2.4 },
+                                 spawn, spawnGround);
+        if (Math.abs(tip.x) > 0.68 || tip.y < 0.25 || tip.y > 0.88)
+          continue;
+        // Tips against sky are what reads; a nearer roof may
+        // hide the horn bases and the silhouette still stands.
+        if (occluded({ ...cand, h: cand.h + 2.4 }, hb)) continue;
+        const sc = Math.abs(tip.x) * 2.4 + Math.abs(tip.y - 0.62)
+          + Math.abs(ha - 48) * 0.008;
+        if (sc < apexScore) { apexScore = sc; apex = cand; }
+      }
+    }
+    if (!apex && !plan.flat) {
+      const bMid = (plan.bMin + plan.bMax) / 2;
+      const ends = [plan.aMin, plan.aMax].map(a => ({
+        x: plan.ux * a + plan.vx * bMid,
+        y: plan.uy * a + plan.vy * bMid,
+        h: groundOf(b) + heightOf(b) + plan.rise * 0.55,
+        axis: [plan.ux, plan.uy], side: [plan.vx, plan.vy],
+        key: b.cx + ',' + b.cy,
+      }));
+      ends.sort((e1, e2) =>
+        Math.abs(projectSpawn(e1, spawn, spawnGround).x)
+        - Math.abs(projectSpawn(e2, spawn, spawnGround).x));
+      apex = ends[0];
+    }
+    if (!apex)
+      apex = { x: b.cx, y: b.cy, h: groundOf(b) + heightOf(b),
+               axis: fwd, side: rgt, key: b.cx + ',' + b.cy };
+    // Red glow opening on the same wall, beside the sigil if
+    // the wall is wide enough, else below it.
+    const glowAlong = best.frac + best.radius + 2.0;
+    const glowS = glowAlong < best.edge - 1.1 ? glowAlong
+      : best.frac - best.radius - 2.0;
+    const glowPoint = {
+      x: best.point.x + best.dir[0] * (glowS - best.frac),
+      y: best.point.y + best.dir[1] * (glowS - best.frac),
+      h: groundOf(b) + 1.7,
+    };
+    frame.hero = {
+      key: b.cx + ',' + b.cy, building: b,
+      cx: b.cx, cy: b.cy, ground: groundOf(b),
+      height: heightOf(b), ahead: best.ahead, lat: best.lat,
+      sigil: { ...best.point, radius: best.radius,
+               dir: best.dir, normal: best.normal,
+               facing: best.facing, proj: best.proj,
+               occluded: false },
+      glow: { ...glowPoint, dir: best.dir, normal: best.normal,
+              proj: projectSpawn(glowPoint, spawn, spawnGround) },
+      horns: { ...apex, span: 4.6, rise: 2.4,
+               proj: projectSpawn(
+                 { ...apex, h: apex.h + 2.4 }, spawn, spawnGround) },
+    };
+  }
+  return frame;
 }
 
 const WALL_POOL = [ // [surface, cumulative weight]

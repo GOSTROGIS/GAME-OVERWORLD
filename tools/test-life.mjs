@@ -116,8 +116,9 @@ const existingPoints = [
 // Smoke plume contract (audit: faint specks, no plume)
 {
   const L2 = await import('../js/world/life.js');
-  ok(L2.SMOKE.per >= 30 && L2.SMOKE.size1 >= 15 && L2.SMOKE.alpha >= 0.9
-     && L2.SMOKE.rise >= 20, `smoke plume ${JSON.stringify(L2.SMOKE)}`);
+  ok(L2.SMOKE.per >= 36 && L2.SMOKE.size1 >= 20 && L2.SMOKE.alpha >= 0.95
+     && L2.SMOKE.rise >= 13 && L2.SMOKE.base >= 5,
+     `smoke plume ${JSON.stringify(L2.SMOKE)}`);
   const fs = await import('node:fs');
   const src = fs.readFileSync(new URL('../js/world/life.js', import.meta.url),
     'utf8');

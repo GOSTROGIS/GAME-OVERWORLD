@@ -20,12 +20,12 @@ import earcut from 'earcut';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, clothMaterial,
-} from './materials.js?v=13';
+} from './materials.js?v=14';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay,
-} from './surfaces.js?v=11';
+} from './surfaces.js?v=12';
 
 export const CHUNK = 500;
 export const chunkKey = (x, y) => Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK);
@@ -183,7 +183,8 @@ export function buildTerrain(ctx, bounds, n, drop = 0) {
 // everything still buckets by surface inside the chunk.
 export function buildBuildings(ctx, buildings) {
   if (!buildings.length) return null;
-  const forcedDecay = openingDecay(buildings, ctx.spawn);
+  const forcedDecay = openingDecay(buildings, ctx.spawn, 8,
+    ctx.frame?.hero?.key || null);
   const buckets = new Buckets();
   const glowLights = []; // red light spilling from forced roof gaps
   const wallTones = [0x8a6a4a, 0x9a7a56, 0x7a5c40, 0xa8895e, 0x86755c]
@@ -469,10 +470,13 @@ export function buildBuildings(ctx, buildings) {
             // framed by rafters — not a surface coating.
             if (decay.forced && side === facingSide) {
               const gb = buckets.get('glow:blood');
-              const inset = (a1 - a0) * 0.16;
-              const g = [at(a0 + inset, 0.84), at(a1 - inset, 0.84),
-                         at(a1 - inset, 0.16), at(a0 + inset, 0.16)]
-                .map(p => [p[0], p[1] - 1.5, p[2]]);
+              // Large and shallow: inset deep/small audited
+              // as thin red slits. Fill the gap, 0.7 m under
+              // the slope plane, facing the street.
+              const inset = (a1 - a0) * 0.05;
+              const g = [at(a0 + inset, 0.94), at(a1 - inset, 0.94),
+                         at(a1 - inset, 0.06), at(a0 + inset, 0.06)]
+                .map(p => [p[0], p[1] - 0.7, p[2]]);
               const guv = [[0, 0], [1, 0], [1, 1], [0, 1]];
               if (side < 0) quad(gb, g, guv, [1, 1, 1]);
               else quad(gb, [g[1], g[0], g[3], g[2]],
@@ -1133,6 +1137,188 @@ export function buildSpawnStreet(ctx) {
     }
   }
   return buckets.build({ ao: false, receiveShadow: true });
+}
+
+// ---- Opening frame hero: sigil, glow, horns, fog banks ----
+// Placement composed in surfaces.js openingFrame (most central
+// facing wall, clear sightline, portrait projections pinned by
+// tests). This builder only renders it: a 3-4 m emissive ring
+// sigil on the hero wall, a red glow opening beside it spilling
+// light on the street, curved tapered horn tubes silhouetted
+// on a ridge, and sickly fog-bank planes across the distant
+// street so there is a distant layer for the fog to melt.
+export function buildOpeningFrame(ctx) {
+  const frame = ctx.frame;
+  if (!frame || !ctx.spawn) return null;
+  const group = new THREE.Group();
+  const buckets = new Buckets();
+  const quad = (bucket, corners, tint) => {
+    corners.forEach(c => {
+      bucket.pos.push(c[0], c[1], -c[2]);
+      bucket.col.push(tint[0], tint[1], tint[2]);
+      bucket.uv.push(0, 0);
+    });
+    bucket.idx.push(bucket.vi, bucket.vi + 1, bucket.vi + 2,
+                    bucket.vi, bucket.vi + 2, bucket.vi + 3);
+    bucket.vi += 4;
+  };
+  const tri = (bucket, corners, tint) => {
+    corners.forEach(c => {
+      bucket.pos.push(c[0], c[1], -c[2]);
+      bucket.col.push(tint[0], tint[1], tint[2]);
+      bucket.uv.push(0, 0);
+    });
+    bucket.idx.push(bucket.vi, bucket.vi + 1, bucket.vi + 2);
+    bucket.vi += 3;
+  };
+  const hero = frame.hero;
+  if (hero) {
+    const { sigil, glow, horns } = hero;
+    const charB = buckets.get('timber_beam#underlay');
+    const blood = buckets.get('glow:blood#herosigil');
+    const charTint = [0.05, 0.042, 0.036];
+    // Wall-plane point: along dir, up, out along normal.
+    const wp = (centre, along, up, out) => [
+      centre.x + centre.dir[0] * along + centre.normal[0] * out,
+      centre.h + up,
+      centre.y + centre.dir[1] * along + centre.normal[1] * out];
+    // Char disc backing so the ring reads against any wall.
+    const R = sigil.radius;
+    const SEG = 28;
+    for (let i = 0; i < SEG; i++) {
+      const a1 = i / SEG * Math.PI * 2, a2 = (i + 1) / SEG * Math.PI * 2;
+      tri(charB, [wp(sigil, 0, 0, 0.02),
+                  wp(sigil, Math.cos(a1) * R * 1.22, Math.sin(a1) * R * 1.22, 0.02),
+                  wp(sigil, Math.cos(a2) * R * 1.22, Math.sin(a2) * R * 1.22, 0.02)],
+          charTint);
+      // Emissive ring band.
+      quad(blood, [
+        wp(sigil, Math.cos(a1) * R * 0.82, Math.sin(a1) * R * 0.82, 0.10),
+        wp(sigil, Math.cos(a2) * R * 0.82, Math.sin(a2) * R * 0.82, 0.10),
+        wp(sigil, Math.cos(a2) * R, Math.sin(a2) * R, 0.10),
+        wp(sigil, Math.cos(a1) * R, Math.sin(a1) * R, 0.10)], [1, 1, 1]);
+    }
+    // Diamond + cross inside the ring.
+    quad(blood, [wp(sigil, 0, -R * 0.58, 0.12), wp(sigil, R * 0.58, 0, 0.12),
+                 wp(sigil, 0, R * 0.58, 0.12), wp(sigil, -R * 0.58, 0, 0.12)],
+         [1, 1, 1]);
+    tri(charB, [wp(sigil, 0, -R * 0.34, 0.16), wp(sigil, R * 0.34, 0, 0.16),
+                wp(sigil, 0, R * 0.34, 0.16)], charTint);
+    tri(charB, [wp(sigil, 0, -R * 0.34, 0.16), wp(sigil, 0, R * 0.34, 0.16),
+                wp(sigil, -R * 0.34, 0, 0.16)], charTint);
+    const bw = R * 0.10;
+    quad(blood, [wp(sigil, -R * 0.5, -bw, 0.20), wp(sigil, R * 0.5, -bw, 0.20),
+                 wp(sigil, R * 0.5, bw, 0.20), wp(sigil, -R * 0.5, bw, 0.20)],
+         [1, 1, 1]);
+    quad(blood, [wp(sigil, -bw, -R * 0.5, 0.20), wp(sigil, bw, -R * 0.5, 0.20),
+                 wp(sigil, bw, R * 0.5, 0.20), wp(sigil, -bw, R * 0.5, 0.20)],
+         [1, 1, 1]);
+    // Red glow opening beside the sigil: char frame, emissive
+    // arch filling it, light spilling onto wall and street.
+    const gw = 1.05, gh = 1.65;
+    quad(charB, [wp(glow, -gw - 0.22, -gh - 0.22, 0.04),
+                 wp(glow, gw + 0.22, -gh - 0.22, 0.04),
+                 wp(glow, gw + 0.22, gh + 0.22, 0.04),
+                 wp(glow, -gw - 0.22, gh + 0.22, 0.04)], charTint);
+    quad(blood, [wp(glow, -gw, -gh, 0.12), wp(glow, gw, -gh, 0.12),
+                 wp(glow, gw, gh, 0.12), wp(glow, -gw, gh, 0.12)],
+         [1, 1, 1]);
+    // Curved horns: tapered tubes arcing out and up from the
+    // ridge, tips curling in — a silhouette, not crossed sticks.
+    const hornB = buckets.get('dead_bark#herohorn');
+    const hornTint = [0.07, 0.065, 0.065];
+    for (const sign of [-1, 1]) {
+      const STEPS = 9, SIDES = 6;
+      const rings = [];
+      for (let i = 0; i <= STEPS; i++) {
+        const t = i / STEPS;
+        const lat = sign * (0.22 + (horns.span / 2 - 0.22)
+          * Math.sin(t * Math.PI * 0.60));
+        const up = horns.rise * Math.pow(t, 1.55);
+        const bow = Math.sin(t * Math.PI) * 0.35;
+        const cxp = horns.x + horns.side[0] * lat + horns.axis[0] * bow;
+        const cyp = horns.y + horns.side[1] * lat + horns.axis[1] * bow;
+        const ch = horns.h + up;
+        const r = 0.21 * (1 - t) + 0.035;
+        const ring = [];
+        for (let j = 0; j < SIDES; j++) {
+          const a = j / SIDES * Math.PI * 2;
+          // Ring basis: ridge axis + up (tangent is mostly
+          // side/up, so this stays near-perpendicular).
+          ring.push([
+            cxp + horns.axis[0] * Math.cos(a) * r,
+            ch + Math.sin(a) * r,
+            cyp + horns.axis[1] * Math.cos(a) * r]);
+        }
+        rings.push(ring);
+      }
+      for (let i = 0; i < STEPS; i++)
+        for (let j = 0; j < SIDES; j++) {
+          const j2 = (j + 1) % SIDES;
+          quad(hornB, [rings[i][j], rings[i][j2],
+                       rings[i + 1][j2], rings[i + 1][j]], hornTint);
+        }
+    }
+    const built = buckets.build({ ao: false });
+    if (built) group.add(built);
+    // Red spill: one light in the glow opening, one low over
+    // the street in front of the sigil wall.
+    const spill = new THREE.PointLight(0xff2a14, 65, 34, 2);
+    spill.position.set(glow.x + glow.normal[0] * 1.4, glow.h + 0.6,
+                       -(glow.y + glow.normal[1] * 1.4));
+    spill.userData.surface = 'glow:herolight';
+    const street = new THREE.PointLight(0xff3418, 40, 30, 2);
+    street.position.set(sigil.x + sigil.normal[0] * 6.5,
+                        hero.ground + 1.2,
+                        -(sigil.y + sigil.normal[1] * 6.5));
+    street.userData.surface = 'glow:herolight';
+    group.add(spill, street);
+  }
+  // Fog banks across the distant street: gradient-alpha planes
+  // facing spawn, depth-tested so near buildings cut them and
+  // distant ones drown in them.
+  const yaw = ctx.spawn.yaw || 0;
+  const fx = Math.sin(yaw), fy = Math.cos(yaw);
+  for (const bank of frame.fogBanks || []) {
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      fog: false,
+      uniforms: {
+        uColor: { value: new THREE.Color(0x4d664c) },
+        uOpacity: { value: bank.opacity },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix
+            * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        uniform vec3 uColor; uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          float edge = smoothstep(0.0, 0.28, vUv.x)
+            * (1.0 - smoothstep(0.72, 1.0, vUv.x));
+          float vert = smoothstep(0.0, 0.35, vUv.y)
+            * (1.0 - smoothstep(0.55, 1.0, vUv.y));
+          float a = edge * vert * uOpacity;
+          if (a < 0.003) discard;
+          gl_FragColor = vec4(uColor, a);
+        }`,
+    });
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(bank.width, bank.height), mat);
+    const gy = Math.max(ctx.heightAt(bank.x, bank.y),
+                        frame.spawnGround);
+    mesh.position.set(bank.x, gy + bank.height * 0.40, -bank.y);
+    mesh.rotation.y = Math.atan2(-fx, fy);
+    mesh.renderOrder = 6;
+    mesh.frustumCulled = false;
+    mesh.userData.surface = 'fogbank';
+    group.add(mesh);
+  }
+  return group.children.length ? group : null;
 }
 
 // ---- Water (sections 4 + 9): surfaces at the river level ----

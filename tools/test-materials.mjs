@@ -447,10 +447,10 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
      'blood glow saturated red');
   ok(blood.side === 2 && blood.toneMapped === false,
      'glow double-sided + untonemapped (emissive reads)');
-  ok(M.fogFactorAt(150) > 0.35 && M.fogFactorAt(150) < 0.55,
+  ok(M.fogFactorAt(150) > 0.45 && M.fogFactorAt(150) < 0.65,
      `fog at 150 m ${(M.fogFactorAt(150) * 100).toFixed(0)}%`);
-  ok(M.fogFactorAt(200) > 0.55 && M.fogFactorAt(100) > 0.15
-     && M.fogFactorAt(60) < 0.12, 'fog closes 100-200 m, street clear');
+  ok(M.fogFactorAt(200) > 0.65 && M.fogFactorAt(100) > 0.22
+     && M.fogFactorAt(45) < 0.08, 'fog closes 100-200 m, street clear');
   const skin2 = { ground: 0x6a7a52, tree: 0x2e4630, roof: [0x4a3826],
     accent: 0xd8b36a, motif: 'cairn stone, penny gold' };
   const ctx2 = { heightAt: () => 320, waterLevel: 319.4,
@@ -488,5 +488,87 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   const ht = horn.geometry.attributes.color.array;
   ok(Math.max(...ht) <= 0.11, 'horns near-black silhouette');
 }
+
+// Opening frame by construction (audit: sigils/horns/smoke/fog
+// existed but not legible in the portrait first frame): hero
+// chosen by centrality + wall facing + sightline on the real
+// Cairnmarket skeleton, every element projected through the
+// spawn camera and asserted inside the portrait frame.
+{
+  const fs = await import('node:fs');
+  const skel = JSON.parse(fs.readFileSync(
+    new URL('../data/regions/cairnmarket-skeleton.json', import.meta.url)));
+  const cent = p => [p.reduce((s, q) => s + q[0], 0) / p.length,
+                     p.reduce((s, q) => s + q[1], 0) / p.length];
+  const bs = skel.buildings.map(b => { const [cx, cy] = cent(b.p);
+    return { ...b, cx, cy, height: Math.max(b.h || 0, 3.2),
+             ground: 319.4 }; });
+  const spawn = { x: -227, y: 68, yaw: 0.15 };
+  const frame = S.openingFrame(bs, spawn, 319.4);
+  ok(frame && frame.hero, 'opening hero chosen');
+  const h = frame.hero;
+  ok(Math.abs(h.sigil.proj.x) < 0.75 && h.sigil.proj.y > -0.6
+     && h.sigil.proj.y < 0.8,
+     `sigil in portrait frame ${h.sigil.proj.x.toFixed(2)},${h.sigil.proj.y.toFixed(2)}`);
+  ok(h.sigil.radius >= 1.5, `sigil radius ${h.sigil.radius.toFixed(2)} m (3 m+ across)`);
+  ok(h.sigil.facing > 0.45, `sigil wall faces spawn ${h.sigil.facing.toFixed(2)}`);
+  ok(h.sigil.occluded === false, 'sigil sightline unoccluded');
+  ok(Math.abs(h.glow.proj.x) < 0.9 && h.glow.proj.y > -0.7
+     && h.glow.proj.y < 0.7,
+     `glow in frame ${h.glow.proj.x.toFixed(2)},${h.glow.proj.y.toFixed(2)}`);
+  ok(Math.abs(h.horns.proj.x) < 0.85 && h.horns.proj.y > 0.2
+     && h.horns.proj.y < 0.95,
+     `horn tips in frame ${h.horns.proj.x.toFixed(2)},${h.horns.proj.y.toFixed(2)}`);
+  ok(h.horns.span >= 4 && h.horns.rise >= 2, 'horn span/rise silhouette scale');
+  ok(frame.smoke.ahead >= 30 && frame.smoke.ahead <= 50
+     && Math.abs(frame.smoke.lat) < 3, 'hero smoke dead ahead 30-50 m');
+  ok(Math.abs(frame.smoke.projBase.x) < 0.3
+     && frame.smoke.projBase.y > -0.2 && frame.smoke.projBase.y < 0.7,
+     `smoke base in frame ${frame.smoke.projBase.x.toFixed(2)},${frame.smoke.projBase.y.toFixed(2)}`);
+  ok(Math.abs(frame.smoke.projTop.x) < 0.3
+     && frame.smoke.projTop.y > 0.5 && frame.smoke.projTop.y < 0.98,
+     `smoke top in frame ${frame.smoke.projTop.x.toFixed(2)},${frame.smoke.projTop.y.toFixed(2)}`);
+  ok(frame.fogBanks.length >= 3
+     && frame.fogBanks.every(bk => bk.ahead >= 90),
+     'fog banks across distant street');
+  ok(frame.fogBanks.every(bk => Math.abs(bk.proj.x) < 0.3),
+     'fog banks centred in frame');
+  // Hero roof forced collapsed even past the nearest eight.
+  const forced = S.openingDecay(bs, spawn, 8, h.key);
+  ok(forced.get(h.key)?.roofState === 'collapsed',
+     'hero roof forced collapsed');
+  // Builder renders it headless: sigil ring, horn tubes, fog
+  // planes, red lights — real geometry, not tags.
+  const B3 = await import('../js/world/builders.js');
+  const ctx3 = { heightAt: () => 319.4, waterLevel: 319.4,
+                 spawn, frame };
+  const opening = B3.buildOpeningFrame(ctx3);
+  ok(opening && opening.children.length >= 4,
+     `opening frame built (${opening?.children.length} objects)`);
+  const flat = [];
+  const walk = o => { flat.push(o); (o.children || []).forEach(walk); };
+  walk(opening);
+  const sigilMesh = flat.find(m => m.userData.surface === 'glow:blood#herosigil');
+  ok(sigilMesh && sigilMesh.geometry.attributes.position.count > 110,
+     'hero sigil ring geometry present');
+  const hornMesh = flat.find(m => m.userData.surface === 'dead_bark#herohorn');
+  ok(hornMesh, 'curved horn tubes present');
+  const hp = hornMesh.geometry.attributes.position.array;
+  const hx = hp.filter((_, i) => i % 3 === 0);
+  const hy2 = hp.filter((_, i) => i % 3 === 1);
+  ok(Math.max(...hy2) - Math.min(...hy2) > 1.8,
+     `horn tube height ${(Math.max(...hy2) - Math.min(...hy2)).toFixed(2)} m`);
+  ok(Math.max(...hx) - Math.min(...hx) > 2,
+     'horn tube span in world x');
+  const banks = flat.filter(m => m.userData.surface === 'fogbank');
+  ok(banks.length >= 3 && banks.every(m => m.material.transparent
+     && m.material.depthWrite === false), 'fog bank planes transparent');
+  const heroLights = flat.filter(m => m.userData.surface === 'glow:herolight');
+  ok(heroLights.length === 2
+     && heroLights.every(m => m.intensity >= 35 && m.color.r > 0.9),
+     'red spill lights on street');
+}
+
+console.log
 
 console.log(`test-materials: ${n} checks passed`);

@@ -21,7 +21,7 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=11';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=12';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;
@@ -239,10 +239,13 @@ export function glowMaterial(kind) {
 }
 
 // Noxious air: one colour for sky and fog so distance melts
-// into the same sickly green the sky shows. Exp2 density set
-// so buildings at 100-200 m are visibly fogged in the first
-// frame (0.0028 gave 7-16% — audited as clear air).
-export const NOXIOUS_AIR = { color: 0x3f5540, density: 0.0048 };
+// into the same sickly green the sky shows. Exp2 density
+// 0.0060: 60 m ~12%, 100 m ~30%, 150 m ~56%, 200 m ~76% —
+// the distant street visibly drowns, the opening street
+// (<45 m, <7%) stays legible. 0.0048 still audited as clear
+// because no distant layer sat in frame; fog banks in
+// builders.js buildOpeningFrame now guarantee one.
+export const NOXIOUS_AIR = { color: 0x3f5540, density: 0.0060 };
 export const fogFactorAt = d =>
   1 - Math.exp(-((NOXIOUS_AIR.density * d) ** 2));
 export function flickerGlow(t) {

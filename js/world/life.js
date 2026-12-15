@@ -8,14 +8,14 @@
 // the CPU for a few dozen bodies: phone-cheap by design.
 
 import * as THREE from 'three';
-import { hash2 } from './surfaces.js?v=11';
-import { clothMaterial, glowMaterial } from './materials.js?v=13';
+import { hash2 } from './surfaces.js?v=12';
+import { clothMaterial, glowMaterial } from './materials.js?v=14';
 
 // Smoke plume contract, pinned by tests: stacked soft sprites
 // rising a full roof-height and more, large and near-opaque at
 // mid-life. The first pass audited as faint specks.
-export const SMOKE = { per: 36, size0: 4.5, size1: 17.5,
-                       alpha: 0.95, rise: 24, base: 7.5 };
+export const SMOKE = { per: 42, size0: 6, size1: 22,
+                       alpha: 1.0, rise: 14, base: 6 };
 
 // Cloak colours by trade: mourning black and penny gold carry
 // Cairnmarket; each trade keeps a muted working colour.
@@ -100,7 +100,7 @@ export class NpcSim {
 }
 
 export function buildLife(ctx, spawns,
-    { touch = false, centre = [0, 0], yaw = 0 } = {}) {
+    { touch = false, centre = [0, 0], yaw = 0, heroSmoke = null } = {}) {
   const group = new THREE.Group();
   const sim = new NpcSim(spawns, { cap: touch ? 30 : 44, centre });
   // Opening view guarantee (spawn audit: 0 NPCs, 0 smoke, 1 banner
@@ -189,6 +189,16 @@ export function buildLife(ctx, spawns,
     const [x, y] = ahead(d, lat);
     emitters.unshift({ x, y, steam: false, phase: d * 0.37 });
   }
+  // Hero plume dead ahead against the sky (openingFrame:
+  // 44 m ahead, centreline, top inside the portrait top ray).
+  // Flanking chimneys audited as specks behind roofs.
+  if (heroSmoke)
+    emitters.unshift({ x: heroSmoke.x, y: heroSmoke.y,
+                       steam: false, phase: 0.13, hero: true });
+  else {
+    const [x, y] = ahead(44, 0.5);
+    emitters.unshift({ x, y, steam: false, phase: 0.13, hero: true });
+  }
   counts.emitters = emitters.length;
   const PER = SMOKE.per;
   let smoke = null, smokePos = null, smokeSize = null, smokeAlpha = null;
@@ -199,10 +209,11 @@ export function buildLife(ctx, spawns,
     smokeAlpha = new Float32Array(total);
     const smokeCol = new Float32Array(total * 3);
     emitters.forEach((em, ei) => {
-      // Smoke must contrast the dark scene or it is invisible
-      // (audit: no plume). Pale sickly grey-green, lit by the
-      // bruised sun; steam paler still.
-      const c = em.steam ? [0.72, 0.79, 0.71] : [0.62, 0.68, 0.58];
+      // Smoke must contrast the sky it rises against: pale
+      // grey-green matched the sickly sky and audited as
+      // faint orbs. Dark noxious grey-green against the pale
+      // sky, steam paler; both near-opaque at mid-life.
+      const c = em.steam ? [0.55, 0.62, 0.55] : [0.30, 0.37, 0.31];
       for (let i = 0; i < PER; i++) smokeCol.set(c, (ei * PER + i) * 3);
     });
     const g = new THREE.BufferGeometry();
@@ -222,7 +233,7 @@ export function buildLife(ctx, spawns,
         void main() {
           vCol = color; vA = aAlpha;
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = aSize * 620.0 / max(1.0, -mv.z);
+          gl_PointSize = aSize * 1500.0 / max(1.0, -mv.z);
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `
@@ -293,7 +304,7 @@ export function buildLife(ctx, spawns,
   const mistGeo = new THREE.BufferGeometry();
   mistGeo.setAttribute('position', new THREE.Float32BufferAttribute(mistPos, 3));
   const mist = new THREE.Points(mistGeo, new THREE.PointsMaterial({
-    color: 0x9db89b, size: 16, transparent: true, opacity: 0.2,
+    color: 0x9db89b, size: 23, transparent: true, opacity: 0.30,
     map: ashTex, alphaTest: 0.005, depthWrite: false,
     sizeAttenuation: true,
   }));
@@ -430,7 +441,7 @@ export function buildLife(ctx, spawns,
         const g = Math.max(ctx.heightAt(em.x, em.y), ctx.waterLevel) + SMOKE.base;
         for (let i = 0; i < PER; i++) {
           const f = ((t * 0.055 + em.phase + i / PER) % 1);
-          const drift = f * f * 30;
+          const drift = f * f * 13;
           const j = ei * PER + i;
           smokePos.set([
             em.x + Math.sin(f * 9 + em.phase) * (0.5 + f * 3.4) + drift * 0.55,
@@ -439,7 +450,7 @@ export function buildLife(ctx, spawns,
           ], j * 3);
           smokeSize[j] = SMOKE.size0 + f * (SMOKE.size1 - SMOKE.size0);
           smokeAlpha[j] = SMOKE.alpha
-            * Math.sin(Math.PI * Math.min(1, f * 1.15));
+            * Math.pow(Math.sin(Math.PI * Math.min(1, f * 1.08)), 0.65);
         }
       });
       smoke.geometry.getAttribute('position').needsUpdate = true;

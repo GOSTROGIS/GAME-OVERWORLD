@@ -9,14 +9,15 @@ import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=4';
-import * as B from './builders.js?v=14';
+import * as B from './builders.js?v=15';
 import { initTextures, updateWater, textureStatus, flickerGlow,
-         NOXIOUS_AIR } from './materials.js?v=13';
-import { buildLife } from './life.js?v=6';
+         NOXIOUS_AIR } from './materials.js?v=14';
+import { buildLife } from './life.js?v=7';
 import { planProps, loadProps } from './props.js?v=4';
 import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
+import { openingFrame } from './surfaces.js?v=12';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
 const $ = id => document.getElementById(id);
@@ -71,6 +72,11 @@ async function boot() {
   const territory = territoryField(region.settlements.map(s => ({
     ...s, x: s.x, y: s.y })));
   const ctx = { heightAt, territory, waterLevel: cfg.waterLevel, spawn: cfg.spawn };
+  // Opening frame composed by construction (surfaces.js):
+  // hero sigil/glow/horns, hero smoke, fog banks — placement
+  // projected through the spawn camera, not left to chance.
+  ctx.frame = openingFrame(sections[1], cfg.spawn,
+                           heightAt(cfg.spawn.x, cfg.spawn.y));
 
   // ---- renderer / scene ----
   const box = $('scene');
@@ -93,8 +99,8 @@ async function boot() {
   // sun dulled to a bruised glow. Despair is the weather here.
   // Sky and fog share one sickly colour (materials.js
   // NOXIOUS_AIR): distance melts into the sky, no seam.
-  // Density 0.0048 fogs 100 m ~21%, 150 m ~40%, 200 m ~60% —
-  // visible inside the first frame; 0.0028 audited as clear.
+  // Density 0.0060 fogs 100 m ~30%, 150 m ~56%, 200 m ~76%;
+  // fog banks guarantee a distant layer in the first frame.
   scene.background = new THREE.Color(NOXIOUS_AIR.color);
   scene.fog = new THREE.FogExp2(NOXIOUS_AIR.color, NOXIOUS_AIR.density);
   const camera = new THREE.PerspectiveCamera(58, box.clientWidth / box.clientHeight, 0.1, 30000);
@@ -129,6 +135,8 @@ async function boot() {
   scene.add(far, near);
   const spawnStreet = B.buildSpawnStreet(ctx);
   if (spawnStreet) scene.add(spawnStreet);
+  const opening = B.buildOpeningFrame(ctx);
+  if (opening) scene.add(opening);
   const terrainEntity = new Entity('Terrain', regionEntity);
   terrainEntity.add(Components.renderable(near, Infinity));
 
@@ -155,7 +163,8 @@ async function boot() {
   // The town alive: people at trade doors, smoke, banners,
   // birds, ash. Props stream in lazily from the assets funnel.
   const life = buildLife(ctx, sections[10],
-    { touch, centre: [cfg.spawn.x, cfg.spawn.y], yaw: cfg.spawn.yaw });
+    { touch, centre: [cfg.spawn.x, cfg.spawn.y], yaw: cfg.spawn.yaw,
+      heroSmoke: ctx.frame?.smoke || null });
   scene.add(life.group);
   let propsStatus = { loaded: [], failed: [], placements: 0 };
   let propsGroup = null;
