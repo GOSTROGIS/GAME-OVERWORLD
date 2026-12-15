@@ -152,4 +152,94 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   ok(init && typeof init.indexLoaded === 'boolean', 'init never rejects');
 }
 
+
+// Builders on sample data: UV generation, bucketing, splat attrs
+{
+  const B = await import('../js/world/builders.js');
+  const THREE = await import('three');
+  const skin = { ground: 0x5e5546, roof: [0x4a3826, 0x5c4630], tree: 0x33422c,
+                 accent: 0xd8b36a, motif: 'cairn stone, penny gold' };
+  const ctx = {
+    heightAt: (x, y) => 320 + Math.max(0, x) * 0.4 + Math.max(0, y) * 0.1,
+    waterLevel: 319.4,
+    territory: {
+      groundAt: (x, y, out) => out.setHex(skin.ground),
+      treeAt: (x, y, out) => out.setHex(skin.tree),
+      dominantAt: () => skin,
+    },
+  };
+  // terrain: uv = world metres, splat normalised, tint present
+  const terr = B.buildTerrain(ctx, { x0: -100, x1: 900, y0: -100, y1: 900 }, 21);
+  const tg = terr.geometry;
+  ok(tg.attributes.uv.count === 441 && tg.attributes.aSplat.count === 441
+     && tg.attributes.aTint.count === 441, 'terrain attrs sized');
+  ok(tg.attributes.uv.array[0] === -100 && tg.attributes.uv.array[1] === 900,
+     'terrain uv is world metres (x, y-north)');
+  for (let i = 0; i < 441; i += 40) {
+    const w = tg.attributes.aSplat.array.slice(i * 4, i * 4 + 4);
+    ok(near(w[0] + w[1] + w[2] + w[3], 1, 1e-5), 'terrain splat normalised');
+  }
+  ok(terr.material === M.terrainMaterial(319.4), 'terrain uses splat material');
+  // buildings: bucketed by surface, wall uv perimeter x height
+  const houses = [];
+  for (let i = 0; i < 60; i++) {
+    const cx = i * 37 % 800, cy = i * 53 % 800;
+    houses.push({ p: [[cx, cy], [cx + 12, cy], [cx + 12, cy + 9], [cx, cy + 9]],
+      cx: cx + 6, cy: cy + 4.5, height: 6, ground: 325 });
+  }
+  const town = B.buildBuildings(ctx, houses);
+  ok(town.children.length >= 3 && town.children.length <= 12,
+     `town bucketed into ${town.children.length} surface meshes, not 60`);
+  let verts = 0;
+  for (const mesh of town.children) {
+    const g = mesh.geometry;
+    ok(g.attributes.uv.count === g.attributes.position.count, 'building uv per vertex');
+    ok(g.attributes.color.count === g.attributes.position.count, 'building tint per vertex');
+    ok(mesh.castShadow && mesh.receiveShadow, 'building shadows');
+    verts += g.attributes.position.count;
+    // tints are light multipliers, never the old dark albedo
+    for (const c of g.attributes.color.array) ok(c > 0.3 && c < 1.4, 'tint range');
+  }
+  ok(verts === 60 * (4 + 16), 'roof cap + 4 walls per house');
+  // one house: wall u runs 0..perimeter/tiling, v tops at height/tiling
+  const one = B.buildBuildings(ctx, [houses[0]]);
+  const wallMesh = one.children.find(m => m.geometry.attributes.position.count === 16);
+  const uv = wallMesh.geometry.attributes.uv.array;
+  ok(uv[0] === 0, 'wall u starts at perimeter 0');
+  // first edge 12 m; tiling 3 or 4 depending on surface pick
+  ok(near(uv[2], 12 / 3, 0.01) || near(uv[2], 12 / 4, 0.01), 'wall u in fallback tiles');
+  ok(near(Math.max(...uv.filter((_, i) => i % 2 === 1)), 6 / 3, 0.01)
+     || near(Math.max(...uv.filter((_, i) => i % 2 === 1)), 6 / 4, 0.01),
+     'wall v tops at height/tiling');
+  // roads: surface buckets, v wrapped at 64 tiles on a long road
+  const roads = B.buildRoads(ctx, [
+    { c: 'primary', p: [[0, 0], [3000, 0]] },
+    { c: 'residential', p: [[0, 50], [400, 50]] },
+    { c: 'path', p: [[0, 90], [200, 90]] },
+  ]);
+  ok(roads.children.length === 3, 'roads bucketed by class surface');
+  for (const mesh of roads.children) {
+    const v = mesh.geometry.attributes.uv.array.filter((_, i) => i % 2 === 1);
+    ok(Math.max(...v) < 69, 'road v wrapped small');
+    ok(mesh.receiveShadow && !mesh.castShadow, 'road shadow flags');
+  }
+  // water + forest + utilities + lanterns build headless
+  const water = B.buildWater(ctx, [[[0, 0], [100, 0], [100, 80], [0, 80]]],
+    [[[0, 200], [500, 200]]]);
+  ok(water.geometry.attributes.uv.count === water.geometry.attributes.position.count,
+     'water uv present');
+  ok(water.material === M.waterMaterial(), 'water material');
+  const forest = B.buildForest(ctx, [{ p: [10, 10], h: 12, ground: 325 },
+                                     { p: [30, 10], h: 9, ground: 325 }]);
+  ok(forest.children.length === 2 && forest.children[1].instanceColor, 'forest instanced');
+  const util = B.buildUtilities(ctx,
+    [{ t: 'power', p: [[0, 0], [200, 0]] }],
+    [{ t: 'power', p: [0, 0] }, { t: 'telecom', p: [100, 0] }]);
+  ok(util.children.length === 3, 'utilities lines + poles + mast');
+  const lamps = B.buildLanterns(ctx, [{ kind: 'trade', p: [5, 5] }]);
+  ok(lamps.children.length === 2, 'lantern post + lamp');
+  ok(B.buildBuildings(ctx, []) === null && B.buildRoads(ctx, []) === null,
+     'empty systems stay null');
+}
+
 console.log(`test-materials: ${n} checks passed`);

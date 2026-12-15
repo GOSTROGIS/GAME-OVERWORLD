@@ -119,7 +119,7 @@ function loadMap(surface, map, scaleSurface, onReady, repeatMode = 'tile') {
 // AO is loaded only for close-up surfaces (walls, roofs, timber):
 // on roads/terrain it is payload spent where nobody can see it.
 export function surfaceMaterial(name, { vertexColors = true, ao = true } = {}) {
-  const key = `${name}|${vertexColors ? 'vc' : 'flat'}`;
+  const key = `${name}|${vertexColors ? 'vc' : 'flat'}|${ao ? 'ao' : 'noao'}`;
   if (matCache.has(key)) return matCache.get(key);
   const surf = SURFACES[name];
   const mat = new THREE.MeshStandardMaterial({
