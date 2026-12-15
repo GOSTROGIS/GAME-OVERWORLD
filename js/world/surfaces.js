@@ -185,18 +185,21 @@ export function accentForMotif(motif = '') {
 // jitter, holes, collapsed ends, rubble) in builders.js.
 export function decayProfile(cx, cy) {
   const roll = hash2(cx, cy, 51);
-  const level = Math.min(1, 0.12 + Math.pow(roll, 1.25) * 0.95);
-  const state = roll > 0.90 ? 'collapsed'
-    : roll > 0.64 ? 'ruined'
-    : roll > 0.34 ? 'weathered' : 'sound';
+  const level = Math.min(1, 0.30 + Math.pow(roll, 1.1) * 0.85);
+  // Audit evidence (spawn cone, Cairnmarket): the old thresholds
+  // left 13/27 cone buildings sound and every wall clean. Sound
+  // is now the rare kept house; weathered/ruined are the town.
+  const state = roll > 0.78 ? 'collapsed'
+    : roll > 0.32 ? 'ruined'
+    : roll > 0.06 ? 'weathered' : 'sound';
   return {
     level, state,
-    sag: (state === 'sound' ? 0.04 : 0.10 + level * 0.38)
+    sag: (state === 'sound' ? 0.08 : 0.22 + level * 0.75)
       * (0.6 + hash2(cx, cy, 52) * 0.8),          // metres of ridge dip
-    jitter: 0.03 + level * 0.20,                  // ragged-edge metres
-    lean: (hash2(cx, cy, 53) - 0.5) * level * 0.55, // top offset, metres
-    holeChance: state === 'collapsed' ? 0.42
-      : state === 'ruined' ? 0.20 : state === 'weathered' ? 0.05 : 0,
+    jitter: 0.08 + level * 0.42,                  // ragged-edge metres
+    lean: (hash2(cx, cy, 53) - 0.5) * level * 1.1, // top offset, metres
+    holeChance: state === 'collapsed' ? 0.55
+      : state === 'ruined' ? 0.34 : state === 'weathered' ? 0.14 : 0.02,
     breakAt: 0.35 + hash2(cx, cy, 54) * 0.45,     // collapsed-end position
     breakSide: hash2(cx, cy, 55) < 0.5 ? -1 : 1,
   };
@@ -234,9 +237,9 @@ export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '' }) 
   }
   // Ruin takes the surface with probability rising in decay level;
   // a collapsed house almost never wears a clean wall.
-  const ruinP = decay.state === 'collapsed' ? 0.92
-    : decay.state === 'ruined' ? 0.72
-    : decay.state === 'weathered' ? 0.30 : 0.06;
+  const ruinP = decay.state === 'collapsed' ? 1.0
+    : decay.state === 'ruined' ? 0.95
+    : decay.state === 'weathered' ? 0.90 : 0.45;
   if (RUINED_FORM[surface] && hash2(cx, cy, 56) < ruinP)
     return RUINED_FORM[surface];
   return surface;
@@ -249,8 +252,8 @@ export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '' }) 
 // holed, and sagging in the geometry to match.
 export function pickRoofSurface({ cx, cy, area = 100, roofHex = 0x4a3826 }) {
   const decay = decayProfile(cx, cy);
-  const brokenP = decay.state === 'collapsed' ? 0.85
-    : decay.state === 'ruined' ? 0.45 : decay.state === 'weathered' ? 0.12 : 0;
+  const brokenP = decay.state === 'collapsed' ? 0.92
+    : decay.state === 'ruined' ? 0.72 : decay.state === 'weathered' ? 0.38 : 0.06;
   if (hash2(cx, cy, 57) < brokenP) return 'broken_roof';
   const r = ((roofHex >> 16) & 255) / 255, g = ((roofHex >> 8) & 255) / 255,
         b = (roofHex & 255) / 255;
@@ -270,8 +273,8 @@ export function pickRoofSurface({ cx, cy, area = 100, roofHex = 0x4a3826 }) {
 const ROAD_SURFACE = {
   motorway: 'worn_stone', trunk: 'worn_stone',
   primary: 'cobble', secondary: 'cobble',
-  tertiary: 'gravel_road', residential: 'gravel_road',
-  unclassified: 'gravel_road', living_street: 'gravel_road',
+  tertiary: 'mud', residential: 'mud',
+  unclassified: 'mud', living_street: 'mud',
   track: 'dirt', path: 'mud',
 };
 export const roadSurface = cls => ROAD_SURFACE[cls] || 'gravel_road';

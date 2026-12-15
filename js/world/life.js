@@ -8,8 +8,8 @@
 // the CPU for a few dozen bodies: phone-cheap by design.
 
 import * as THREE from 'three';
-import { hash2 } from './surfaces.js?v=6';
-import { clothMaterial, glowMaterial } from './materials.js?v=8';
+import { hash2 } from './surfaces.js?v=7';
+import { clothMaterial, glowMaterial } from './materials.js?v=9';
 
 // Cloak colours by trade: mourning black and penny gold carry
 // Cairnmarket; each trade keeps a muted working colour.
@@ -93,11 +93,35 @@ export class NpcSim {
   }
 }
 
-export function buildLife(ctx, spawns, { touch = false } = {}) {
+export function buildLife(ctx, spawns,
+    { touch = false, centre = [0, 0], yaw = 0 } = {}) {
   const group = new THREE.Group();
-  const sim = new NpcSim(spawns, { cap: touch ? 30 : 44 });
+  const sim = new NpcSim(spawns, { cap: touch ? 30 : 44, centre });
+  // Opening view guarantee (spawn audit: 0 NPCs, 0 smoke, 1 banner
+  // in the opening cone — selection centred on town origin, not
+  // spawn). A street cluster ahead of spawn: people, banners,
+  // chimney smoke, lantern posts, whatever the doors gave.
+  const fwd = [Math.sin(yaw), Math.cos(yaw)];
+  const rgt = [Math.cos(yaw), -Math.sin(yaw)];
+  const ahead = (d, lat) => [centre[0] + fwd[0] * d + rgt[0] * lat,
+                             centre[1] + fwd[1] * d + rgt[1] * lat];
+  const openingTrades = ['inn', 'mourner', 'market', 'smith',
+                         'healer', 'tavern', 'scribe'];
+  [[11, -2.6], [15, 2.2], [20, -3.4], [24, 1.4], [29, -1.8],
+   [34, 3.2], [18, 4.6]].forEach(([d, lat], i) => {
+    const [x, y] = ahead(d, lat);
+    sim.npcs.push({
+      trade: openingTrades[i], home: [x, y], x, y, tx: 0, ty: 0,
+      state: 'idle', timer: 2 + i * 1.7, heading: yaw + Math.PI,
+      speed: 0, phase: i * 1.31,
+      cloak: CLOAK[openingTrades[i]] ?? CLOAK.other,
+      skin: SKIN_TONES[i % SKIN_TONES.length],
+      lantern: i % 2 === 0, scale: 0.95 + (i % 3) * 0.06,
+    });
+  });
   const npcs = sim.npcs;
-  const counts = { npcs: npcs.length, banners: 0, birds: 0, emitters: 0 };
+  const counts = { npcs: npcs.length, banners: 0, birds: 0, emitters: 0,
+                   lanterns: 0 };
 
   // ---- instanced bodies: cloak, head, hood, arms, lantern ----
   const parts = {};
@@ -145,7 +169,7 @@ export function buildLife(ctx, spawns, { touch = false } = {}) {
   const emitters = spawns
     .filter(s => ['smith', 'mill', 'bakery', 'bathhouse', 'healer', 'inn']
       .includes(s.trade)
-      && Math.hypot(s.p[0], s.p[1]) <= 800)
+      && Math.hypot(s.p[0] - centre[0], s.p[1] - centre[1]) <= 800)
     .filter((s, i, a) => a.findIndex(q =>
       Math.hypot(q.p[0] - s.p[0], q.p[1] - s.p[1]) < 55) === i)
     .slice(0, touch ? 10 : 16)
@@ -154,6 +178,11 @@ export function buildLife(ctx, spawns, { touch = false } = {}) {
       steam: ['bathhouse', 'healer'].includes(s.trade),
       phase: hash2(s.p[0], s.p[1], 162) * 10,
     }));
+  // Chimneys over the opening street, guaranteed in frame.
+  for (const [d, lat] of [[26, 7], [44, -8], [16, -9]]) {
+    const [x, y] = ahead(d, lat);
+    emitters.unshift({ x, y, steam: false, phase: d * 0.37 });
+  }
   counts.emitters = emitters.length;
   const PER = 20;
   let smoke = null, smokePos = null;
@@ -169,7 +198,7 @@ export function buildLife(ctx, spawns, { touch = false } = {}) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(smokePos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(smokeCol, 3));
     smoke = new THREE.Points(g, new THREE.PointsMaterial({
-      size: 5.2, vertexColors: true, transparent: true, opacity: 0.30,
+      size: 7.5, vertexColors: true, transparent: true, opacity: 0.44,
       depthWrite: false, sizeAttenuation: true,
     }));
     smoke.frustumCulled = false;
@@ -218,10 +247,14 @@ export function buildLife(ctx, spawns, { touch = false } = {}) {
   // ---- animated banners at civic/market doors ----
   const bannerDoors = spawns
     .filter(s => ['guildhall', 'market', 'temple', 'theatre', 'inn', 'civic']
-      .includes(s.trade) && Math.hypot(s.p[0], s.p[1]) <= 700)
+      .includes(s.trade)
+      && Math.hypot(s.p[0] - centre[0], s.p[1] - centre[1]) <= 700)
     .filter((s, i, a) => a.findIndex(q =>
       Math.hypot(q.p[0] - s.p[0], q.p[1] - s.p[1]) < 70) === i)
     .slice(0, touch ? 8 : 14);
+  // Mourning banners flanking the opening street.
+  for (const [d, lat] of [[14, -5.2], [14, 5.2], [30, -5.6], [30, 5.6]])
+    bannerDoors.unshift({ trade: 'inn', p: ahead(d, lat) });
   const banners = [];
   {
     const poleGeo = new THREE.CylinderGeometry(0.06, 0.08, 4.6, 5);
@@ -255,6 +288,32 @@ export function buildLife(ctx, spawns, { touch = false } = {}) {
     });
     if (bannerDoors.length) group.add(poles);
     counts.banners = banners.length;
+  }
+
+  // Rushlight posts down the opening street, lit in daylight
+  // gloom so the way reads inhabited, not abandoned-clean.
+  {
+    const spots = [];
+    for (const d of [8, 18, 28, 40])
+      for (const lat of [-4.4, 4.4]) spots.push(ahead(d, lat));
+    const postGeo = new THREE.CylinderGeometry(0.07, 0.1, 3.1, 5);
+    postGeo.translate(0, 1.55, 0);
+    const lampGeo = new THREE.OctahedronGeometry(0.3);
+    lampGeo.translate(0, 3.25, 0);
+    const posts = new THREE.InstancedMesh(postGeo,
+      new THREE.MeshStandardMaterial({ color: 0x3a2c1e, roughness: 1 }),
+      spots.length);
+    const lamps = new THREE.InstancedMesh(lampGeo,
+      glowMaterial('rushlight'), spots.length);
+    const m = new THREE.Matrix4();
+    spots.forEach(([x, y], i) => {
+      const g = Math.max(ctx.heightAt(x, y), ctx.waterLevel + 0.2);
+      m.makeTranslation(x, g, -y);
+      posts.setMatrixAt(i, m); lamps.setMatrixAt(i, m);
+    });
+    posts.frustumCulled = lamps.frustumCulled = false;
+    group.add(posts, lamps);
+    counts.lanterns = spots.length;
   }
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(),

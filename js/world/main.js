@@ -9,11 +9,11 @@ import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { loadRegion, normalizeLayers } from './data.js?v=3';
-import * as B from './builders.js?v=8';
+import * as B from './builders.js?v=9';
 import { initTextures, updateWater, textureStatus, flickerGlow }
-  from './materials.js?v=8';
-import { buildLife } from './life.js?v=1';
-import { planProps, loadProps } from './props.js?v=1';
+  from './materials.js?v=9';
+import { buildLife } from './life.js?v=2';
+import { planProps, loadProps } from './props.js?v=2';
 import { networkCensus } from './networks.js?v=1';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
@@ -138,20 +138,21 @@ async function boot() {
 
   // The town alive: people at trade doors, smoke, banners,
   // birds, ash. Props stream in lazily from the assets funnel.
-  const life = buildLife(ctx, sections[10], { touch });
+  const life = buildLife(ctx, sections[10],
+    { touch, centre: [cfg.spawn.x, cfg.spawn.y], yaw: cfg.spawn.yaw });
   scene.add(life.group);
   let propsStatus = { loaded: [], failed: [], placements: 0 };
   let propsGroup = null;
   const startProps = () => {
-    const placements = planProps({ spawns: sections[10] });
+    const placements = planProps({ spawns: sections[10],
+      centre: [cfg.spawn.x, cfg.spawn.y], yaw: cfg.spawn.yaw });
     loadProps(placements, ctx).then(({ group, status }) => {
       propsGroup = group;
       propsStatus = status;
       scene.add(group);
     }).catch(() => { propsStatus = { loaded: [], failed: ['load'], placements: placements.length }; });
   };
-  if (window.requestIdleCallback) requestIdleCallback(startProps, { timeout: 4000 });
-  else setTimeout(startProps, 1200);
+  startProps(); // opening street must not wait on idle time
 
   // ---- chunk streaming ----
   // Features are bucketed into 500 m chunks per system; chunk

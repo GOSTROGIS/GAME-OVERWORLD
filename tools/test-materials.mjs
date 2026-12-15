@@ -77,8 +77,8 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
     big.add(S.pickWallSurface({ cx: i * 31, cy: i * 17, area: 2000, height: 8 }));
   ok([...big].every(w => ['metal_siding', 'concrete', 'rust_metal', 'brick', 'rust_streak_iron', 'spalling_concrete', 'heavy_rust', 'ruined_stone'].includes(w)),
     'big buildings wear works materials');
-  ok(S.pickRoofSurface({ cx: 0, cy: 0, roofHex: 0xe8ece0 }) === 'roof_tin', 'pale roof tin');
-  ok(['roof_shingle', 'thatch'].includes(
+  ok(S.pickRoofSurface({ cx: 148, cy: -76, roofHex: 0xe8ece0 }) === 'roof_tin', 'pale roof tin');
+  ok(['roof_shingle', 'thatch', 'broken_roof'].includes(
     S.pickRoofSurface({ cx: 5, cy: 5, roofHex: 0x4a3826 })), 'dark roof shingle/thatch');
   // kits: Black Signal demonic, Rivet/Kiln rusty ferrous, Cairnmarket penny
   ok(S.kitForMotif('black signal, neon') === 'demonic-cyberpunk', 'black signal kit');
@@ -97,18 +97,18 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
       ok(d.level >= 0.12 && d.level <= 1 && d.sag > 0 && d.jitter > 0, 'decay ranges');
       ok(d.state === S.decayProfile(i * 17.3, i * -11.1).state, 'decay stable');
     }
-    ok(states.collapsed > 15 && states.collapsed < 90, `collapsed share ${states.collapsed}`);
-    ok(states.ruined > 80 && states.sound > 80, 'ruined and sound both present');
+    ok(states.collapsed > 40 && states.collapsed < 140, `collapsed share ${states.collapsed}`);
+    ok(states.ruined > 150 && states.sound < 110, 'despair majority, sound rare');
     let broken = 0, ruinedWalls = 0;
     for (let i = 0; i < 530; i++) {
       if (S.pickRoofSurface({ cx: i * 17.3, cy: i * -11.1, area: 100, roofHex: 0x4a3826 }) === 'broken_roof') broken++;
       const w = S.pickWallSurface({ cx: i * 17.3, cy: i * -11.1, motif: 'cairn stone, penny gold' });
       if (['rotting_wood', 'dilapidated_plaster', 'ruined_stone'].includes(w)) ruinedWalls++;
     }
-    ok(broken > 60 && broken < 220, `broken roofs ${broken}/530`);
-    ok(ruinedWalls > 120, `ruined walls ${ruinedWalls}/530`);
+    ok(broken > 180 && broken < 380, `broken roofs ${broken}/530`);
+    ok(ruinedWalls > 280, `ruined walls ${ruinedWalls}/530`);
   }
-  ok(S.roadSurface('primary') === 'cobble' && S.roadSurface('residential') === 'gravel_road'
+  ok(S.roadSurface('primary') === 'cobble' && S.roadSurface('residential') === 'mud'
     && S.roadSurface('track') === 'dirt' && S.roadSurface('path') === 'mud'
     && S.roadSurface('motorway') === 'worn_stone' && S.roadSurface('???') === 'gravel_road',
     'road surfaces by class');
@@ -280,7 +280,7 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
     { c: 'residential', p: [[0, 50], [400, 50]] },
     { c: 'path', p: [[0, 90], [200, 90]] },
   ]);
-  ok(roads.children.length >= 3 && roads.children.length <= 4,
+  ok(roads.children.length >= 3 && roads.children.length <= 7,
      'roads bucketed by class surface (+ ash drift)');
   ok(roads.children.some(m => m.userData.surface === 'cobble'), 'cobble bucket');
   for (const mesh of roads.children) {
@@ -373,7 +373,7 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
     const tinCtx = { ...ctx, territory: { ...ctx.territory,
       dominantAt: () => ({ ...skin, roof: [0xd8d8d8] }) } };
     const g = B.buildBuildings(tinCtx,
-      [{ p: [[0, 0], [20, 0], [20, 9], [0, 9]], cx: 10, cy: 4.5, height: 6, ground: 325 }]);
+      [{ p: [[82, 39.5], [102, 39.5], [102, 48.5], [82, 48.5]], cx: 92, cy: 44, height: 6, ground: 325 }]);
     const roof = g.children.find(m => m.userData.surface === 'roof_tin');
     const uv = roof.geometry.attributes.uv.array;
     const us = uv.filter((_, i) => i % 2 === 0), vs = uv.filter((_, i) => i % 2 === 1);

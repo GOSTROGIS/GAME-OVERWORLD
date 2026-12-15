@@ -20,12 +20,12 @@ import earcut from 'earcut';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, clothMaterial,
-} from './materials.js?v=8';
+} from './materials.js?v=9';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif,
-} from './surfaces.js?v=6';
+} from './surfaces.js?v=7';
 
 export const CHUNK = 500;
 export const chunkKey = (x, y) => Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK);
@@ -307,9 +307,9 @@ export function buildBuildings(ctx, buildings) {
     const topAt = pts.map((p, i) => {
       const r = hash2(p[0], p[1], 59);
       const drop = decay.state === 'collapsed'
-        ? (r < 0.45 ? b.height * (0.22 + r * 0.7) : b.height * r * 0.12)
-        : decay.state === 'ruined' ? b.height * r * 0.14
-        : decay.state === 'weathered' ? b.height * r * 0.04 : 0;
+        ? (r < 0.55 ? b.height * (0.30 + r * 0.75) : b.height * r * 0.20)
+        : decay.state === 'ruined' ? b.height * r * 0.30
+        : decay.state === 'weathered' ? b.height * r * 0.13 : b.height * r * 0.02;
       return {
         x: p[0] + leanX + (hash2(p[0], p[1], 60) - 0.5) * decay.jitter,
         y: p[1] + leanY + (hash2(p[0], p[1], 61) - 0.5) * decay.jitter,
@@ -666,8 +666,8 @@ export function buildBuildings(ctx, buildings) {
         [[0, 0], [1, 0], [1, 1], [0, 1]], accentTint);
     }
     // Rubble + debris at the foot, scaled by decay
-    const rubbleN = decay.state === 'collapsed' ? 13
-      : decay.state === 'ruined' ? 7 : decay.state === 'weathered' ? 3 : 1;
+    const rubbleN = decay.state === 'collapsed' ? 26
+      : decay.state === 'ruined' ? 16 : decay.state === 'weathered' ? 8 : 2;
     for (let i = 0; i < rubbleN; i++) {
       const p = pts[Math.floor(hash2(b.cx + i, b.cy, 95) * pts.length) % pts.length];
       const dirx = p[0] - b.cx, diry = p[1] - b.cy;
@@ -679,7 +679,7 @@ export function buildBuildings(ctx, buildings) {
       const kind = hash2(cxp, cyp, 99);
       const surf = kind < 0.55 ? 'ruined_stone#rubble'
         : kind < 0.8 ? 'rotting_wood#debris' : 'ash_dirt#rubble';
-      const r = 0.28 + hash2(cxp, cyp, 100) * (decay.state === 'collapsed' ? 0.95 : 0.55);
+      const r = 0.42 + hash2(cxp, cyp, 100) * (decay.state === 'collapsed' ? 1.5 : 0.95);
       chunk(buckets.get(surf), cxp, cyp, g - 0.05, r, r * (0.45 + hash2(cxp, cyp, 101) * 0.5),
             hash2(cxp, cyp, 102) * 6.28,
             wallTint.map(c => c * (0.75 + hash2(cxp, cyp, 103) * 0.4)),
@@ -726,7 +726,7 @@ export function buildRoads(ctx, roads) {
         const h1 = Math.max(ctx.heightAt(x1, y1), ctx.waterLevel - 0.2) + 0.14;
         // Ash drifted over the street in patches; edges ragged by
         // per-step hash so the drift never bands cleanly.
-        const ashy = hash2(x0, y0, 111) < 0.20;
+        const ashy = hash2(x0, y0, 111) < 0.48;
         const b = buckets.get(ashy ? 'ash_dirt' : surface);
         const segTint = ashy ? ashTint : tint;
         b.pos.push(x0 + nx, h0, -(y0 + ny), x0 - nx, h0, -(y0 - ny),
@@ -738,6 +738,32 @@ export function buildRoads(ctx, roads) {
         b.uv.push(-half / segTile, v0, half / segTile, v0, half / segTile, v1, -half / segTile, v1);
         b.idx.push(b.vi, b.vi + 1, b.vi + 2, b.vi, b.vi + 2, b.vi + 3);
         b.vi += 4;
+        // Debris in the mud: fallen stone and timber chunks in
+        // the roadway, frequent enough that no street reads swept.
+        if (hash2(x0, y0, 112) < 0.62) {
+          const db = buckets.get(hash2(x0, y0, 113) < 0.6
+            ? 'ruined_stone#rubble' : 'rotting_wood#debris');
+          const off = (hash2(x0, y0, 114) - 0.5) * width * 0.8;
+          const cxp = (x0 + x1) / 2 + nx / half * off;
+          const cyp = (y0 + y1) / 2 + ny / half * off;
+          const g = Math.max(ctx.heightAt(cxp, cyp), ctx.waterLevel) + 0.1;
+          const r = 0.35 + hash2(cxp, cyp, 115) * 0.85;
+          const tileD = fallbackTiling('ruined_stone');
+          const apex = [cxp, g + r * 0.55, cyp];
+          for (let i = 0; i < 3; i++) {
+            const a1 = i * 2.094 + hash2(cxp, cyp, 116) * 6.28;
+            const a2 = a1 + 2.094;
+            const p1 = [cxp + Math.cos(a1) * r, g, cyp + Math.sin(a1) * r];
+            const p2 = [cxp + Math.cos(a2) * r, g, cyp + Math.sin(a2) * r];
+            for (const p of [p1, p2, apex]) {
+              db.pos.push(p[0], p[1], -p[2]);
+              db.col.push(ashTint[0], ashTint[1], ashTint[2]);
+              db.uv.push(p[0] / tileD, p[2] / tileD);
+            }
+            db.idx.push(db.vi, db.vi + 1, db.vi + 2);
+            db.vi += 3;
+          }
+        }
         along += len / steps;
       }
     }

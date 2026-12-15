@@ -11,8 +11,8 @@
 // keep their reskinned base colour.
 
 import * as THREE from 'three';
-import { hash2, SURFACES } from './surfaces.js?v=6';
-import { propSurfaceMaterial } from './materials.js?v=8';
+import { hash2, SURFACES } from './surfaces.js?v=7';
+import { propSurfaceMaterial } from './materials.js?v=9';
 
 export const ASSETS_BASE = 'https://gostrogis.github.io/HOLLOW-MARCH-ASSETS/';
 
@@ -47,8 +47,29 @@ const TRADE_PROPS = {
 // Deterministic placement plan: props beside trade doors in the
 // town core, thinned so a street does not become a warehouse.
 export function planProps({ spawns = [], centre = [0, 0], radius = 850,
-                            cap = 120 } = {}) {
+                            cap = 120, yaw = null } = {}) {
   const placements = [];
+  // Opening street cluster, guaranteed in the first frame
+  // (spawn audit found one prop in the cone): kegs, pallets,
+  // drums, benches, a lamp, split-rail along the way ahead.
+  if (yaw !== null) {
+    const fwd = [Math.sin(yaw), Math.cos(yaw)];
+    const rgt = [Math.cos(yaw), -Math.sin(yaw)];
+    const cluster = [
+      ['keg-stack', 12, -4.8], ['pallet', 16, 4.6], ['drum-205', 19, -5.0],
+      ['bench-slat', 22, 4.4], ['light-acorn-4-5m', 25, -4.6],
+      ['keg-stack', 28, 5.0], ['fence-splitrail', 32, -5.4],
+      ['dumpster-6yd', 36, 5.6], ['pipe-stack-600', 40, -5.8],
+      ['bench-stone', 13, 5.2],
+    ];
+    cluster.forEach(([slug, d, lat], i) => placements.push({
+      slug, trade: 'opening',
+      x: centre[0] + fwd[0] * d + rgt[0] * lat,
+      y: centre[1] + fwd[1] * d + rgt[1] * lat,
+      ry: hash2(centre[0] + i, centre[1], 157) * Math.PI * 2,
+      scale: 1,
+    }));
+  }
   const perSlug = {};
   const trades = spawns
     .filter(s => (s.kind === 'trade' || s.kind === 'civic')

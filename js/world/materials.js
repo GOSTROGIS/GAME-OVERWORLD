@@ -21,7 +21,7 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=6';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=7';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;
@@ -474,8 +474,19 @@ export function terrainMaterial(waterLevel) {
         vec3 hmRockCol = mix(hmRockTex, vec3(hmRockLum), 0.6)
                        * vec3(0.60, 0.59, 0.58) * hmRockMacro * hmStrata;
         vec3 hmFallback = vColor; // full flat-palette albedo
+        // Dead ground: grass desaturated hard, with ash/dead
+        // patches breaking through in hard-edged cells — bright
+        // green read as a kept lawn in the spawn audit.
+        vec3 hmGrassTex = texture2D(uGrassDiff, vGroundUv / uTiling.x).rgb;
+        float hmGrassLum = dot(hmGrassTex, vec3(0.2126, 0.7152, 0.0722));
+        vec3 hmGrassCol = mix(hmGrassTex, vec3(hmGrassLum), 0.62)
+                        * vec3(0.72, 0.74, 0.66);
+        float hmDead = step(0.52, hmNoise(vGroundUv / 13.0) * 0.6
+                                 + hmNoise(vGroundUv / 4.5) * 0.4);
+        hmGrassCol = mix(hmGrassCol, vec3(0.30, 0.26, 0.19)
+          * (0.7 + 0.6 * hmNoise(vGroundUv / 3.0)), hmDead * 0.85);
         vec3 hmAlbedo =
-            hmW.x * mix(hmFallback, texture2D(uGrassDiff,  vGroundUv / uTiling.x).rgb * vTint, uHasDiff.x)
+            hmW.x * mix(hmFallback * vec3(0.62, 0.64, 0.55), hmGrassCol * vTint, uHasDiff.x)
           + hmW.y * mix(hmFallback, texture2D(uForestDiff, hmRot(vGroundUv, 0.7) / uTiling.y).rgb * vTint, uHasDiff.y)
           + hmW.z * mix(hmFallback * vec3(0.55, 0.54, 0.53) * hmRockMacro * hmStrata,
                         hmRockCol * mix(vTint, vec3(1.03, 1.0, 0.97), 0.8), uHasDiff.z)
