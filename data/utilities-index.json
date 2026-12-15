@@ -1,0 +1,55 @@
+[
+ {
+  "slug": "blind-serai",
+  "bytes": 64648,
+  "counts": {
+   "other": 6,
+   "power": 1377,
+   "water": 3,
+   "telecom": 5,
+   "sewer": 3
+  },
+  "lines": 24,
+  "points": 1370,
+  "catalogue": []
+ },
+ {
+  "slug": "washhouse-row",
+  "bytes": 308961,
+  "counts": {
+   "power": 2674,
+   "gas": 47,
+   "other": 83,
+   "water": 1986,
+   "sewer": 1,
+   "telecom": 189
+  },
+  "lines": 2317,
+  "points": 2663,
+  "catalogue": [
+   {
+    "service": "https://services9.arcgis.com/nz97KciUs5nOw64q/arcgis/rest/services",
+    "licence": "Open Government Licence - City of Port Coquitlam",
+    "layers": [
+     "Fibre_Optic_Network/FibreOpticDucts (42)",
+     "Fibre_Optic_Network/FibreOpticChambers (31)",
+     "Streetlight_Network/StreetlightDucts (702)",
+     "Streetlight_Network/Streetlights (1003)",
+     "Streetlight_Network/StreetlightComponents (313)",
+     "Water_Network/WtrSystemValves (651)",
+     "Water_Network/Hydrants (231)",
+     "Water_Network/WtrAirValves (45)",
+     "Water_Network/WtrControlValves (46)"
+    ]
+   },
+   {
+    "service": "https://services3.arcgis.com/A7O8YnTNtzRPIn7T/arcgis/rest/services",
+    "licence": "Open Government Licence - City of New Westminster",
+    "layers": [
+     "Cityworks_WaterMapAGOL/MetroVan Water Mains (1000)",
+     "Water/Water (55)"
+    ]
+   }
+  ]
+ }
+]
