@@ -104,14 +104,15 @@ const bounds = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
 async function buildRegion(r) {
   if (r.group || r.loading) return;
   r.loading = true;
-  let skel, hm, util = null, biz = null, lay = null;
+  let skel, hm, util = null, biz = null, lay = null, parc = null;
   try {
-    [skel, hm, util, biz, lay] = await Promise.all([
+    [skel, hm, util, biz, lay, parc] = await Promise.all([
       fetch(r.skeleton + '?v=1').then(x => x.json()),
       fetch(r.heightmap + '?v=1').then(x => x.json()),
       fetch(`https://gostrogis.github.io/HOLLOW-MARCH-UTILITIES/data/${r.slug}.json`).then(x => x.ok ? x.json() : null).catch(() => null),
       fetch(`https://gostrogis.github.io/HOLLOW-MARCH-BUSINESSES/data/${r.slug}.json`).then(x => x.ok ? x.json() : null).catch(() => null),
-      fetch(`https://gostrogis.github.io/HOLLOW-MARCH-LAYERS/data/${r.slug}.json`).then(x => x.ok ? x.json() : null).catch(() => null)]);
+      fetch(`https://gostrogis.github.io/HOLLOW-MARCH-LAYERS/data/${r.slug}.json`).then(x => x.ok ? x.json() : null).catch(() => null),
+      fetch(`https://gostrogis.github.io/HOLLOW-MARCH-PARCELS/data/${r.slug}.json`).then(x => x.ok ? x.json() : null).catch(() => null)]);
   } catch (e) { r.loading = false; document.getElementById('hud').textContent = 'stream failed: ' + e.message; return; }
   const { ox, oy } = r;
   const group = new THREE.Group(); r.group = group; scene.add(group);
@@ -353,7 +354,7 @@ async function buildRegion(r) {
   if (lay) {
     const THEME = { transport:[0xc0c8d0,10], civic:[0xf4f1de,30], recreation:[0x74c69d,12],
       hazards:[0xef233c,14], landuse:[0x606c38,4], boundary:[0xffd60a,20], historic:[0xbc6c25,28],
-      agriculture:[0xdda15e,5], hydro:[0x4cc9f0,16], cemetery:[0x8d99ae,24] };
+      agriculture:[0xdda15e,5], hydro:[0x4cc9f0,16], cemetery:[0x8d99ae,24], environment:[0x40916c,6] };
     const lb = {}, pb = {};
     for (const l of lay.lines) (lb[l.t] ??= []).push(l);
     for (const [t, list] of Object.entries(lb)) {
@@ -373,6 +374,25 @@ async function buildRegion(r) {
     }
     for (const p of lay.points) (pb[p.t] ??= []).push(p.p);
     for (const [t, pts] of Object.entries(pb)) markerSet(pts, (THEME[t] || [0x9a8f7a])[0], 30, 32);
+  }
+
+  // held ground: parcel bounds and doorsteps
+  if (parc) {
+    const pos = [];
+    for (const l of parc.lines || []) for (let i = 0; i + 1 < l.p.length; i++) {
+      if (Math.abs(l.p[i][0])>40000||Math.abs(l.p[i][1])>40000||Math.abs(l.p[i+1][0])>40000||Math.abs(l.p[i+1][1])>40000) continue;
+      for (const p of [l.p[i], l.p[i + 1]])
+        pos.push(p[0] + ox, Math.max(heightAt(p[0] + ox, p[1] + oy), 0.8) + 3, -(p[1] + oy));
+    }
+    if (pos.length) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      const mesh = new THREE.LineSegments(geo,
+        new THREE.LineBasicMaterial({ color: 0xe9c46a, transparent: true, opacity: 0.4 }));
+      mesh.frustumCulled = false; group.add(mesh);
+      lodGroups.push({ slug: r.slug, mesh, cx: (xMin + xMax) / 2, cy: (yMin + yMax) / 2, range: 60000 });
+    }
+    markerSet((parc.points || []).map(p => p.p), 0xe9c46a, 14, 18);
   }
 
   // trees inside real forest polygons, territory-coloured
@@ -531,7 +551,7 @@ renderer.setAnimationLoop(() => {
   }
   const camDist = camera.position.distanceTo(controls.target);
   if (location.search.includes('debug')) document.getElementById('hud').textContent =
-    `v74 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length} built ${loaded.filter(r=>r.group).map(r=>r.slug).join(',')}`;
+    `v75 cam ${camera.position.x|0},${camera.position.y|0},${camera.position.z|0} tgt ${controls.target.x|0},${controls.target.y|0},${controls.target.z|0} dist ${camDist|0} lod ${lodGroups.filter(g=>g.mesh.visible).length}/${lodGroups.length} built ${loaded.filter(r=>r.group).map(r=>r.slug).join(',')}`;
   scene.fog.near = camDist * 2.4; scene.fog.far = camDist * 7;
   const wantFar = Math.max(300000, camDist * 30);
   if (Math.abs(camera.far - wantFar) / wantFar > 0.25) { camera.far = wantFar; camera.near = Math.max(2, camDist / 500); camera.updateProjectionMatrix(); }
