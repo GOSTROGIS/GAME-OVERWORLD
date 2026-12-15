@@ -21,7 +21,7 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=2';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=3';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;
@@ -127,7 +127,7 @@ export function surfaceMaterial(name, { vertexColors = true, ao = true } = {}) {
     roughness: surf.rough,
     metalness: surf.metal ?? 0,
     vertexColors,
-    envMapIntensity: 0.5,
+    envMapIntensity: 0.45,
   });
   matCache.set(key, mat);
   const base = surf.base ?? name;
@@ -141,7 +141,8 @@ export function surfaceMaterial(name, { vertexColors = true, ao = true } = {}) {
     mat.roughnessMap = tex; mat.roughness = 1; mat.needsUpdate = true;
   });
   if (ao) loadMap(base, 'ao', name, tex => {
-    mat.aoMap = tex; mat.aoMapIntensity = 0.9; mat.needsUpdate = true;
+    // 0.5, not 0.9: strong AO crushed shadow-side walls to black
+    mat.aoMap = tex; mat.aoMapIntensity = 0.5; mat.needsUpdate = true;
   });
   return mat;
 }
@@ -151,7 +152,7 @@ export function surfaceMaterial(name, { vertexColors = true, ao = true } = {}) {
 // instanced territory colour is the honest cheap upgrade.
 export function canopyMaterial() {
   if (!matCache.has('canopy')) matCache.set('canopy', new THREE.MeshStandardMaterial({
-    color: 0xffffff, roughness: 1, flatShading: true }));
+    color: 0xffffff, roughness: 1, flatShading: true, envMapIntensity: 0.35 }));
   return matCache.get('canopy');
 }
 
@@ -236,6 +237,7 @@ export function terrainMaterial(waterLevel) {
 
   const mat = new THREE.MeshStandardMaterial({
     color: 0xffffff, roughness: 1, metalness: 0, vertexColors: true,
+    envMapIntensity: 0.25,
   });
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
@@ -289,8 +291,8 @@ export function terrainMaterial(waterLevel) {
         vec3 hmAlbedo =
             hmW.x * mix(hmFallback, texture2D(uGrassDiff,  vGroundUv / uTiling.x).rgb * vTint, uHasDiff.x)
           + hmW.y * mix(hmFallback, texture2D(uForestDiff, hmRot(vGroundUv, 0.7) / uTiling.y).rgb * vTint, uHasDiff.y)
-          + hmW.z * mix(hmFallback, texture2D(uRockDiff,   hmRot(vGroundUv, -0.5) / uTiling.z).rgb * vTint, uHasDiff.z)
-          + hmW.w * mix(hmFallback, texture2D(uSnowDiff,   vGroundUv / uTiling.w).rgb * vTint, uHasDiff.w)
+          + hmW.z * mix(hmFallback, texture2D(uRockDiff,   hmRot(vGroundUv, -0.5) / uTiling.z).rgb * mix(vTint, vec3(1.03, 1.0, 0.97), 0.8), uHasDiff.z)
+          + hmW.w * mix(hmFallback, texture2D(uSnowDiff,   vGroundUv / uTiling.w).rgb * mix(vTint, vec3(1.02), 0.85), uHasDiff.w)
           + hmSandW * mix(hmFallback, texture2D(uSandDiff,  vGroundUv / uSandTiling).rgb * vTint, uHasSand);
         float hmMacro = 0.90 + 0.20 * (hmNoise(vGroundUv / 23.0) * 0.65
                                      + hmNoise(vGroundUv / 5.7) * 0.35);

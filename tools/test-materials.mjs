@@ -202,17 +202,21 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
     // tints are light multipliers, never the old dark albedo
     for (const c of g.attributes.color.array) ok(c > 0.3 && c < 1.4, 'tint range');
   }
-  ok(verts === 60 * (4 + 16), 'roof cap + 4 walls per house');
+  // per house: 2 slopes x 3 segments x (slope+fascia) quads = 48
+  // roof verts; 4 walls (16) + 2 gable triangles (6) = 22 wall verts
+  ok(verts === 60 * (48 + 22), 'pitched roof + fascia + walls + gables per house');
   // one house: wall u runs 0..perimeter/tiling, v tops at height/tiling
   const one = B.buildBuildings(ctx, [houses[0]]);
-  const wallMesh = one.children.find(m => m.geometry.attributes.position.count === 16);
+  const wallMesh = one.children.find(m => m.geometry.attributes.position.count === 22);
   const uv = wallMesh.geometry.attributes.uv.array;
-  ok(uv[0] === 0, 'wall u starts at perimeter 0');
+  // first 6 verts are the two gable triangles; walls follow
+  ok(uv[12] === 0, 'wall u starts at perimeter 0');
   // first edge 12 m; tiling 3 or 4 depending on surface pick
-  ok(near(uv[2], 12 / 3, 0.01) || near(uv[2], 12 / 4, 0.01), 'wall u in fallback tiles');
-  ok(near(Math.max(...uv.filter((_, i) => i % 2 === 1)), 6 / 3, 0.01)
-     || near(Math.max(...uv.filter((_, i) => i % 2 === 1)), 6 / 4, 0.01),
-     'wall v tops at height/tiling');
+  ok(near(uv[14], 12 / 3, 0.01) || near(uv[14], 12 / 4, 0.01), 'wall u in fallback tiles');
+  // wall v tops at the eave (below data height), gable apex above it
+  const wallV = uv.filter((_, i) => i % 2 === 1);
+  ok(Math.max(...wallV) > 6 / 4 && Math.max(...wallV) < 9 / 3,
+     'gable apex v above eave, near ridge height/tiling');
   // roads: surface buckets, v wrapped at 64 tiles on a long road
   const roads = B.buildRoads(ctx, [
     { c: 'primary', p: [[0, 0], [3000, 0]] },
@@ -243,28 +247,61 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   ok(B.buildBuildings(ctx, []) === null && B.buildRoads(ctx, []) === null,
      'empty systems stay null');
   // winding: baked footprints arrive CW and CCW; both must end with
-  // roof normals up and wall normals outward (black-slab regression)
+  // roof slopes facing up/out, fascia outward, walls outward
+  // (black-slab regression), and a ridge above the eave line
   for (const flip of [false, true]) {
     const rect = [[0, 0], [12, 0], [12, 9], [0, 9]];
     const p = flip ? [...rect].reverse() : rect;
     const g1 = B.buildBuildings(ctx,
       [{ p, cx: 6, cy: 4.5, height: 6, ground: 325 }]);
+    let ridgeY = 0;
     for (const mesh of g1.children) {
       const pos = mesh.geometry.attributes.position.array;
       const nor = mesh.geometry.attributes.normal.array;
-      const isRoof = mesh.geometry.attributes.position.count === 4;
+      const isRoof = mesh.geometry.attributes.position.count === 48;
       for (let i = 0; i < nor.length; i += 3) {
-        if (isRoof) ok(nor[i + 1] > 0.99, `roof normal up (flip=${flip})`);
-        else {
+        ridgeY = Math.max(ridgeY, pos[i + 1]);
+        if (isRoof) {
+          ok(nor[i + 1] > -0.01, `roof/fascia normal never down (flip=${flip})`);
+          if (nor[i + 1] < 0.1) { // fascia: horizontal, outward
+            const dx = pos[i] - 6, dz = pos[i + 2] + 4.5;
+            ok(nor[i] * dx + nor[i + 2] * dz > 0, `fascia outward (flip=${flip})`);
+          } else ok(nor[i + 1] > 0.55, `roof slope faces up (flip=${flip})`);
+        } else {
           const dx = pos[i] - 6, dz = pos[i + 2] + 4.5;
           ok(nor[i] * dx + nor[i + 2] * dz > 0,
-             `wall normal outward (flip=${flip})`);
+             `wall/gable normal outward (flip=${flip})`);
         }
       }
     }
+    ok(ridgeY > 325 + 6, `ridge rises above data height (flip=${flip})`);
+  }
+  // roof plan: ridge along long axis, flat for industrial spans
+  {
+    const plan = S.roofPlan([[0, 0], [20, 0], [20, 8], [0, 8]],
+      { area: 160, height: 6 });
+    ok(!plan.flat && near(plan.length, 20, 0.01) && near(plan.width, 8, 0.01),
+       'roof plan box');
+    ok(Math.abs(plan.ux) > 0.99, 'ridge along long axis');
+    ok(plan.rise > 3 && plan.rise < 3.8, 'pitch rise ~40 degrees');
+    const tall = S.roofPlan([[0, 0], [8, 0], [8, 20], [0, 20]],
+      { area: 160, height: 6 });
+    ok(Math.abs(tall.uy) > 0.99 && near(tall.length, 20, 0.01),
+       'ridge rotates to long axis');
+    ok(S.roofPlan([[0, 0], [60, 0], [60, 40], [0, 40]],
+      { area: 2400, height: 9 }).flat, 'industrial span stays flat');
+    ok(S.roofPlan([[0, 0], [12, 0], [12, 9], [0, 9]],
+      { area: 108, height: 20 }).flat, 'tower stays flat');
+    const diag = S.roofPlan([[0, 0], [14, 14], [20, 8], [6, -6]],
+      { area: 168, height: 6 });
+    ok(!diag.flat && diag.length > 18, 'rotated footprint gets a ridge');
   }
   // hillside slope breaks to rock, not a smooth green dome
   ok(S.splatWeights(420, 0.45, 319.4, 0.6)[2] > 0.35, 'hillside is rock-broken');
+  // Cairnmarket hill measured p50 16deg / p90 29deg: at 17deg the
+  // rock weight must dominate, not wash out under grass/forest
+  ok(S.splatWeights(500, 0.30, 319.4, 0.5)[2] > 0.5, '17deg hillside mostly rock');
+  ok(S.splatWeights(340, 0.08, 319.4, 0.5)[2] < 0.1, 'gentle ground stays grass');
   ok(S.splatWeights(340, 0.05, 319.4, 0.6)[2] < 0.05, 'flat lowland stays grass');
 }
 

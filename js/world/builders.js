@@ -20,11 +20,11 @@ import earcut from 'earcut';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling,
-} from './materials.js?v=1';
+} from './materials.js?v=2';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
-  patchNoise, tintFromLinear, wrapUv, smoothstep,
-} from './surfaces.js?v=2';
+  patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
+} from './surfaces.js?v=3';
 
 export const CHUNK = 500;
 export const chunkKey = (x, y) => Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK);
@@ -111,14 +111,16 @@ export function buildTerrain(ctx, bounds, n, drop = 0) {
     else if (h < 470) tmp.copy(cLow).lerp(cForest, Math.min(1, (h - 320) / 150));
     else if (h < 820) tmp.copy(cForest).lerp(cRock, (h - 470) / 350);
     else tmp.copy(cRock).lerp(cSnow, Math.min(1, (h - 820) / 260));
-    territory.groundAt(x, y, ground);
-    tmp.lerp(ground, h < ctx.waterLevel + 1 ? 0.12 : 0.42);
-    col.push(tmp.r, tmp.g, tmp.b);
     // slope from the heightfield gradient
     const gx = (heightAt(x + gradD, y) - heightAt(x - gradD, y)) / (2 * gradD);
     const gy = (heightAt(x, y + gradD) - heightAt(x, y - gradD)) / (2 * gradD);
     const slope = Math.atan(Math.hypot(gx, gy));
     const w = splatWeights(h, slope, ctx.waterLevel, patchNoise(x, y));
+    territory.groundAt(x, y, ground);
+    // Territory hue must not wash the rock layer olive: where
+    // rock dominates the fallback colour stays stone-grey.
+    tmp.lerp(ground, (h < ctx.waterLevel + 1 ? 0.12 : 0.42) * (1 - w[2] * 0.85));
+    col.push(tmp.r, tmp.g, tmp.b);
     splat.push(w[0], w[1], w[2], w[3]);
     // tint: territory hue, sand at the shore, dark bed, bright snow
     let [tr, tg, tb] = tintOf(ground, 0.38);
@@ -145,10 +147,15 @@ export function buildTerrain(ctx, bounds, n, drop = 0) {
   return mesh;
 }
 
-// ---- Buildings (section 1): extruded footprints, skin palette ----
+// ---- Buildings (section 1): extruded footprints, pitched roofs ----
 // Walls bucket by surface (hash pick + faction accent), roofs by
 // roof surface. Wall UV: u = perimeter distance, v = height above
-// ground, both in fallback tiles. Roof UV: planar world tiles.
+// ground, both in fallback tiles. Pitched roofs (surfaces.js
+// roofPlan): ridge along the footprint's long axis, eaves
+// overhang, gable ends in the wall surface; roof UV u runs along
+// the ridge and v down the slope, both in fallback tiles, so
+// shingle/thatch/tin rows read at true scale from the street.
+// Flat caps only for large industrial footprints, planar UV.
 export function buildBuildings(ctx, buildings) {
   if (!buildings.length) return null;
   const buckets = new Buckets();
@@ -179,41 +186,124 @@ export function buildBuildings(ctx, buildings) {
     const wallSurface = pickWallSurface({
       cx: b.cx, cy: b.cy, area, height: b.height, motif: skin.motif });
     const roofSurface = pickRoofSurface({ cx: b.cx, cy: b.cy, area, roofHex });
-    const roofTint = tintOf(new THREE.Color(roofHex), 0.62);
+    const roofTint = tintOf(new THREE.Color(roofHex), 0.45);
     const wallTone = wallTones[bi % wallTones.length].clone()
       .lerp(new THREE.Color(skin.ground), 0.18);
-    const wallTint = tintOf(wallTone, 0.5);
+    // Light tint only: at 0.5 strength the tint multiplied the
+    // diffuse down toward black on shadow sides.
+    const wallTint = tintOf(wallTone, 0.36);
 
-    // roof cap (flat, as before — pitched roofs are their own work)
     const rb = buckets.get(roofSurface);
     const roofTile = fallbackTiling(roofSurface);
-    const roofStart = rb.vi;
-    pts.forEach(p => {
-      rb.pos.push(p[0], top, -p[1]);
-      rb.col.push(roofTint[0], roofTint[1], roofTint[2]);
-      rb.uv.push(p[0] / roofTile, p[1] / roofTile);
-    });
-    rb.vi += pts.length;
-    const flat = []; pts.forEach(p => flat.push(p[0], p[1]));
-    const tris = earcut(flat);
-    for (let t = 0; t < tris.length; t += 3)
-      rb.idx.push(roofStart + tris[t], roofStart + tris[t + 1], roofStart + tris[t + 2]);
-
-    // walls, walking the perimeter so texture runs unbroken round
     const wb = buckets.get(wallSurface);
     const wallTile = fallbackTiling(wallSurface);
+    const plan = roofPlan(pts, { area, height: b.height });
+    // Eave sits below the data height (which reads as ridge-ish
+    // total), ridge above it: the house keeps its stature and
+    // gains a roof instead of growing a second storey of pitch.
+    let eave = top, rise = 0;
+    if (!plan.flat) {
+      rise = plan.rise * (roofSurface === 'thatch' ? 1.15
+        : roofSurface === 'roof_tin' ? 0.82 : 1);
+      eave = top - Math.min(rise * 0.45, b.height * 0.28);
+    }
+    const quad = (bucket, corners, uvs, tint) => {
+      // corners: 4 x [x, yUp, zNorth]; own vertices per quad so
+      // computeVertexNormals gives flat facets, sharp ridge/eaves
+      for (const c of corners) {
+        bucket.pos.push(c[0], c[1], -c[2]);
+        bucket.col.push(tint[0], tint[1], tint[2]);
+      }
+      for (const t of uvs) bucket.uv.push(t[0], t[1]);
+      bucket.idx.push(bucket.vi, bucket.vi + 1, bucket.vi + 2,
+                      bucket.vi, bucket.vi + 2, bucket.vi + 3);
+      bucket.vi += 4;
+    };
+
+    if (plan.flat) {
+      // flat cap, textured (industrial spans)
+      const roofStart = rb.vi;
+      pts.forEach(p => {
+        rb.pos.push(p[0], top, -p[1]);
+        rb.col.push(roofTint[0], roofTint[1], roofTint[2]);
+        rb.uv.push(p[0] / roofTile, p[1] / roofTile);
+      });
+      rb.vi += pts.length;
+      const flatPts = []; pts.forEach(p => flatPts.push(p[0], p[1]));
+      const tris = earcut(flatPts);
+      for (let t = 0; t < tris.length; t += 3)
+        rb.idx.push(roofStart + tris[t], roofStart + tris[t + 1],
+                    roofStart + tris[t + 2]);
+    } else {
+      const { ux, uy, vx, vy, aMin, aMax, bMin, bMax } = plan;
+      const bMid = (bMin + bMax) / 2, over = 0.5;
+      const pt = (a, b, yUp) => [ux * a + vx * b, yUp, uy * a + vy * b];
+      const slopeLen = Math.hypot(plan.width / 2 + over, rise);
+      const fasciaTint = roofTint.map(c => c * 0.55);
+      const segs = Math.max(1, Math.ceil((plan.length + 2 * over) / 6));
+      for (const side of [-1, 1]) {
+        const bEave = side < 0 ? bMin - over : bMax + over;
+        for (let s = 0; s < segs; s++) {
+          const a0 = aMin - over + (plan.length + 2 * over) * s / segs;
+          const a1 = aMin - over + (plan.length + 2 * over) * (s + 1) / segs;
+          const u0 = wrapUv(a0 / roofTile, 64), u1 = u0 + (a1 - a0) / roofTile;
+          const vEave = slopeLen / roofTile;
+          // Winding: CCW seen from outside/above under z = -north.
+          // side -1 slope faces -v, side +1 faces +v; the corner
+          // order flips with the side so normals point out/up.
+          const ridge0 = pt(a0, bMid, eave + rise), ridge1 = pt(a1, bMid, eave + rise);
+          const eave0 = pt(a0, bEave, eave), eave1 = pt(a1, bEave, eave);
+          if (side < 0)
+            quad(rb, [eave0, eave1, ridge1, ridge0],
+                 [[u0, vEave], [u1, vEave], [u1, 0], [u0, 0]], roofTint);
+          else
+            quad(rb, [eave1, eave0, ridge0, ridge1],
+                 [[u1, vEave], [u0, vEave], [u0, 0], [u1, 0]], roofTint);
+          // fascia: the eave's thickness, read from street level
+          const drop = 0.22;
+          const f0 = pt(a0, bEave, eave - drop), f1 = pt(a1, bEave, eave - drop);
+          if (side < 0)
+            quad(rb, [f0, f1, eave1, eave0],
+                 [[u0, vEave + drop / roofTile], [u1, vEave + drop / roofTile],
+                  [u1, vEave], [u0, vEave]], fasciaTint);
+          else
+            quad(rb, [f1, f0, eave0, eave1],
+                 [[u1, vEave + drop / roofTile], [u0, vEave + drop / roofTile],
+                  [u0, vEave], [u1, vEave]], fasciaTint);
+        }
+      }
+      // gable ends in the wall surface, at the footprint ends
+      for (const end of [aMin, aMax]) {
+        const c0 = pt(end, bMin, eave), c1 = pt(end, bMax, eave);
+        const apex = pt(end, bMid, eave + rise);
+        const order = end === aMin ? [c1, c0, apex] : [c0, c1, apex];
+        for (const c of order) {
+          wb.pos.push(c[0], c[1], -c[2]);
+          wb.col.push(wallTint[0], wallTint[1], wallTint[2]);
+        }
+        const gu = b => b / wallTile, gv = y => (y - b.ground) / wallTile;
+        const guvs = end === aMin
+          ? [[gu(bMax), gv(eave)], [gu(bMin), gv(eave)], [gu(bMid), gv(eave + rise)]]
+          : [[gu(bMin), gv(eave)], [gu(bMax), gv(eave)], [gu(bMid), gv(eave + rise)]];
+        for (const t of guvs) wb.uv.push(t[0], t[1]);
+        wb.idx.push(wb.vi, wb.vi + 1, wb.vi + 2);
+        wb.vi += 3;
+      }
+    }
+
+    // walls, walking the perimeter so texture runs unbroken round
     let perimeter = 0;
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i], q = pts[(i + 1) % pts.length];
       const edge = Math.hypot(q[0] - p[0], q[1] - p[1]);
       const gb = Math.min(base, ctx.heightAt(p[0], p[1]) - 0.4);
-      wb.pos.push(p[0], gb, -p[1], q[0], gb, -q[1], q[0], top, -q[1], p[0], top, -p[1]);
-      const shade = 0.86 + 0.14 * ((i * 37 + bi) % 5) / 4;
+      wb.pos.push(p[0], gb, -p[1], q[0], gb, -q[1], q[0], eave, -q[1], p[0], eave, -p[1]);
+      const shade = 0.93 + 0.07 * ((i * 37 + bi) % 5) / 4;
       for (let k = 0; k < 4; k++)
         wb.col.push(wallTint[0] * shade, wallTint[1] * shade, wallTint[2] * shade);
       const u0 = wrapUv(perimeter / wallTile, 64);
       const u1 = u0 + edge / wallTile;
-      const v0 = (gb - b.ground) / wallTile, v1 = b.height / wallTile;
+      const v0 = (gb - b.ground) / wallTile, v1 = (eave - b.ground) / wallTile;
       wb.uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
       wb.idx.push(wb.vi, wb.vi + 1, wb.vi + 2, wb.vi, wb.vi + 2, wb.vi + 3);
       wb.vi += 4;

@@ -4,12 +4,13 @@
 // (input.js). Architecture and rollout: docs/world-build.md.
 
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { loadRegion, normalizeLayers } from './data.js';
-import * as B from './builders.js?v=3';
-import { initTextures, updateWater, textureStatus } from './materials.js?v=1';
+import * as B from './builders.js?v=4';
+import { initTextures, updateWater, textureStatus } from './materials.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
 
@@ -66,7 +67,7 @@ async function boot() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.18;
   // PBR surfaces (materials.js): maps attach as they load, vertex
   // colour carries the world until then, and index tiling corrects
   // texture.repeat whenever it arrives — boot never waits on it.
@@ -77,7 +78,14 @@ async function boot() {
   scene.background = new THREE.Color(0x27383f);
   scene.fog = new THREE.Fog(0x27383f, 850, 9500);
   const camera = new THREE.PerspectiveCamera(58, box.clientWidth / box.clientHeight, 0.1, 30000);
-  scene.add(new THREE.HemisphereLight(0xcfe0ee, 0x4a3b28, 1.0));
+  // Fill light so shadow-side walls read textured, not near-black:
+  // bright hemisphere with a warm (not dark-brown) ground bounce,
+  // a soft ambient, and an IBL environment the PBR surfaces'
+  // envMapIntensity can actually use.
+  scene.add(new THREE.HemisphereLight(0xd6e6f2, 0x77644c, 1.45));
+  scene.add(new THREE.AmbientLight(0x93a7b8, 0.32));
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   const sun = new THREE.DirectionalLight(0xffd9a0, 2.5);
   sun.castShadow = true;
   sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048);

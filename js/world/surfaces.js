@@ -86,7 +86,10 @@ export function patchNoise(x, y) {
     const c = hash2(ix * 13.7, (iy + 1) * 13.7, salt), d = hash2((ix + 1) * 13.7, (iy + 1) * 13.7, salt);
     return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
   };
-  return octave(150, 7) * 0.65 + octave(47, 13) * 0.35;
+  // The fine octave is near terrain-vertex scale on purpose: it
+  // makes neighbouring vertices disagree, so rock/forest edges
+  // break up instead of sweeping in smooth bands.
+  return octave(150, 7) * 0.5 + octave(47, 13) * 0.3 + octave(18, 29) * 0.2;
 }
 
 // Parse the funnel index.json into { surface: tilingMetres }.
@@ -176,12 +179,17 @@ export const roadSurface = cls => ROAD_SURFACE[cls] || 'gravel_road';
 export function splatWeights(h, slope, waterLevel, patch = 0.5) {
   const snowH = smoothstep(800, 1060, h);
   let snow = snowH * (1 - smoothstep(0.85, 1.25, slope) * 0.85);
-  // Rock breaks through at hillside slopes (~15-33°), not just
-  // cliff angles; patch noise keeps the break-up ragged so a hill
-  // reads as scree and outcrop instead of a smooth green dome.
-  let rock = smoothstep(0.26, 0.58, slope);
-  rock = Math.max(rock, smoothstep(0.16, 0.42, slope) * (0.25 + 0.75 * patch) * 0.7);
-  rock = Math.max(rock, smoothstep(560, 860, h) * 0.55 * (1 - snowH));
+  // Rock breaks through at ordinary hillside slopes, not just
+  // cliff angles. Measured on the Cairnmarket heightfield: the
+  // hill east of town runs p50 16°, p90 29° — the old 15-33°
+  // ramp left most of it at a fifth rock weight, diluted to a
+  // tan-olive wash by grass/forest. Primary ramp is now ~8-22°
+  // so a real hillside is mostly scree and outcrop, patch noise
+  // keeps the lower edge ragged, and elevation adds bare rock
+  // on high ground even where it levels off.
+  let rock = smoothstep(0.14, 0.38, slope);
+  rock = Math.max(rock, smoothstep(0.09, 0.30, slope) * (0.2 + 0.8 * patch) * 0.75);
+  rock = Math.max(rock, smoothstep(480, 780, h) * 0.6 * (1 - snowH));
   rock *= 1 - snow;
   const band = smoothstep(360, 470, h) * (1 - smoothstep(600, 760, h));
   let forest = band * (0.30 + 0.70 * patch) * (1 - rock) * (1 - snow);
@@ -207,3 +215,60 @@ export function tintFromLinear(r, g, b, strength = 0.5) {
 // per-quad (both ends shifted together) so long roads keep small
 // UVs without a seam: period is a whole number of tiles.
 export const wrapUv = (v, period) => v - Math.floor(v / period) * period;
+
+// Pitched-roof plan for one footprint: minimum-area oriented box
+// (rotating calipers over the convex hull), ridge along the long
+// axis. Pure maths so tests can pin it. a/b are coordinates along
+// the ridge axis u and across it v (absolute projections, so a
+// point rebuilds as u*a + v*b). Flat only where a pitch would
+// lie: big industrial footprints, towers, very wide spans, or
+// footprints too irregular for a gable to sit on honestly.
+export function roofPlan(pts, { area = 0, height = 6 } = {}) {
+  const sorted = [...new Map(pts.map(p => [p[0] + ',' + p[1], p])).values()]
+    .sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const cross = (o, a, b) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const hull = [];
+  for (const pass of [sorted, [...sorted].reverse()]) {
+    const start = hull.length;
+    for (const p of pass) {
+      while (hull.length - start >= 2
+          && cross(hull[hull.length - 2], hull[hull.length - 1], p) <= 0)
+        hull.pop();
+      hull.push(p);
+    }
+    hull.pop();
+  }
+  let best = null;
+  for (let i = 0; i < hull.length; i++) {
+    const p = hull[i], q = hull[(i + 1) % hull.length];
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (len < 1e-6) continue;
+    const ux = (q[0] - p[0]) / len, uy = (q[1] - p[1]) / len;
+    const vx = -uy, vy = ux;
+    let aMin = 1e18, aMax = -1e18, bMin = 1e18, bMax = -1e18;
+    for (const pt of pts) {
+      const a = pt[0] * ux + pt[1] * uy, b = pt[0] * vx + pt[1] * vy;
+      if (a < aMin) aMin = a; if (a > aMax) aMax = a;
+      if (b < bMin) bMin = b; if (b > bMax) bMax = b;
+    }
+    const boxArea = (aMax - aMin) * (bMax - bMin);
+    if (!best || boxArea < best.boxArea)
+      best = { ux, uy, vx, vy, aMin, aMax, bMin, bMax, boxArea };
+  }
+  if (!best) return { flat: true };
+  // Ridge along the long axis: swap axes if the box came out tall.
+  if (best.bMax - best.bMin > best.aMax - best.aMin) {
+    const { ux, uy, vx, vy, aMin, aMax, bMin, bMax } = best;
+    best = { ...best, ux: vx, uy: vy, vx: -ux, vy: -uy,
+             aMin: bMin, aMax: bMax, bMin: -aMax, bMax: -aMin };
+  }
+  const length = best.aMax - best.aMin, width = best.bMax - best.bMin;
+  const rect = best.boxArea > 0 ? area / best.boxArea : 0;
+  const flat = area > 900 || height > 18 || width > 24
+    || rect < 0.65 || length < 3 || width < 2.5;
+  // ~40° pitch, clamped so cottages read steep and halls don't
+  // grow cathedral roofs.
+  const rise = Math.min(5.4, Math.max(1.3, 0.42 * width));
+  return { ...best, length, width, rect, flat, rise };
+}
