@@ -8,9 +8,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
-import { loadRegion, normalizeLayers } from './data.js';
-import * as B from './builders.js?v=5';
-import { initTextures, updateWater, textureStatus } from './materials.js?v=3';
+import { loadRegion, normalizeLayers } from './data.js?v=2';
+import * as B from './builders.js?v=6';
+import { initTextures, updateWater, textureStatus } from './materials.js?v=4';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
 

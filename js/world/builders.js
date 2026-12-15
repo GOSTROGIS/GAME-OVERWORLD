@@ -20,11 +20,11 @@ import earcut from 'earcut';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling,
-} from './materials.js?v=3';
+} from './materials.js?v=4';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
-} from './surfaces.js?v=4';
+} from './surfaces.js?v=5';
 
 export const CHUNK = 500;
 export const chunkKey = (x, y) => Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK);
@@ -186,7 +186,19 @@ export function buildBuildings(ctx, buildings) {
     const wallSurface = pickWallSurface({
       cx: b.cx, cy: b.cy, area, height: b.height, motif: skin.motif });
     const roofSurface = pickRoofSurface({ cx: b.cx, cy: b.cy, area, roofHex });
-    const roofTint = tintOf(new THREE.Color(roofHex), 0.45);
+    // Darken + desaturate the roof tint: the shingle diffuse is a
+    // warm weathered tan and the warm skin tint over it read
+    // straw-brown at street distance. Shingle goes dark grey-brown,
+    // thatch keeps some warmth but drops in value.
+    const roofTint = (() => {
+      const t = tintOf(new THREE.Color(roofHex), 0.45);
+      const lum = 0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2];
+      const desat = roofSurface === 'roof_shingle' ? 0.55
+        : roofSurface === 'thatch' ? 0.25 : 0;
+      const dark = roofSurface === 'roof_shingle' ? 0.58
+        : roofSurface === 'thatch' ? 0.78 : 1;
+      return t.map(c => (c + (lum - c) * desat) * dark);
+    })();
     const wallTone = wallTones[bi % wallTones.length].clone()
       .lerp(new THREE.Color(skin.ground), 0.18);
     // Light tint only: at 0.5 strength the tint multiplied the
@@ -210,10 +222,11 @@ export function buildBuildings(ctx, buildings) {
     const quad = (bucket, corners, uvs, tint) => {
       // corners: 4 x [x, yUp, zNorth]; own vertices per quad so
       // computeVertexNormals gives flat facets, sharp ridge/eaves
-      for (const c of corners) {
+      corners.forEach((c, ci) => {
         bucket.pos.push(c[0], c[1], -c[2]);
-        bucket.col.push(tint[0], tint[1], tint[2]);
-      }
+        const t = Array.isArray(tint[0]) ? tint[ci] : tint;
+        bucket.col.push(t[0], t[1], t[2]);
+      });
       // Tin corrugations/seams run down-slope: the source map's
       // ridges run along texture rows, so swap roof UVs for tin
       // (u along ridge becomes texture v, slope becomes texture u).
@@ -246,6 +259,15 @@ export function buildBuildings(ctx, buildings) {
       const slopeLen = Math.hypot(plan.width / 2 + over, rise);
       const fasciaTint = roofTint.map(c => c * 0.55);
       const segs = Math.max(1, Math.ceil((plan.length + 2 * over) / 6));
+      // Course rows baked into vertex tint: the slope is split
+      // into shingle/thatch courses, each row's lower lip dark
+      // (0.38x) rising to full tint at its head. Texture course
+      // shadows alone mip away by 30 m; a value band every
+      // ~0.5 m survives to 50 m+ and reads in flat light too.
+      const courseLen = roofSurface === 'thatch' ? 0.73
+        : roofSurface === 'roof_tin' ? 0 : 0.47;
+      const rows = courseLen ? Math.max(2, Math.round(slopeLen / courseLen)) : 1;
+      const lipTint = roofTint.map(c => c * 0.38);
       for (const side of [-1, 1]) {
         const bEave = side < 0 ? bMin - over : bMax + over;
         for (let s = 0; s < segs; s++) {
@@ -256,14 +278,23 @@ export function buildBuildings(ctx, buildings) {
           // Winding: CCW seen from outside/above under z = -north.
           // side -1 slope faces -v, side +1 faces +v; the corner
           // order flips with the side so normals point out/up.
-          const ridge0 = pt(a0, bMid, eave + rise), ridge1 = pt(a1, bMid, eave + rise);
+          for (let row = 0; row < rows; row++) {
+            const f0 = row / rows, f1 = (row + 1) / rows; // 0 ridge, 1 eave
+            const at = (a, f) => pt(a, bMid + (bEave - bMid) * f,
+                                     eave + rise * (1 - f));
+            const hi0 = at(a0, f0), hi1 = at(a1, f0);
+            const lo0 = at(a0, f1), lo1 = at(a1, f1);
+            const vHi = vEave * f0, vLo = vEave * f1;
+            if (side < 0)
+              quad(rb, [lo0, lo1, hi1, hi0],
+                   [[u0, vLo], [u1, vLo], [u1, vHi], [u0, vHi]],
+                   [lipTint, lipTint, roofTint, roofTint]);
+            else
+              quad(rb, [lo1, lo0, hi0, hi1],
+                   [[u1, vLo], [u0, vLo], [u0, vHi], [u1, vHi]],
+                   [lipTint, lipTint, roofTint, roofTint]);
+          }
           const eave0 = pt(a0, bEave, eave), eave1 = pt(a1, bEave, eave);
-          if (side < 0)
-            quad(rb, [eave0, eave1, ridge1, ridge0],
-                 [[u0, vEave], [u1, vEave], [u1, 0], [u0, 0]], roofTint);
-          else
-            quad(rb, [eave1, eave0, ridge0, ridge1],
-                 [[u1, vEave], [u0, vEave], [u0, 0], [u1, 0]], roofTint);
           // fascia: the eave's thickness, read from street level
           const drop = 0.22;
           const f0 = pt(a0, bEave, eave - drop), f1 = pt(a1, bEave, eave - drop);

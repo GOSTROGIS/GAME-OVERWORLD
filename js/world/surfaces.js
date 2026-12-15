@@ -160,9 +160,12 @@ export function pickRoofSurface({ cx, cy, area = 100, roofHex = 0x4a3826 }) {
   const roll = hash2(cx, cy, 43);
   if (light > 0.68 || (sat < 0.14 && light > 0.34)) return 'roof_tin';
   if (b > r && sat > 0.12) return roll < 0.75 ? 'roof_tin' : 'roof_shingle';
-  if (area < 90 && roll < 0.42) return 'thatch';
-  if (r > g && g > b && sat > 0.3 && light > 0.32 && roll < 0.5) return 'thatch';
-  return roll < 0.12 ? 'thatch' : 'roof_shingle';
+  // Thatch is the minority accent, not the town default: measured
+  // on Cairnmarket the old rolls made 126/530 roofs thatch and the
+  // street read straw-tan. Shingle majority everywhere.
+  if (area < 70 && roll < 0.28) return 'thatch';
+  if (r > g && g > b && sat > 0.3 && light > 0.32 && roll < 0.35) return 'thatch';
+  return roll < 0.07 ? 'thatch' : 'roof_shingle';
 }
 
 const ROAD_SURFACE = {

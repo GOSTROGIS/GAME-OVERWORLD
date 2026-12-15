@@ -25,7 +25,11 @@ export const REGIONS = {
     tagline: 'The river is loud here. Walk.',
     faction: 'Cairnmarket',
     playRadius: 3200,          // metres from origin kept as walkable world
-    spawn: { x: -142, y: 11, yaw: 0.1 },
+    // In the street among the houses (8 m from the nearest wall,
+    // five roofs in the opening view, hill to the east) — the old
+    // junction spawn faced north past the cluster, so the roofs
+    // in frame were 60 m+ away on open ground.
+    spawn: { x: -227, y: 68, yaw: 0.15 },
     waterLevel: 319.4,
   },
 };

@@ -21,7 +21,7 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=4';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=5';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;
@@ -135,7 +135,9 @@ export function surfaceMaterial(name, { vertexColors = true, ao = true } = {}) {
     mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true;
   });
   loadMap(base, 'nor', name, tex => {
-    mat.normalMap = tex; mat.normalScale.set(0.85, 0.85); mat.needsUpdate = true;
+    mat.normalMap = tex;
+    const ns = name === 'roof_shingle' || name === 'thatch' ? 1.45 : 0.85;
+    mat.normalScale.set(ns, ns); mat.needsUpdate = true;
   });
   loadMap(base, 'rough', name, tex => {
     mat.roughnessMap = tex; mat.roughness = 1; mat.needsUpdate = true;
@@ -284,25 +286,45 @@ export function terrainMaterial(waterLevel) {
     ` + shader.fragmentShader
       .replace('#include <map_fragment>', `
         vec4 hmW = vSplat;
-        // Sharpen the blend: at hillside distance every map mips to
-        // its mean colour, and a linear 0.58-rock / 0.21-grass mix
-        // of means reads smooth olive-tan, not stone. A power curve
-        // lets the dominant layer actually dominate.
-        hmW = pow(hmW, vec4(1.7));
+        // Fragment patchiness: splat weights are per-vertex on a
+        // 25 m grid and every map mips to its mean at hill
+        // distance, so a 0.58 rock weight rendered as one smooth
+        // grey-brown wash. Push the rock weight to extremes with
+        // hill-scale noise so the slope breaks into rock patches
+        // and grass/forest patches with real value separation.
+        float hmPatch = hmNoise(vGroundUv / 97.0) * 0.55
+                      + hmNoise(vGroundUv / 37.0) * 0.30
+                      + hmNoise(vGroundUv / 14.0) * 0.15;
+        hmW.z = clamp(hmW.z + (hmPatch - 0.5) * 1.15
+                      * smoothstep(0.08, 0.35, vSplat.z), 0.0, 1.0);
+        hmW.x *= 1.0 - hmW.z * 0.85;
+        hmW.y *= 1.0 - hmW.z * 0.85;
+        // Sharpen the blend: a linear mix of mip means reads
+        // smooth olive-tan, not stone. A power curve lets the
+        // dominant layer actually dominate.
+        hmW = pow(hmW, vec4(2.2));
         hmW /= max(hmW.x + hmW.y + hmW.z + hmW.w, 1e-5);
         float hmSandW = (1.0 - smoothstep(uWaterLevel + 0.3, uWaterLevel + 3.2, vGroundH))
                       * (1.0 - hmW.z);
         hmW *= 1.0 - hmSandW;
-        // Rock breakup at hill scale (the 8.5 m rock tile alone
-        // still mips smooth from town): strata-scale value noise
-        // only on the rock share.
-        float hmRockMacro = 0.72 + 0.56 * (hmNoise(vGroundUv / 61.0) * 0.6
+        // Rock value breakup: strong macro noise plus elevation
+        // strata banding, and the rock sample itself darkened and
+        // desaturated toward grey so it separates from olive grass
+        // instead of blending into it.
+        float hmRockMacro = 0.52 + 0.95 * (hmNoise(vGroundUv / 61.0) * 0.6
                                          + hmNoise(vGroundUv / 19.0) * 0.4);
+        float hmStrata = 0.68 + 0.32 * smoothstep(-0.55, 0.55,
+            sin(vGroundH * 0.52 + hmNoise(vGroundUv / 43.0) * 4.2));
+        vec3 hmRockTex = texture2D(uRockDiff, hmRot(vGroundUv, -0.5) / uTiling.z).rgb;
+        float hmRockLum = dot(hmRockTex, vec3(0.2126, 0.7152, 0.0722));
+        vec3 hmRockCol = mix(hmRockTex, vec3(hmRockLum), 0.6)
+                       * vec3(0.60, 0.59, 0.58) * hmRockMacro * hmStrata;
         vec3 hmFallback = vColor; // full flat-palette albedo
         vec3 hmAlbedo =
             hmW.x * mix(hmFallback, texture2D(uGrassDiff,  vGroundUv / uTiling.x).rgb * vTint, uHasDiff.x)
           + hmW.y * mix(hmFallback, texture2D(uForestDiff, hmRot(vGroundUv, 0.7) / uTiling.y).rgb * vTint, uHasDiff.y)
-          + hmW.z * mix(hmFallback, texture2D(uRockDiff,   hmRot(vGroundUv, -0.5) / uTiling.z).rgb * mix(vTint, vec3(1.03, 1.0, 0.97), 0.8) * hmRockMacro, uHasDiff.z)
+          + hmW.z * mix(hmFallback * vec3(0.55, 0.54, 0.53) * hmRockMacro * hmStrata,
+                        hmRockCol * mix(vTint, vec3(1.03, 1.0, 0.97), 0.8), uHasDiff.z)
           + hmW.w * mix(hmFallback, texture2D(uSnowDiff,   vGroundUv / uTiling.w).rgb * mix(vTint, vec3(1.02), 0.85), uHasDiff.w)
           + hmSandW * mix(hmFallback, texture2D(uSandDiff,  vGroundUv / uSandTiling).rgb * vTint, uHasSand);
         float hmMacro = 0.90 + 0.20 * (hmNoise(vGroundUv / 23.0) * 0.65
@@ -327,7 +349,7 @@ export function terrainMaterial(waterLevel) {
             hmRockShare));
           vec3 hmGeo = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
           vec3 hmFrame = vec3(hmGeo.x, -hmGeo.z, hmGeo.y);
-          float hmStr = 0.75 * (1.0 - vSplat.w * 0.7);
+          float hmStr = (0.75 + 0.55 * hmRockShare) * (1.0 - vSplat.w * 0.7);
           vec3 hmBlend = normalize(vec3(
             hmFrame.x + hmNm.x * hmStr,
             hmFrame.y + hmNm.y * hmStr,

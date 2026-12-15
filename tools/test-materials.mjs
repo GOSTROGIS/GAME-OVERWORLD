@@ -146,7 +146,9 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   ok(shader.uniforms.uTiling.value.x === S.SURFACES.grass.tiling, 'tiling uniform seeded');
   // hillside: splat sharpened + rock macro breakup, or the east
   // hill mips to a smooth olive-tan mean-colour wash from town
-  ok(shader.fragmentShader.includes('pow(hmW, vec4(1.7))'), 'splat blend sharpened');
+  ok(shader.fragmentShader.includes('pow(hmW, vec4(2.2))'), 'splat blend sharpened');
+  ok(shader.fragmentShader.includes('hmPatch') && shader.fragmentShader.includes('hmStrata'),
+    'rock patch + strata breakup in shader');
   ok(shader.fragmentShader.includes('hmRockMacro'), 'rock macro breakup in shader');
   ok(S.SURFACES.rock.tiling >= 8 && S.SURFACES.roof_shingle.tiling >= 5
      && S.SURFACES.thatch.tiling >= 4 && S.SURFACES.roof_tin.tiling >= 3.5,
@@ -207,11 +209,17 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
     ok(mesh.castShadow && mesh.receiveShadow, 'building shadows');
     verts += g.attributes.position.count;
     // tints are light multipliers, never the old dark albedo
-    for (const c of g.attributes.color.array) ok(c > 0.3 && c < 1.4, 'tint range');
+    for (const c of g.attributes.color.array) ok(c > 0.08 && c < 1.4, 'tint range (course lips dark)');
   }
-  // per house: 2 slopes x 3 segments x (slope+fascia) quads = 48
-  // roof verts; 4 walls (16) + 2 gable triangles (6) = 22 wall verts
-  ok(verts === 60 * (48 + 22), 'pitched roof + fascia + walls + gables per house');
+  // roofs are split into course rows (dark lip tint per row), so
+  // vertex count is well above the old single-quad slope
+  ok(verts > 60 * (48 + 22), 'course-row roofs + fascia + walls + gables per house');
+  // thatch is a minority accent under a dark skin, shingle majority
+  let thatch = 0;
+  for (let i = 0; i < 530; i++)
+    if (S.pickRoofSurface({ cx: i * 17.3, cy: i * -11.1, area: 60 + (i % 5) * 60,
+      roofHex: [0x4a3826, 0x5c4630, 0x3e2f20][i % 3] }) === 'thatch') thatch++;
+  ok(thatch < 530 * 0.2, `thatch minority (${thatch}/530)`);
   // one house: wall u runs 0..perimeter/tiling, v tops at height/tiling
   const one = B.buildBuildings(ctx, [houses[0]]);
   const wallMesh = one.children.find(m => m.geometry.attributes.position.count === 22);
@@ -265,7 +273,7 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
     for (const mesh of g1.children) {
       const pos = mesh.geometry.attributes.position.array;
       const nor = mesh.geometry.attributes.normal.array;
-      const isRoof = mesh.geometry.attributes.position.count === 48;
+      const isRoof = mesh.geometry.attributes.position.count !== 22; // walls+gables = 22
       for (let i = 0; i < nor.length; i += 3) {
         ridgeY = Math.max(ridgeY, pos[i + 1]);
         if (isRoof) {
