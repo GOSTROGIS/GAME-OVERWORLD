@@ -274,7 +274,7 @@ export function openingDecay(buildings, spawn, count = 8, heroKey = null) {
 // across the distant street. Pure maths; tests project every
 // element through the spawn camera (portrait) and assert it
 // lands in frame.
-export const SPAWN_CAM = { dist: 10.5, pitch: 0.20, fov: 58, aspect: 0.46 };
+export const SPAWN_CAM = { dist: 10.5, pitch: 0.20, fov: 58, aspect: 886 / 1920 };
 
 // Camera for the opening frame, mirroring main.js third person:
 // 10.5 m behind the player, pitch 0.20, looking at a point
@@ -491,8 +491,8 @@ export function openingFrame(buildings, spawn, spawnGround = 0) {
         const base = projectSpawn(cand, spawn, spawnGround);
         // Base AND tips in frame: horns audited as a detached
         // floating V when the ridge sat outside the frame.
-        if (Math.abs(tip.x) > 0.60 || tip.y < 0.25 || tip.y > 0.85
-            || Math.abs(base.x) > 0.72 || base.y < 0.02
+        if (Math.abs(tip.x) > 0.50 || tip.y < 0.25 || tip.y > 0.85
+            || Math.abs(base.x) > 0.60 || base.y < 0.02
             || base.y > 0.72)
           continue;
         // Tips against sky are what reads; a nearer roof may
@@ -602,7 +602,8 @@ export function openingFrame(buildings, spawn, spawnGround = 0) {
         // base and mid-column must be in frame and clear.
         const projMid = projectSpawn(
           { ...p, h: spawnGround + 13 }, spawn, spawnGround);
-        if (Math.abs(projBase.x) > 0.82 || projBase.y < -0.05
+        if (Math.abs(projBase.x) > 0.65 || Math.abs(projMid.x) > 0.70
+            || projBase.y < -0.05
             || projBase.y > 0.68 || projMid.y > 0.92
             || projTop.y < 0.70) continue;
         const score = Math.abs(Math.abs(projBase.x) - 0.35) * 2.4

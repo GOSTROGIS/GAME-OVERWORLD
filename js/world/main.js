@@ -9,15 +9,15 @@ import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
-import * as B from './builders.js?v=19';
+import * as B from './builders.js?v=20';
 import { initTextures, updateWater, textureStatus, flickerGlow,
          NOXIOUS_AIR } from './materials.js?v=17';
-import { buildLife } from './life.js?v=11';
+import { buildLife } from './life.js?v=12';
 import { planProps, loadProps } from './props.js?v=4';
 import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
-import { openingFrame } from './surfaces.js?v=16';
+import { openingFrame } from './surfaces.js?v=17';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
 const $ = id => document.getElementById(id);
@@ -80,7 +80,7 @@ async function boot() {
 
   // ---- renderer / scene ----
   const box = $('scene');
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   const touch = matchMedia('(pointer: coarse)').matches;
   renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 1.75));
   renderer.setSize(box.clientWidth, box.clientHeight);
@@ -128,7 +128,14 @@ async function boot() {
   // the grade is reasserted every frame; nothing (texture
   // loads, chunk streaming, future systems) can drift it.
   const applyGrade = () => {
+    // Sky is BOTH the scene background and the renderer clear
+    // colour, reasserted every frame — whichever path the GPU
+    // takes, it clears pale sickly green, never black. (The
+    // audited black sky was the oversized near-black smoke
+    // blanket covering the upper frame; life.js now sizes the
+    // plume as a column. This pins the sky itself regardless.)
     scene.background.setHex(NOXIOUS_AIR.color);
+    renderer.setClearColor(NOXIOUS_AIR.color, 1);
     scene.fog.color.setHex(NOXIOUS_AIR.color);
     scene.fog.density = NOXIOUS_AIR.density;
     renderer.toneMappingExposure = 1.15;

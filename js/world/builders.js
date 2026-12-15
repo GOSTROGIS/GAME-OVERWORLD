@@ -1417,17 +1417,17 @@ export function buildOpeningFrame(ctx) {
     const n = 9;
     for (let i = 0; i < n; i++) {
       const f = n === 1 ? 0 : i / (n - 1) - 0.5;
-      const w = bank.width * (0.34 + 0.10 * Math.sin(i * 2.7));
+      const w = bank.width * (0.20 + 0.06 * Math.sin(i * 2.7));
       const mat = new THREE.SpriteMaterial({
         map: fogTex, color: 0xb9d2a8, transparent: true,
-        opacity: bank.opacity * (0.55 + 0.45 * Math.cos(f * Math.PI)),
+        opacity: bank.opacity * 0.42 * (0.55 + 0.45 * Math.cos(f * Math.PI)),
         depthWrite: false, fog: false,
       });
       const sp = new THREE.Sprite(mat);
       sp.position.set(bank.x + rx * f * bank.width * 0.82,
                       gy + bank.height * (0.30 + 0.10 * Math.sin(i * 1.9)),
                       -(bank.y + ry * f * bank.width * 0.82));
-      sp.scale.set(w, bank.height * 0.95, 1);
+      sp.scale.set(w, bank.height * 0.55, 1);
       sp.frustumCulled = false;
       sp.renderOrder = 6;
       sp.userData.surface = 'fogbank';

@@ -613,6 +613,13 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   ok(mainSrc.includes('applyGrade(); // locked dusk, every frame')
      && !/dayCycle|timeOfDay/.test(mainSrc),
      'grade locked every frame, no day cycle');
+  ok(mainSrc.includes('renderer.setClearColor(NOXIOUS_AIR.color, 1)')
+     && mainSrc.includes('alpha: false'),
+     'sky pinned as clear colour + scene background, opaque canvas');
+  const walkSrc = fs.readFileSync(
+    new URL('../walk.html', import.meta.url), 'utf8');
+  ok(walkSrc.includes('background:#b2cc98'),
+     'page behind canvas is pale sickly, never black');
   const heroLights = flat.filter(m => m.userData.surface === 'glow:herolight');
   ok(heroLights.length === 2
      && heroLights.every(m => m.intensity >= 35 && m.color.r > 0.9),
