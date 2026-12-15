@@ -1,5 +1,19 @@
 [
  {
+  "slug": "anchor-field",
+  "bytes": 138131,
+  "counts": {
+   "power": 2881,
+   "other": 24,
+   "water": 14,
+   "telecom": 31,
+   "sewer": 2
+  },
+  "lines": 353,
+  "points": 2599,
+  "catalogue": []
+ },
+ {
   "slug": "blind-serai",
   "bytes": 64648,
   "counts": {
@@ -11,6 +25,282 @@
   },
   "lines": 24,
   "points": 1370,
+  "catalogue": []
+ },
+ {
+  "slug": "cairnmarket",
+  "bytes": 4388,
+  "counts": {
+   "power": 82,
+   "water": 1,
+   "telecom": 2
+  },
+  "lines": 3,
+  "points": 82,
+  "catalogue": []
+ },
+ {
+  "slug": "cinderward",
+  "bytes": 91861,
+  "counts": {
+   "water": 7,
+   "power": 1642,
+   "gas": 6,
+   "other": 7,
+   "telecom": 20,
+   "sewer": 2
+  },
+  "lines": 150,
+  "points": 1534,
+  "catalogue": []
+ },
+ {
+  "slug": "court-common",
+  "bytes": 13656,
+  "counts": {
+   "gas": 4,
+   "power": 196,
+   "water": 2,
+   "other": 1
+  },
+  "lines": 31,
+  "points": 172,
+  "catalogue": []
+ },
+ {
+  "slug": "dunmire-ferry",
+  "bytes": 6237,
+  "counts": {
+   "water": 14,
+   "power": 71,
+   "telecom": 6,
+   "sewer": 1
+  },
+  "lines": 15,
+  "points": 77,
+  "catalogue": []
+ },
+ {
+  "slug": "ebb-strand",
+  "bytes": 5655,
+  "counts": {
+   "water": 9,
+   "other": 1,
+   "power": 34,
+   "gas": 4,
+   "telecom": 17,
+   "sewer": 2
+  },
+  "lines": 10,
+  "points": 57,
+  "catalogue": []
+ },
+ {
+  "slug": "far-mile",
+  "bytes": 56117,
+  "counts": {
+   "gas": 6,
+   "water": 4,
+   "power": 788,
+   "other": 1,
+   "telecom": 2,
+   "sewer": 1
+  },
+  "lines": 37,
+  "points": 765,
+  "catalogue": []
+ },
+ {
+  "slug": "gloamharbor",
+  "bytes": 17243,
+  "counts": {
+   "power": 167,
+   "gas": 4,
+   "other": 4,
+   "water": 8,
+   "telecom": 18,
+   "sewer": 2
+  },
+  "lines": 32,
+  "points": 171,
+  "catalogue": []
+ },
+ {
+  "slug": "hollow-abbey",
+  "bytes": 33505,
+  "counts": {
+   "power": 419,
+   "other": 1,
+   "water": 10,
+   "gas": 4,
+   "telecom": 5,
+   "sewer": 1
+  },
+  "lines": 29,
+  "points": 411,
+  "catalogue": []
+ },
+ {
+  "slug": "howe-sound",
+  "bytes": 80357,
+  "counts": {
+   "power": 1475,
+   "water": 10,
+   "other": 6,
+   "gas": 2,
+   "telecom": 40,
+   "sewer": 2
+  },
+  "lines": 84,
+  "points": 1451,
+  "catalogue": []
+ },
+ {
+  "slug": "innermost-village",
+  "bytes": 15369,
+  "counts": {
+   "power": 262,
+   "water": 8,
+   "telecom": 1,
+   "sewer": 2
+  },
+  "lines": 8,
+  "points": 265,
+  "catalogue": []
+ },
+ {
+  "slug": "last-bed",
+  "bytes": 54217,
+  "counts": {
+   "power": 674,
+   "gas": 5,
+   "other": 5,
+   "water": 6,
+   "telecom": 9,
+   "sewer": 2
+  },
+  "lines": 49,
+  "points": 652,
+  "catalogue": []
+ },
+ {
+  "slug": "mirror-salt",
+  "bytes": 11868,
+  "counts": {
+   "power": 236,
+   "telecom": 16
+  },
+  "lines": 4,
+  "points": 248,
+  "catalogue": []
+ },
+ {
+  "slug": "ninth-mile",
+  "bytes": 40661,
+  "counts": {
+   "power": 558,
+   "other": 2,
+   "water": 2,
+   "gas": 1,
+   "telecom": 1
+  },
+  "lines": 12,
+  "points": 552,
+  "catalogue": []
+ },
+ {
+  "slug": "pale-measure",
+  "bytes": 128230,
+  "counts": {
+   "gas": 5,
+   "power": 2416,
+   "other": 20,
+   "water": 63,
+   "telecom": 68,
+   "sewer": 2
+  },
+  "lines": 376,
+  "points": 2198,
+  "catalogue": []
+ },
+ {
+  "slug": "rime-lantern",
+  "bytes": 21234,
+  "counts": {
+   "water": 2,
+   "power": 383,
+   "telecom": 4,
+   "sewer": 2
+  },
+  "lines": 74,
+  "points": 317,
+  "catalogue": []
+ },
+ {
+  "slug": "rushlight-fen",
+  "bytes": 295257,
+  "counts": {
+   "power": 6251,
+   "other": 9,
+   "gas": 49,
+   "water": 9,
+   "sewer": 3,
+   "telecom": 227
+  },
+  "lines": 707,
+  "points": 5841,
+  "catalogue": []
+ },
+ {
+  "slug": "salt-watch",
+  "bytes": 38463,
+  "counts": {
+   "power": 818,
+   "water": 6,
+   "telecom": 8,
+   "sewer": 1
+  },
+  "lines": 16,
+  "points": 817,
+  "catalogue": []
+ },
+ {
+  "slug": "sluice-chapel",
+  "bytes": 76381,
+  "counts": {
+   "other": 16,
+   "water": 15,
+   "power": 1654,
+   "telecom": 64,
+   "sewer": 10
+  },
+  "lines": 114,
+  "points": 1645,
+  "catalogue": []
+ },
+ {
+  "slug": "smothered-kiln",
+  "bytes": 697,
+  "counts": {
+   "water": 1,
+   "power": 9
+  },
+  "lines": 1,
+  "points": 9,
+  "catalogue": []
+ },
+ {
+  "slug": "unclaimed-fields",
+  "bytes": 120297,
+  "counts": {
+   "power": 2555,
+   "water": 18,
+   "other": 1,
+   "telecom": 9,
+   "sewer": 2
+  },
+  "lines": 70,
+  "points": 2515,
   "catalogue": []
  },
  {
@@ -51,5 +341,30 @@
     ]
    }
   ]
+ },
+ {
+  "slug": "white-meridian",
+  "bytes": 56263,
+  "counts": {
+   "power": 1173,
+   "water": 18,
+   "telecom": 15,
+   "sewer": 1
+  },
+  "lines": 28,
+  "points": 1179,
+  "catalogue": []
+ },
+ {
+  "slug": "white-wells",
+  "bytes": 29138,
+  "counts": {
+   "power": 580,
+   "water": 2,
+   "telecom": 7
+  },
+  "lines": 31,
+  "points": 558,
+  "catalogue": []
  }
 ]
