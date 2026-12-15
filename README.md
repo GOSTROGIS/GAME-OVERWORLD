@@ -56,6 +56,14 @@ Live surfaces: [Sill Yard](https://gostrogis.github.io/HOLLOW-MARCH-WEB/fight/) 
 [Model gallery](https://gostrogis.github.io/HOLLOW-MARCH-WEB/models/) ·
 [HOLLOW-MARCH gallery](https://gostrogis.github.io/HOLLOW-MARCH-WEB/)
 
+## Walkable world
+
+Cairnmarket is walkable end-to-end — terrain, town, river, forest,
+roads, the old networks, and lit trade doors — at
+[walk.html](https://gostrogis.github.io/HOLLOW-MARCH-OVERWORLD/walk.html).
+Scene architecture and the rollout order for the other regions:
+[docs/world-build.md](docs/world-build.md).
+
 ## Layout
 
 - `index.html` + `js/` + `css/` — the interactive overworld atlas (GitHub Pages)
