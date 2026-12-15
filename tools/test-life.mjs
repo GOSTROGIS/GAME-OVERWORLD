@@ -79,4 +79,17 @@ const existingPoints = [
      && tags.some(t => t.endsWith('#sewer')), 'ember/clear/under-road channels');
 }
 
-console.log(`test-life: ${n} checks passed`);
+// Prop placement plan (assets funnel, instanced at load)
+{
+  const P = await import('../js/world/props.js');
+  const plan = P.planProps({ spawns });
+  ok(plan.length > 8 && plan.length <= 126, `props planned (${plan.length})`);
+  ok(plan.every(p => P.PROP_CATALOG[p.slug]), 'every prop in catalogue');
+  const bytes = Object.values(P.PROP_CATALOG).reduce((a, b) => a + b, 0);
+  ok(bytes < 500000, `catalogue payload lean (${bytes} bytes)`);
+  ok(JSON.stringify(P.planProps({ spawns })) === JSON.stringify(plan),
+     'prop plan deterministic');
+  const slugs = new Set(plan.map(p => p.slug));
+  ok(slugs.size >= 6, `prop variety (${slugs.size} models)`);
+  console.log(`test-life: ${n} checks passed`);
+}
