@@ -25,7 +25,7 @@ import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
 import { openingFrame } from './surfaces.js?v=24';
-import { buildDetail } from './detail.js?v=5';
+import { buildDetail } from './detail.js?v=9';
 import { loadQuarters, buildQuarters } from './quarters.js?v=6';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
@@ -316,7 +316,7 @@ async function boot() {
   // Detail density: every square metre near the player dressed
   // (detail.js) — stones, tufts, litter, undergrowth, street
   // polish in rings around the player, rebuilt time-sliced.
-  const detail = buildDetail(ctx, sections, { touch });
+  const detail = buildDetail(ctx, sections, { touch, colliders });
   detail.buildAt(cfg.spawn.x, cfg.spawn.y);
   scene.add(detail.group);
 

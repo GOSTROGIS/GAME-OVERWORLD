@@ -46,7 +46,14 @@ for (let i = 0; i < 400; i++) detail.update(0.016, i / 60, { x: 0, y: 0 });
 const counts = detail.counts;
 console.log('spawn counts', counts);
 // Restraint contract: deliberate dressing, not a carpet.
-ok(counts.total > 20 && counts.total < 2000, `restrained dressing at spawn (${counts.total})`);
+// Growth (sedge and the rest) is the ground's own cover, counted
+// apart: the props dressing stays deliberate, the growth covers.
+const GROWTH = ['sedge', 'sward', 'fireweed', 'fireweedDead', 'dock', 'thistle', 'bramble', 'bonecap', 'ashDisc'];
+const grown = GROWTH.reduce((a, k) => a + (counts[k] || 0), 0);
+ok(counts.total - grown > 20 && counts.total - grown < 2000, `restrained dressing at spawn (${counts.total - grown})`);
+ok(counts.sedge > 3000, `ground grown over, not bare (${counts.sedge} sedge)`);
+ok(['fireweed', 'fireweedDead', 'dock', 'thistle'].filter(k => counts[k] > 0).length >= 3,
+  `growth is varied (${GROWTH.map(k => k + ' ' + (counts[k] || 0)).join(', ')})`);
 for (const kind of ['tuft', 'fern', 'litter', 'moss', 'stepping', 'mushroom', 'sapCanopy'])
   ok((counts[kind] || 0) === 0, `${kind} off (${counts[kind]})`);
 for (const kind of ['fencePost', 'fenceRail', 'drain'])

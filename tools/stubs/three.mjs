@@ -63,7 +63,11 @@ export class Float32BufferAttribute {
     this.array = Float32Array.from(array); this.itemSize = itemSize;
     this.count = this.array.length / itemSize;
   }
+  getX(i) { return this.array[i * this.itemSize]; }
+  getY(i) { return this.array[i * this.itemSize + 1]; }
+  getZ(i) { return this.array[i * this.itemSize + 2]; }
 }
+export class BufferAttribute extends Float32BufferAttribute {}
 export class BufferGeometry {
   constructor() { this.attributes = {}; this.index = null; }
   setAttribute(name, attr) { this.attributes[name] = attr; return this; }

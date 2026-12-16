@@ -18,6 +18,9 @@ import * as THREE from 'three';
 import { surfaceMaterial, softDiscTexture, addSway as sway } from './materials.js?v=28';
 import { hash2, patchNoise } from './surfaces.js?v=24';
 import { roundedBox, softCylinder, welded } from './shapes.js?v=1';
+import { sedgeGeometry, swardGeometry, fireweedGeometry, dockGeometry, thistleGeometry,
+  brambleGeometry, bonecapGeometry } from './flora.js?v=4';
+import { pointInPolygon } from './collision.js';
 
 const NEAR_R = 64, MID_R = 160, CELL = 4, MID_CELL = 8;
 const ROAD_HALF = { motorway: 4.5, trunk: 4, primary: 3.5, secondary: 3,
@@ -43,6 +46,22 @@ function jittered(geo0, amt, seed) {
 }
 const std = (color, opts = {}) => new THREE.MeshStandardMaterial({
   color, roughness: 1, flatShading: false, envMapIntensity: 0.3, ...opts });
+// Growth is lit from both sides the same way (its normals lean up),
+// so a blade seen from behind is not a black sliver: the double-side
+// normal flip is taken out, the shared wind sway kept.
+const floraMat = (amp, rough = 0.88) => {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true,
+    roughness: rough, side: THREE.DoubleSide, envMapIntensity: 0.3 });
+  if (amp) sway(m, amp);
+  const swayCompile = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    if (amp) swayCompile(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>',
+      '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\n  normal *= faceDirection;\n#endif');
+  };
+  m.customProgramCacheKey = () => 'flora' + amp;
+  return m;
+};
 const flatDisc = () => {
   const g = new THREE.CircleGeometry(0.5, 9);
   g.rotateX(-Math.PI / 2);
@@ -105,6 +124,18 @@ const KINDS = {
     () => std(0x10131a, { roughness: 0.55, metalness: 0.45 }), 320],
   clutter: [() => softCylinder(0.34, 0.30, 0.85, 16, 0.05).translate(0, 0.42, 0),
     () => surfaceMaterial('rotting_wood', { vertexColors: false, ao: false }), 560],
+  // Ground growth (flora.js): colour baked in the vertices, tinted
+  // per instance, double-sided, swaying with the shared wind.
+  sedge: [() => sedgeGeometry(3), () => floraMat(0.09), 15000],
+  sward: [() => swardGeometry(5), () => floraMat(0.12), 30000],
+  fireweed: [() => fireweedGeometry(false, 7), () => floraMat(0.05), 1400],
+  fireweedDead: [() => fireweedGeometry(true, 9), () => floraMat(0.05), 1400],
+  dock: [() => dockGeometry(11), () => floraMat(0.04), 1000],
+  thistle: [() => thistleGeometry(17), () => floraMat(0.05), 1200],
+  bramble: [() => brambleGeometry(23), () => floraMat(0.015), 520],
+  bonecap: [() => bonecapGeometry(29), () => floraMat(0, 0.6), 1100],
+  ashDisc: [flatDisc, () => std(0xffffff, { polygonOffset: true,
+    polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 700],
   shaft: [() => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0),
     () => new THREE.MeshBasicMaterial({ map: softDiscTexture(),
       color: 0xd8e8b0, transparent: true, opacity: 0.075,
@@ -136,7 +167,7 @@ const CALM = {
   signPost: 0.5, signBoard: 0.5, drain: 0.6,
 };
 
-export function buildDetail(ctx, sections, { touch = false } = {}) {
+export function buildDetail(ctx, sections, { touch = false, colliders = null } = {}) {
   const group = new THREE.Group();
   const density = touch ? 0.72 : 1;
   const meshes = {};
@@ -147,7 +178,8 @@ export function buildDetail(ctx, sections, { touch = false } = {}) {
     mesh.frustumCulled = false;
     mesh.receiveShadow = kind !== 'shaft';
     mesh.castShadow = ['boulder', 'bush', 'log', 'stump', 'fencePost',
-      'signPost', 'clutter', 'sapCanopy'].includes(kind);
+      'signPost', 'clutter', 'sapCanopy', 'fireweed', 'fireweedDead', 'dock',
+      'thistle', 'bramble'].includes(kind);
     if (kind === 'shaft') mesh.renderOrder = 5;
     mesh.userData.kind = kind;
     meshes[kind] = mesh;
@@ -377,6 +409,14 @@ export function buildDetail(ctx, sections, { touch = false } = {}) {
           lift: -0.2, col: vary(C.mossStone, r) }); }
     }
 
+    // Growth and death (flora.js). Whose ground this is decides what
+    // grows: burn-colonising fireweed round the kilns, blood-dock,
+    // thistle and black bramble in the Pit, frost-bleached sedge and
+    // pale fungus by the Vigil, sickly sedge and dock round the
+    // hospice. Open country gets a mix, and now and then a withered
+    // ring: a disc of ash-dead grass edged with bonecaps.
+    if (!onRoad && slope < 0.8 && !shore) growth(lists, r, band, px, py, cellSize, x0, y0, patch, forest, edge, push);
+
     // Forest undergrowth: layered, alive, rotting.
     if (edge) {
       const ferns = n(band === 0 ? (forest ? 6 : 3) : 2);
@@ -529,6 +569,118 @@ export function buildDetail(ctx, sections, { touch = false } = {}) {
                 col: vary(C.wood, r, 0.3) });
           }
         }
+  }
+
+  // ---- growth ----
+  const SEDGE = {
+    // instance tints over the baked blade colours (base dark, tip light)
+    country: [[0.62, 0.60, 0.52], [0.54, 0.56, 0.44], [0.70, 0.64, 0.54]],
+    cinder_compact: [[0.56, 0.54, 0.50], [0.66, 0.62, 0.56], [0.46, 0.44, 0.40]],
+    ninth_hour: [[0.46, 0.34, 0.30], [0.38, 0.30, 0.30], [0.54, 0.40, 0.32]],
+    cinder_vigil: [[0.78, 0.80, 0.80], [0.70, 0.74, 0.76], [0.84, 0.84, 0.82]],
+    brass_ward: [[0.64, 0.66, 0.42], [0.58, 0.62, 0.38], [0.70, 0.66, 0.46]],
+  };
+  const MIX = {           // chance per near cell: fireweed, dock, thistle, bramble, bonecap
+    country: [0.10, 0.06, 0.08, 0.04, 0.03],
+    cinder_compact: [0.30, 0.04, 0.05, 0.03, 0.02],
+    ninth_hour: [0.04, 0.20, 0.14, 0.14, 0.04],
+    cinder_vigil: [0.08, 0.03, 0.06, 0.03, 0.12],
+    brass_ward: [0.06, 0.12, 0.05, 0.03, 0.08],
+  };
+  const mul2 = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+  const blocked = (x, y) => {
+    if (inBuilding(x, y)) return true;
+    const rd = roadAt(x, y);
+    if (rd && rd.d < rd.half + 0.4) return true;
+    if (colliders) for (const c of colliders.near(x, y, 1.2))
+      if (c.tag !== 'tree' && pointInPolygon(x, y, c.poly)) return true;
+    return false;
+  };
+  function growth(lists, r, band, px, py, cs, x0, y0, patch, forest, edge, push) {
+    const zone = (ctx.factionAt && ctx.factionAt(px, py)) || 'country';
+    const tints = SEDGE[zone] || SEDGE.country, mix = MIX[zone] || MIX.country;
+    const at = () => [x0 + r() * cs, y0 + r() * cs];
+    const tint = (base, amt = 0.18) => {
+      const m = 1 + (r() - 0.5) * 2 * amt;
+      return [base[0] * m, base[1] * m, base[2] * m];
+    };
+    // sedge: drifts, thick where the patch noise says the ground is
+    // kind, thin and scattered where it is not
+    const sedgeN = Math.round((band === 0 ? 8 + patch * 10 : 3 + patch * 4)
+      * density * (forest ? 0.4 : 1) * (0.7 + r() * 0.6));
+    // grass grows in drifts: most tussocks gather round a few hearts,
+    // the rest stray between them
+    const hearts = [at(), at()];
+    for (let i = 0; i < sedgeN; i++) {
+      let x, y;
+      if (r() < 0.7) {
+        const [hx, hy] = hearts[i & 1], a = r() * 6.283, d = Math.pow(r(), 0.7) * cs * 0.45;
+        x = hx + Math.cos(a) * d; y = hy + Math.sin(a) * d;
+      } else [x, y] = at();
+      if (blocked(x, y)) continue;
+      const s = (band === 0 ? 0.7 : 1.0) + r() * 0.5;
+      push('sedge', x, y, { s, sy: s * (0.6 + r() * 0.5),
+        col: tint(tints[Math.floor(r() * tints.length)]) });
+    }
+    // sward: the turf itself, a carpet over the near ground with bald,
+    // ash-killed patches where the noise runs low
+    if (band === 0) {
+      const swN = Math.round((patch < 0.18 ? 6 : 22 + patch * 26) * density * (forest ? 0.3 : 1));
+      for (let i = 0; i < swN; i++) {
+        const [x, y] = at(); if (blocked(x, y)) continue;
+        const s = 0.8 + r() * 0.7;
+        push('sward', x, y, { s, sy: s * (0.7 + r() * 0.6),
+          col: tint(mul2(tints[Math.floor(r() * tints.length)], 0.92)) });
+      }
+    }
+    const [pFire, pDock, pThistle, pBramble, pCap] = mix;
+    const scale = band === 0 ? 1 : 0.5;
+    if (!forest && r() < pFire * scale) {     // a stand, not a single stalk
+      const [cx, cy] = at(), dead = zone === 'cinder_vigil' || r() < 0.35;
+      for (let i = 0, c = 3 + Math.floor(r() * 6); i < c; i++) {
+        const x = cx + (r() - 0.5) * 3, y = cy + (r() - 0.5) * 3;
+        if (blocked(x, y)) continue;
+        const s = 0.8 + r() * 0.5;
+        push(dead || r() < 0.2 ? 'fireweedDead' : 'fireweed', x, y, { s, col: tint([1, 1, 1], 0.12) });
+      }
+    }
+    if (r() < pDock * scale) {
+      const [x, y] = at();
+      if (!blocked(x, y)) push('dock', x, y, { s: 0.8 + r() * 0.6, col: tint([1, 1, 1], 0.15) });
+    }
+    if (r() < pThistle * scale) {
+      const [cx, cy] = at();
+      for (let i = 0, c = 1 + Math.floor(r() * 4); i < c; i++) {
+        const x = cx + (r() - 0.5) * 2.4, y = cy + (r() - 0.5) * 2.4;
+        if (!blocked(x, y)) push('thistle', x, y, { s: 0.8 + r() * 0.5, col: tint([1, 1, 1], 0.15) });
+      }
+    }
+    if (band === 0 && r() < pBramble * (edge ? 2 : 1)) {
+      const [x, y] = at();
+      if (!blocked(x, y)) push('bramble', x, y, { s: 0.8 + r() * 0.7, col: tint([1, 1, 1], 0.1) });
+    }
+    if (band === 0 && r() < pCap) {
+      const [x, y] = at();
+      if (!blocked(x, y)) push('bonecap', x, y, { s: 0.9 + r() * 0.8, col: tint([1, 1, 1], 0.08) });
+    }
+    // A withered ring: grass dead in a circle, fungus round its rim.
+    if (band === 0 && !forest && r() < (zone === 'country' ? 0.012 : 0.02)) {
+      const [cx, cy] = at(), rad = 1.4 + r() * 1.6;
+      if (!blocked(cx, cy)) {
+        push('ashDisc', cx, cy, { lift: 0.04, sx: rad * 2.1, sz: rad * 2.1, col: [0.16, 0.15, 0.14] });
+        const k = Math.round(rad * 6);
+        for (let i = 0; i < k; i++) {
+          const a = i / k * Math.PI * 2 + r() * 0.2, d = rad * (0.95 + r() * 0.12);
+          const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+          if (!blocked(x, y)) push('bonecap', x, y, { s: 0.6 + r() * 0.5, col: tint([1, 1, 1], 0.06) });
+        }
+        for (let i = 0; i < 5; i++) {
+          const a = r() * Math.PI * 2, d = r() * rad * 0.8;
+          push('sedge', cx + Math.cos(a) * d, cy + Math.sin(a) * d,
+            { s: 0.7 + r() * 0.5, sy: 0.5, col: [0.30, 0.28, 0.26] });
+        }
+      }
+    }
   }
 
   // ---- commit staged lists into instanced meshes ----
