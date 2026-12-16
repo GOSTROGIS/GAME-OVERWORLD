@@ -20,8 +20,8 @@ import earcut from 'earcut';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, clothMaterial,
-  softDiscTexture,
-} from './materials.js?v=20';
+  softDiscTexture, wireMaterial,
+} from './materials.js?v=23';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
@@ -1818,8 +1818,7 @@ export function buildUtilities(ctx, lines, points) {
     if (!pos.length) continue;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    const seg = new THREE.LineSegments(g, new THREE.LineBasicMaterial({
-      color: SPAN_STYLE[t][0], transparent: true, opacity: SPAN_STYLE[t][1] }));
+    const seg = new THREE.LineSegments(g, wireMaterial(SPAN_STYLE[t][0], SPAN_STYLE[t][1]));
     seg.frustumCulled = false;
     seg.userData.surface = 'span:' + t;
     group.add(seg);

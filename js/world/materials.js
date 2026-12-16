@@ -368,12 +368,25 @@ export function softDiscTexture() {
 // near-black by 25 s; grade is reasserted every frame in
 // main.js so nothing can drift it to night. Pale enough that
 // near-black smoke/horns silhouette hard against it.
+// Wire spans: 1-px lines alias into dotted streaks at range, so they
+// fade out between 45 and 120 m, about where their poles stop reading.
+export function wireMaterial(color, opacity = 0.9) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity } },
+    vertexShader: `varying float vD;
+      void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform vec3 uColor; uniform float uOpacity; varying float vD;
+      void main() { gl_FragColor = vec4(uColor, uOpacity * (1.0 - smoothstep(45.0, 120.0, vD))); }`,
+  });
+}
+
 // Air (Dec 2026): plain exponential, not exp2. The old exp2 0.0060
 // was 76% opaque at 200 m and read as an opaque wall of haze. Now
-// 200 m ~16%, 500 m ~36%, 1 km ~59%, 3 km ~93%: distant hills and
+// 200 m ~12%, 500 m ~28%, 1 km ~48%, 4 km ~93%: distant hills and
 // towns keep their silhouettes, and the air still closes before the
 // edge of the world.
-export const NOXIOUS_AIR = { color: 0xb2cc98, density: 0.0009 };
+export const NOXIOUS_AIR = { color: 0xb2cc98, density: 0.00065 };
 // Every built-in material shares this curve (scene.fog is FogExp2,
 // its chunk is swapped for the exponential form here, once).
 if (THREE.ShaderChunk && THREE.ShaderChunk.fog_fragment) {
@@ -562,9 +575,13 @@ export function waterMaterial() {
         if (uHasHeight > 0.5) {
           vec2 uv = vec2((p.x - uHBounds.x) / (uHBounds.z - uHBounds.x),
                          (-p.y - uHBounds.y) / (uHBounds.w - uHBounds.y));
-          if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))))
-            depth = -groundRel(uv);
+          depth = all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)))
+            ? -groundRel(uv) : -1.0;   // outside the baked square: dry
         }
+        // Meander the waterline: terrain triangles are flat, so the
+        // raw shore is a straight cut. Noise shifts the shallows only.
+        float shoreN = vn(p * 0.35) * 0.6 + vn(p * 1.3 + 7.0) * 0.4;
+        depth += (shoreN - 0.5) * 0.9 * (1.0 - smoothstep(0.0, 2.5, depth));
         depth = max(depth, 0.0);
         float murk = 1.0 - exp(-depth * 0.45);
         vec3 body = mix(uShallow, uDeep, murk);

@@ -10,20 +10,21 @@ import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
-import * as B from './builders.js?v=24';
+import * as B from './builders.js?v=25';
 import { initTextures, updateWater, textureStatus, flickerGlow,
-         NOXIOUS_AIR, syncPointScale, setWaterGround } from './materials.js?v=20';
-import { buildLife } from './life.js?v=15';
+         NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial } from './materials.js?v=23';
+import { buildLife } from './life.js?v=16';
 import { buildSky } from './sky.js?v=1';
-import { createPost } from './post.js?v=1';
-import { buildAmbient } from './ambient.js?v=2';
+import { createPost } from './post.js?v=2';
+import { buildAmbient } from './ambient.js?v=3';
+import { buildWayside } from './wayside.js?v=5';
 import { planProps, loadProps } from './props.js?v=5';
 import { footprint as footprintOf } from './clash.js?v=1';
 import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
 import { openingFrame } from './surfaces.js?v=18';
-import { buildDetail } from './detail.js?v=2';
+import { buildDetail } from './detail.js?v=3';
 import { loadQuarters, buildQuarters } from './quarters.js?v=1';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
@@ -195,6 +196,20 @@ async function boot() {
   const far = B.buildTerrain(ctx,
     { x0: hf.xMin, x1: hf.xMax, y0: hf.yMin, y1: hf.yMax }, 129, 2.5);
   scene.add(far, near);
+  // Water table: one plane at the river level over the play square.
+  // The shader reads the true ground depth, so water appears exactly
+  // where the ground is below the river and fades out at the banks.
+  {
+    const wb = nearBounds;
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(wb.x1 - wb.x0, wb.y1 - wb.y0, 1, 1),
+      waterMaterial());
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.set((wb.x0 + wb.x1) / 2, cfg.waterLevel, -(wb.y0 + wb.y1) / 2);
+    plane.renderOrder = 3;
+    plane.frustumCulled = false;
+    plane.userData.surface = 'water';
+    scene.add(plane);
+  }
   const spawnStreet = B.buildSpawnStreet(ctx);
   if (spawnStreet) scene.add(spawnStreet);
   const opening = B.buildOpeningFrame(ctx);
@@ -286,6 +301,9 @@ async function boot() {
       .map(a => ({ x: p.x, y: p.y, r: Math.max(p.w, p.d) / 2, seed: -p.yaw + a })));
   const ambient = buildAmbient(ctx, { colliders, sources: ambientSources, touch });
   scene.add(ambient.group);
+  // Wayside points of interest across the open country (wayside.js).
+  const wayside = buildWayside(ctx, { colliders });
+  scene.add(wayside.group);
 
   // ---- chunk streaming ----
   // Features are bucketed into 500 m chunks per system; chunk
@@ -369,8 +387,10 @@ async function boot() {
     }
     if (detail) {
       add(B.buildRoads(ctx, buckets.roads.get(k) || []), LOD.roads);
-      add(B.buildWater(ctx, buckets.waterPolys.get(k) || [],
-        buckets.waterLines.get(k) || []), LOD.water);
+      // Water is the one water table below (it shows wherever the
+      // ground dips under the river level). Polygon meshes stay off:
+      // they left gaps in rivers and drew hill ponds under the ground.
+      void LOD.water;
       add(B.buildForest(ctx, buckets.forest.get(k) || []), LOD.forest);
       add(B.buildUtilities(ctx, buckets.utilLines.get(k) || [],
         buckets.utilPoints.get(k) || []), LOD.utilities);
@@ -524,7 +544,8 @@ async function boot() {
   world.addSystem('life', (w, dt) => {
     if (!paused) { life.update(dt, w.time, player);
                    detail.update(dt, w.time, player);
-                   ambient.update(dt, w.time, player); }
+                   ambient.update(dt, w.time, player);
+                   wayside.update(player); }
     flickerGlow(w.time);
   });
   world.addSystem('hud', () => {
@@ -584,6 +605,8 @@ async function boot() {
   const pointMats = [...(life.pointMaterials || []), ...ambient.pointMaterials];
   for (const m of pointMats) syncPointScale(m, renderer, camera);
   window.__hm.ambient = ambient.counts;
+  window.__hm.wayside = wayside.counts;
+  window.__hm.heightAt = heightAt;
   window.__hm.ambientDebug = ambient.debug;
   window.__hm.post = { bloom: !!post.bloom, smaa: !!post.smaa, composer: post.composer };
   let last = performance.now(), bob = 0;

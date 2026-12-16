@@ -89,10 +89,14 @@ export const SanitizeShader = {
 };
 
 export function createPost(renderer, scene, camera, { touch = false } = {}) {
+  // ?fx=low: weak GPUs keep the grade and drop MSAA, bloom and SMAA.
+  const low = typeof location !== 'undefined'
+    && new URLSearchParams(location.search).get('fx') === 'low';
+  touch = touch || low;
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
   const target = new THREE.WebGLRenderTarget(size.x, size.y, {
     type: THREE.HalfFloatType,
-    samples: renderer.capabilities.isWebGL2 ? 4 : 0,
+    samples: renderer.capabilities.isWebGL2 && !low ? 4 : 0,
   });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));

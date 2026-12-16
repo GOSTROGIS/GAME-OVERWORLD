@@ -15,7 +15,7 @@
 //   - wisps hover 0.6-2.6 m over the ground under them, never in the sky
 
 import * as THREE from 'three';
-import { softPointsMaterial } from './materials.js?v=20';
+import { softPointsMaterial } from './materials.js?v=23';
 import { pointInPolygon } from './collision.js';
 
 export const AMBIENT = Object.freeze({
@@ -115,7 +115,7 @@ export function lavaMaterial() {
     transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     uniforms: { uTime: { value: 0 },
-      uFogColor: { value: new THREE.Color(0xb2cc98) }, uFogDensity: { value: 0.0009 } },
+      uFogColor: { value: new THREE.Color(0xb2cc98) }, uFogDensity: { value: 0.00065 } },
     vertexShader: /* glsl */`
       varying vec2 vUv; varying float vDist;
       void main() {

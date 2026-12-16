@@ -9,7 +9,7 @@
 
 import * as THREE from 'three';
 import { hash2 } from './surfaces.js?v=18';
-import { clothMaterial, glowMaterial, softDiscTexture, softPointsMaterial } from './materials.js?v=20';
+import { clothMaterial, glowMaterial, softDiscTexture, softPointsMaterial } from './materials.js?v=23';
 
 // Smoke plume contract, pinned by tests: stacked soft sprites
 // rising a full roof-height and more, large and near-opaque at
@@ -440,7 +440,9 @@ export function buildLife(ctx, spawns,
                                  Math.cos(a) * Math.sign(flock.speed));
       const flap = 0.55 + Math.abs(Math.sin(t * 6 + i * 1.7)) * 0.9;
       e.set(0, -heading, 0, 'YXZ'); q.setFromEuler(e);
-      v.set(x, h, -y); s3.set(1.5, flap * 1.5, 1.5);
+      // Beyond 260 m a bird is only a speck in the sky: hide it.
+      const near = Math.hypot(x - player.x, y - player.y) < 260 ? 1 : 0.0001;
+      v.set(x, h, -y); s3.set(1.5 * near, flap * 1.5 * near, 1.5 * near);
       m4.compose(v, q, s3);
       birds.setMatrixAt(i, m4);
     }

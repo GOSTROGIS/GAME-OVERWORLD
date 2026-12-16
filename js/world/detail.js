@@ -15,7 +15,7 @@
 // the trees stand, fences and curbs along real road segments.
 
 import * as THREE from 'three';
-import { surfaceMaterial, softDiscTexture, addSway as sway } from './materials.js?v=20';
+import { surfaceMaterial, softDiscTexture, addSway as sway } from './materials.js?v=23';
 import { hash2, patchNoise } from './surfaces.js?v=18';
 
 const NEAR_R = 64, MID_R = 160, CELL = 4, MID_CELL = 8;
@@ -590,9 +590,11 @@ export function buildDetail(ctx, sections, { touch = false } = {}) {
     return true;
   }
 
-  // Falling leaves around the player, forest or not — the air
-  // itself is dressed. Points, wrapped in a box, swaying down.
-  const LEAVES = touch ? 180 : 280;
+  // Falling leaves: removed (Dec 2026). A cloud up to 18 m high
+  // wrapped around the player, trees or not, read as dark specks
+  // floating in the sky over every town. Wisps and small creatures
+  // (ambient.js) carry the motion now.
+  const LEAVES = 0;
   const leafPos = new Float32Array(LEAVES * 3);
   const leafSeed = new Float32Array(LEAVES * 2);
   const lr = rng(5, 9, 97);
@@ -607,7 +609,6 @@ export function buildDetail(ctx, sections, { touch = false } = {}) {
     map: softDiscTexture(), transparent: true, opacity: 0.85,
     alphaTest: 0.01, depthWrite: false }));
   leaves.frustumCulled = false;
-  group.add(leaves);
 
   let lastPlan = null;
   return {

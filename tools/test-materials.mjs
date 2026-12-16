@@ -471,7 +471,7 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   // still closes before the edge of the world.
   ok(M.fogFactorAt(200) < 0.25, `fog at 200 m ${(M.fogFactorAt(200) * 100).toFixed(0)}%`);
   ok(M.fogFactorAt(1000) < 0.7, 'hills at 1 km keep their silhouette');
-  ok(M.fogFactorAt(3500) > 0.93, 'air closes before the world edge');
+  ok(M.fogFactorAt(4500) > 0.93, 'air closes before the world edge');
   { // sky pale enough for dark smoke/horns to silhouette
     const c = M.NOXIOUS_AIR.color;
     const lum = (0.2126 * (c >> 16 & 255) + 0.7152 * (c >> 8 & 255)
