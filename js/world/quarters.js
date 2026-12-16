@@ -11,20 +11,20 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { surfaceMaterial, fallbackTiling } from './materials.js?v=27';
+import { surfaceMaterial, fallbackTiling } from './materials.js?v=28';
 import { settle, checkPlacements, footprint } from './clash.js?v=1';
-import { roundedBox, softCylinder } from './shapes.js?v=1';
+import { roundedBox, softCylinder, lathe } from './shapes.js?v=1';
 
 const DEG = Math.PI / 180;
 
 export async function loadQuarters(slug) {
   try {
-    const r = await fetch(`data/quarters/${slug}.json?v=2`);
+    const r = await fetch(`data/quarters/${slug}.json?v=3`);
     if (!r.ok) return null;
     const q = await r.json();
     const pieces = {};
     for (const k of q.kits || ['steampunk']) {
-      const kr = await fetch(`data/kits/${k}.json?v=2`);
+      const kr = await fetch(`data/kits/${k}.json?v=3`);
       if (kr.ok) Object.assign(pieces, (await kr.json()).pieces);
     }
     const design = await fetch('data/faction-design.json?v=2')
@@ -53,6 +53,8 @@ function boxUv(geo, tile) {
   return geo;
 }
 
+export const BELL_PROFILE = [[0, 0.5], [0.13, 0.49], [0.21, 0.44], [0.25, 0.33], [0.26, 0.15], [0.29, -0.05], [0.35, -0.22], [0.43, -0.37], [0.49, -0.46], [0.5, -0.5], [0, -0.5]];
+
 export function partGeometry(part) {
   const [sx, sy, sz] = part.size;
   let g;
@@ -66,6 +68,8 @@ export function partGeometry(part) {
     case 'dome': g = new THREE.SphereGeometry(sx / 2, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2);
       g.scale(1, sy / (sx / 2), sz / sx); break;
     case 'banner': g = new THREE.PlaneGeometry(sx, sy); g.rotateY(Math.PI); break;
+    // bell: a cast bell's flared profile, unit height, mouth at the bottom
+    case 'bell': g = lathe(BELL_PROFILE, 28); g.scale(sx, sy, sz); break;
     // ring: flat torus, size = [outer diameter, tube thickness, depth diameter]
     case 'ring': g = new THREE.TorusGeometry((sx - sy) / 2, sy / 2, 12, 48); g.rotateX(Math.PI / 2);
       g.scale(1, 1, sz / sx); break;

@@ -12,7 +12,7 @@ import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
 import * as B from './builders.js?v=42';
 import { initTextures, updateWater, textureStatus, flickerGlow,
-         NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=27';
+         NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=28';
 import { buildLife } from './life.js?v=17';
 import { buildSky } from './sky.js?v=1';
 import { createPost } from './post.js?v=3';
@@ -24,9 +24,9 @@ import { footprint as footprintOf } from './clash.js?v=1';
 import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
-import { openingFrame } from './surfaces.js?v=23';
+import { openingFrame } from './surfaces.js?v=24';
 import { buildDetail } from './detail.js?v=5';
-import { loadQuarters, buildQuarters } from './quarters.js?v=3';
+import { loadQuarters, buildQuarters } from './quarters.js?v=4';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
 const $ = id => document.getElementById(id);
@@ -314,8 +314,8 @@ async function boot() {
   // Ambient life: wisps, small animals, slag runnels from the kilns.
   // Streams around the player in 40 m cells (ambient.js).
   const ambientSources = quarters.accepted
-    .filter(p => p.piece === 'furnace_shrine' || p.piece === 'kiln_row')
-    .flatMap(p => (p.piece === 'furnace_shrine' ? [0.4, 3.5] : [1.57])
+    .filter(p => p.piece === 'furnace_shrine' || p.piece === 'royal_furnace' || p.piece === 'kiln_row')
+    .flatMap(p => (p.piece !== 'kiln_row' ? [0.4, 3.5] : [1.57])
       .map(a => ({ x: p.x, y: p.y, r: Math.max(p.w, p.d) / 2, seed: -p.yaw + a })))
     .concat((quarters?.accepted || []).filter(p => p.piece === 'pit_vent')
       .map(p => ({ x: p.x, y: p.y, r: 1.5, vent: true, lift: 0.7 })));

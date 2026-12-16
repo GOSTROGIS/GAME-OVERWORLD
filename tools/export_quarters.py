@@ -73,6 +73,11 @@ def part_mesh(part):
         keep = (m.vertices[m.faces][:, :, 1] > -1e-6).all(axis=1)   # upper hemisphere
         m = trimesh.Trimesh(vertices=m.vertices, faces=m.faces[keep], process=True)
         m.apply_scale([sx, sy * 2, sz])
+    elif shape == "bell":
+        prof = [[0, 0.5], [0.13, 0.49], [0.21, 0.44], [0.25, 0.33], [0.26, 0.15], [0.29, -0.05], [0.35, -0.22], [0.43, -0.37], [0.49, -0.46], [0.5, -0.5], [0, -0.5]]
+        m = trimesh.creation.revolve([[r, y] for r, y in prof[::-1]], sections=24)
+        m.apply_transform(rot(-math.pi / 2, [1, 0, 0]))      # axis z -> y
+        m.apply_scale([sx, sy, sz])
     elif shape == "ring":
         m = trimesh.creation.torus(major_radius=(sx - sy) / 2, minor_radius=sy / 2,
                                    major_sections=40, minor_sections=10)
@@ -192,6 +197,9 @@ def add_part(part, coll):
     elif shape == "cone":
         bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=0.5, radius2=0, depth=1)
         scale = (sx, sz, sy)
+    elif shape == "bell":
+        bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.5, radius2=0.26, depth=1)
+        scale = (sx, sz, sy)
     elif shape == "dome":
         bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=12, radius=0.5)
         o = bpy.context.object
@@ -289,7 +297,7 @@ for p in placements:
             go(label, "Cube", root, (ax, ay, az), (-r[0], -r[1], r[2]), (sx, sy, sz), collider=False)
         elif shape == "banner":
             go(label, "Quad", root, (ax, ay, az), (0, 180, 0), (sx, sy, 1))
-        elif shape in ("cyl", "cone"):
+        elif shape in ("cyl", "cone", "bell"):
             go(label, "Cylinder", root, (ax, ay, az), (0, 0, 0), (sx, sy / 2, sz))
         elif shape == "cylx":
             go(label, "Cylinder", root, (ax, ay, az), (0, 0, 90), (sy, sx / 2, sz))

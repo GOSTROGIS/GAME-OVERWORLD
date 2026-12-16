@@ -21,7 +21,7 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=23';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=24';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;
@@ -199,7 +199,7 @@ export function surfaceMaterial(name, { vertexColors = true, ao = true } = {}) {
     ...(name === 'grime_mold_decal'
       ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }
       : {}),
-    ...(surf.emissive ? { emissive: surf.emissive, emissiveIntensity: 0.0 } : {}),
+    ...(surf.emissive ? { emissive: surf.emissive, emissiveIntensity: surf.glow ?? 0.0 } : {}),
   });
   if (name !== 'grime_mold_decal') antiTile(mat, name);
   matCache.set(key, mat);

@@ -39,8 +39,10 @@ const PLANS = {
     quarters: [
       { faction: 'cinder_compact', name: 'Kiln Rows', radius: 360,
         anchor: { t: 'landuse', k: 'industrial', pick: 'largest' },
-        hero: 'furnace_shrine',
+        hero: 'royal_furnace',
         recipe: [
+          // the congregation of ash, kneeling to the sealed door
+          ['ash_effigy', 9, 'hero', 15, 21, 'hero'],
           ['kiln_stack', 2, 'hero', 24, 55, 'hero'],
           ['kiln_row', 4, 'hero', 30, 130, 'road'],
           ['cold_boiler', 2, 'group:kiln_row', 9, 22, 'road'],
@@ -83,6 +85,8 @@ const PLANS = {
         anchor: { t: 'hazards', k: 'contaminated', point: true, pick: 'nearest-spawn' },
         hero: 'vigil_dormitory',
         recipe: [
+          // the kiln the Vigil keeps cold, and the crack they listen at
+          ['smothered_kiln', 1, 'hero', 34, 75, 'hero'],
           ['kiln_bed', 4, 'hero', 20, 48, 'hero'],
           ['frost_cistern', 2, 'hero', 24, 55, 'road'],
           ['clay_bath', 5, 'group:kiln_bed', 5, 13, 'hero'],
@@ -96,6 +100,8 @@ const PLANS = {
         anchor: { t: 'hazards', k: 'quarry', pick: 'nearest-spawn', heroAt: 'centre' },
         hero: 'inverted_chapel',
         recipe: [
+          ['ninth_bell', 1, 'hero', 18, 34, 'hero'],
+          ['ash_effigy', 7, 'hero', 13, 19, 'hero'],
           ['signal_mast', 3, 'hero', 30, 95, 'road'],
           ['halo_ring_post', 6, 'hero', 15, 42, 'hero'],
           ['breath_ledger', 4, 'hero', 10, 22, 'hero'],

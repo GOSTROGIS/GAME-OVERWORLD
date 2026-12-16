@@ -84,6 +84,12 @@ export const SURFACES = {
                          maps: ['diff', 'nor', 'rough', 'ao', 'emis'],
                          emissive: 0x8a4dff },
   cable_bundle:        { tiling: 0.8, rough: 0.8,  fallback: 0x2a2622 },
+  // Light leaking through a seam: a sealed firedoor's ember edge, the
+  // Smothered Kiln's cold listening crack. Untextured, lit from within.
+  ember_seam:          { tiling: 1, rough: 0.6, fallback: 0x2a0c06, maps: [],
+                         emissive: 0xff4a1a, glow: 2.4 },
+  cold_seam:           { tiling: 1, rough: 0.6, fallback: 0x0c1418, maps: [],
+                         emissive: 0x9cc8e6, glow: 1.3 },
   // Rusty ferrous / steampunk kit (Rivet Hospice, Black Kiln Compact).
   heavy_rust:          { tiling: 1.6, rough: 0.95, fallback: 0x74452c, metal: 0.12 },
   tarnished_brass:     { tiling: 1.2, rough: 0.5,  fallback: 0x8a743f, metal: 0.45 },
