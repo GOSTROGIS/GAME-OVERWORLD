@@ -5,7 +5,7 @@
   const [world, factions, completion] = await Promise.all([
     fetch('data/world.json').then(r => r.json()),
     fetch('data/factions.json').then(r => r.json()),
-    fetch('data/completion.json?v=1').then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('data/completion.json?t=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null),
   ]);
   // District completion (tools/completion.py): grey until a district has
   // been built at all, then coloured by how far it has come.
