@@ -133,7 +133,10 @@ const PLANS = {
   },
 };
 
-const plan = PLANS[slug];
+// Regions beyond the first two keep their plans as data:
+// data/plans/<slug>.json, same shape as an entry of PLANS.
+const planFile = path.join(ROOT, 'data/plans', `${slug}.json`);
+const plan = PLANS[slug] || (fs.existsSync(planFile) ? read(planFile) : undefined);
 if (!plan) throw new Error(`no quarter plan for ${slug}`);
 
 // ---- region data ----
@@ -264,6 +267,13 @@ function placeNear(pieceName, faction, cx, cy, minD, maxD, align, hero, seed, ex
 
 // ---- anchors ----
 function pickAnchor(q) {
+  // a plan may list fallbacks: the first anchor kind present in play wins
+  if (q.anchors) {
+    for (const a of q.anchors) {
+      try { return pickAnchor({ ...q, anchor: a, anchors: undefined }); } catch { /* next */ }
+    }
+    throw new Error(`no anchor of ${JSON.stringify(q.anchors.map(a => a.t + '/' + a.k))} in play`);
+  }
   if (q.anchor.point) {
     // A point feature (a contaminated site, an adit): the quarter grows
     // from a 120 m square around it.

@@ -10,7 +10,7 @@ import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
-import * as B from './builders.js?v=42';
+import * as B from './builders.js?v=43';
 import { initTextures, updateWater, textureStatus, flickerGlow,
          NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=28';
 import { buildLife } from './life.js?v=18';
@@ -24,8 +24,8 @@ import { footprint as footprintOf } from './clash.js?v=1';
 import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
-import { openingFrame } from './surfaces.js?v=24';
-import { buildDetail } from './detail.js?v=9';
+import { openingFrame } from './surfaces.js?v=25';
+import { buildDetail } from './detail.js?v=10';
 import { loadQuarters, buildQuarters } from './quarters.js?v=6';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
@@ -275,13 +275,17 @@ async function boot() {
   // The town alive: people at trade doors, smoke, banners,
   // birds, ash. Props stream in lazily from the assets funnel.
   // Workers stand at the front of their stations (front = +depth).
+  // Any other region's catalog people: a cloak from the plan, or a
+  // muted working colour chosen from their id.
+  const MUTED = [0x4a4038, 0x5a4a32, 0x3e4a44, 0x5e3a30, 0x4a4a52, 0x6a5a3e, 0x3a3a30, 0x5a5048];
+  const hashStr = t => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
   const WORKER_CLOAK = { eska_rill: 0x4a5a3c, cor_rindle: 0xb08a3a, tova_lye: 0xd8d4c8,
     inder_clay: 0x5a3e2a, anis_bask: 0x8a6a2c, odo_spur: 0x3a2e24, zera_wicklow: 0x5e5a58,
     hett_sorn: 0x4e5a3a, nima_cinder: 0xe4e0d4, keir_cobb: 0x7a2a22 };
   const workers = (quarters?.accepted || []).filter(p => p.worker).map(p => {
     const fx = -Math.sin(p.yaw), fy = Math.cos(p.yaw), off = p.d / 2 + 0.9;
     return { id: p.worker, x: p.x + fx * off, y: p.y + fy * off, face: [p.x, p.y],
-      cloak: WORKER_CLOAK[p.worker] };
+      cloak: WORKER_CLOAK[p.worker] ?? p.cloak ?? MUTED[hashStr(p.worker) % MUTED.length] };
   });
   const life = buildLife(ctx, sections[10],
     { touch, centre: [cfg.spawn.x, cfg.spawn.y], yaw: cfg.spawn.yaw,

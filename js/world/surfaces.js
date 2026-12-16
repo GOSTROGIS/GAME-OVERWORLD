@@ -702,19 +702,27 @@ export const FACTION_STYLE = {
   // Kiln Rows: black firebrick rows, riveted shed fronts, ember-brick
   // kiln houses. Round kiln stacks with a live mouth on the roofs.
   cinder_compact: { pool: [['kiln_black_brick', 0.56], ['riveted_plate', 0.8], ['spalling_concrete', 1.0]],
-    accent: 'ember_brick', accentP: 0.18, roof: 'kiln_stack' },
+    accent: 'ember_brick', accentP: 0.18, roof: 'kiln_stack',
+    growth: { sedge: [[0.56, 0.54, 0.50], [0.66, 0.62, 0.56], [0.46, 0.44, 0.40]],
+      mix: [0.30, 0.04, 0.05, 0.03, 0.02], rings: 0.02 } },
   // Rivet Hospice: pale linen-limewashed wards and riveted plate, with
   // brass ridge ventilators drawing the sick-room air.
   brass_ward: { pool: [['linen_plaster', 0.52], ['riveted_plate', 0.82], ['spalling_concrete', 1.0]],
-    accent: 'tarnished_brass', accentP: 0.1, roof: 'brass_cupola' },
+    accent: 'tarnished_brass', accentP: 0.1, roof: 'brass_cupola',
+    growth: { sedge: [[0.64, 0.66, 0.42], [0.58, 0.62, 0.38], [0.70, 0.66, 0.46]],
+      mix: [0.06, 0.12, 0.05, 0.03, 0.08], rings: 0.02 } },
   // Vigil Dormitory: cold black brick, chimneys stopped with clay
   // domes: the floor they sleep on must never warm.
   cinder_vigil: { pool: [['kiln_black_brick', 0.7], ['spalling_concrete', 1.0]],
-    accent: null, accentP: 0, roof: 'clay_cap' },
+    accent: null, accentP: 0, roof: 'clay_cap',
+    growth: { sedge: [[0.78, 0.80, 0.80], [0.70, 0.74, 0.76], [0.84, 0.84, 0.82]],
+      mix: [0.08, 0.03, 0.06, 0.03, 0.12], rings: 0.02, deadFireweed: true } },
   // The Pit: obsidian and blackened iron, an inverted iron halo hung
   // on every gable with a coal-red ring burning inside it.
   ninth_hour: { pool: [['demonic_obsidian', 0.45], ['blackened_metal', 0.78], ['rust_streak_iron', 1.0]],
-    accent: null, accentP: 0, roof: 'inverted_halo' },
+    accent: null, accentP: 0, roof: 'inverted_halo',
+    growth: { sedge: [[0.46, 0.34, 0.30], [0.38, 0.30, 0.30], [0.54, 0.40, 0.32]],
+      mix: [0.04, 0.20, 0.14, 0.14, 0.04], rings: 0.02 } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

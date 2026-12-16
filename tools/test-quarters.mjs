@@ -103,4 +103,8 @@ for (const kit of ['steampunk', 'demonic-cyberpunk']) {
   }
 }
 ok(unsupported.length === 0, `every solid kit part reaches the ground\n  ${unsupported.join('\n  ')}`);
+// Every region plan is baked: a plan without its quarters file would
+// ship a region with no factions on the ground.
+for (const f of fs.readdirSync(path.join(ROOT, 'data/plans')).filter(f => f.endsWith('.json')))
+  ok(fs.existsSync(path.join(ROOT, 'data/quarters', f)), `plan ${f} has baked quarters`);
 console.log(`test-quarters: ${n} checks passed`);

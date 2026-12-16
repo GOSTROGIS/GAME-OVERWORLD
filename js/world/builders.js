@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=24';
+} from './surfaces.js?v=25';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the

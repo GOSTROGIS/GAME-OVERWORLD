@@ -16,7 +16,7 @@
 
 import * as THREE from 'three';
 import { surfaceMaterial, softDiscTexture, addSway as sway } from './materials.js?v=28';
-import { hash2, patchNoise } from './surfaces.js?v=24';
+import { hash2, patchNoise, FACTION_STYLE } from './surfaces.js?v=25';
 import { roundedBox, softCylinder, welded } from './shapes.js?v=1';
 import { sedgeGeometry, swardGeometry, fireweedGeometry, dockGeometry, thistleGeometry,
   brambleGeometry, bonecapGeometry } from './flora.js?v=4';
@@ -572,21 +572,11 @@ export function buildDetail(ctx, sections, { touch = false, colliders = null } =
   }
 
   // ---- growth ----
-  const SEDGE = {
-    // instance tints over the baked blade colours (base dark, tip light)
-    country: [[0.62, 0.60, 0.52], [0.54, 0.56, 0.44], [0.70, 0.64, 0.54]],
-    cinder_compact: [[0.56, 0.54, 0.50], [0.66, 0.62, 0.56], [0.46, 0.44, 0.40]],
-    ninth_hour: [[0.46, 0.34, 0.30], [0.38, 0.30, 0.30], [0.54, 0.40, 0.32]],
-    cinder_vigil: [[0.78, 0.80, 0.80], [0.70, 0.74, 0.76], [0.84, 0.84, 0.82]],
-    brass_ward: [[0.64, 0.66, 0.42], [0.58, 0.62, 0.38], [0.70, 0.66, 0.46]],
-  };
-  const MIX = {           // chance per near cell: fireweed, dock, thistle, bramble, bonecap
-    country: [0.10, 0.06, 0.08, 0.04, 0.03],
-    cinder_compact: [0.30, 0.04, 0.05, 0.03, 0.02],
-    ninth_hour: [0.04, 0.20, 0.14, 0.14, 0.04],
-    cinder_vigil: [0.08, 0.03, 0.06, 0.03, 0.12],
-    brass_ward: [0.06, 0.12, 0.05, 0.03, 0.08],
-  };
+  // Growth profiles live with each faction's style (surfaces.js
+  // FACTION_STYLE[f].growth): sedge tints, then the chance per near
+  // cell of fireweed, dock, thistle, bramble, bonecap.
+  const COUNTRY = { sedge: [[0.62, 0.60, 0.52], [0.54, 0.56, 0.44], [0.70, 0.64, 0.54]],
+    mix: [0.10, 0.06, 0.08, 0.04, 0.03] };
   const mul2 = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
   const blocked = (x, y) => {
     if (inBuilding(x, y)) return true;
@@ -598,7 +588,8 @@ export function buildDetail(ctx, sections, { touch = false, colliders = null } =
   };
   function growth(lists, r, band, px, py, cs, x0, y0, patch, forest, edge, push) {
     const zone = (ctx.factionAt && ctx.factionAt(px, py)) || 'country';
-    const tints = SEDGE[zone] || SEDGE.country, mix = MIX[zone] || MIX.country;
+    const prof = FACTION_STYLE[zone]?.growth || COUNTRY;
+    const tints = prof.sedge, mix = prof.mix;
     const at = () => [x0 + r() * cs, y0 + r() * cs];
     const tint = (base, amt = 0.18) => {
       const m = 1 + (r() - 0.5) * 2 * amt;
@@ -664,7 +655,7 @@ export function buildDetail(ctx, sections, { touch = false, colliders = null } =
       if (!blocked(x, y)) push('bonecap', x, y, { s: 0.9 + r() * 0.8, col: tint([1, 1, 1], 0.08) });
     }
     // A withered ring: grass dead in a circle, fungus round its rim.
-    if (band === 0 && !forest && r() < (zone === 'country' ? 0.012 : 0.02)) {
+    if (band === 0 && !forest && r() < (prof.rings ?? 0.012)) {
       const [cx, cy] = at(), rad = 1.4 + r() * 1.6;
       if (!blocked(cx, cy)) {
         push('ashDisc', cx, cy, { lift: 0.04, sx: rad * 2.1, sz: rad * 2.1, col: [0.16, 0.15, 0.14] });
