@@ -486,8 +486,8 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   for (const c of under.geometry.attributes.color.array)
     ok(c <= 0.06, 'underlay charred near-black, never red ribbon');
   const glow = meshes.find(m => m.userData.surface === 'glow:blood');
-  ok(glow && glow.geometry.attributes.position.count >= 80,
-     'emissive gap-glow + sigils bucketed');
+  ok(glow && glow.geometry.attributes.position.count >= 20,
+     'emissive gap-glow bucketed (sigils now rare by design)');
   const lights = town2.children.filter(m => !m.geometry);
   ok(lights.length >= 1 && lights.length <= 3
      && lights[0].color.r > 0.9 && lights[0].intensity >= 20,
@@ -567,6 +567,7 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   const B3 = await import('../js/world/builders.js');
   const ctx3 = { heightAt: () => 319.4, waterLevel: 319.4,
                  spawn, frame };
+  ctx3.openingHero = true; // staged hero is opt-in after the restraint pass
   const opening = B3.buildOpeningFrame(ctx3);
   ok(opening && opening.children.length >= 4,
      `opening frame built (${opening?.children.length} objects)`);

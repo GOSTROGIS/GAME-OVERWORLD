@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 320" width="140" height="320">
+  <!-- The Rivet Hospice: a fitted brass hand raised open, six rivets
+       for the six who came out of the royal furnace, under the iron bell. -->
+  <rect width="140" height="320" fill="#d8d0bc"/>
+  <rect x="6" y="6" width="128" height="308" fill="none" stroke="#5e564e" stroke-width="4"/>
+  <path d="M0 290 L70 320 L140 290 L140 320 L0 320 Z" fill="#b8ae98"/>
+  <path d="M46 70 Q70 26 94 70 L98 82 H42 Z" fill="#5e564e"/>
+  <circle cx="70" cy="90" r="6" fill="#5e564e"/>
+  <g fill="#8a6a32">
+    <path d="M46 250 V176 Q46 168 52 168 Q58 168 58 176 V200
+             V146 Q58 138 64 138 Q70 138 70 146 V196
+             V136 Q70 128 76 128 Q82 128 82 136 V198
+             V148 Q82 140 88 140 Q94 140 94 148 V214
+             L102 194 Q108 186 112 192 Q114 197 110 204 L96 246 Q92 262 80 262 H58 Q46 262 46 250 Z"/>
+  </g>
+  <g fill="#d8d0bc">
+    <circle cx="56" cy="226" r="3.4"/><circle cx="70" cy="226" r="3.4"/><circle cx="84" cy="226" r="3.4"/>
+    <circle cx="56" cy="244" r="3.4"/><circle cx="70" cy="244" r="3.4"/><circle cx="84" cy="244" r="3.4"/>
+  </g>
+  <rect x="44" y="214" width="54" height="4" fill="#5e564e"/>
+</svg>

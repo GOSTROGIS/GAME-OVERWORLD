@@ -683,13 +683,19 @@ const RUINED_FORM = {
   demonic_obsidian: 'blackened_metal',
 };
 
+const FERROUS_BIG_POOL = [['heavy_rust', 0.34], ['riveted_plate', 0.62],
+  ['rust_streak_iron', 0.84], ['kiln_black_brick', 1.0]];
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null }) {
   const decay = decayIn || decayProfile(cx, cy);
   const accent = accentForMotif(motif);
   let surface;
   if (accent && hash2(cx, cy, 41) < 0.16) surface = accent;
   else {
-    const pool = (area > 700 || height > 16) ? BIG_WALL_POOL : WALL_POOL;
+    const big = area > 700 || height > 16;
+    // Works sheds in ferrous country are iron, not pale render: a
+    // smelter hall in plain concrete read as a blank white cliff.
+    const pool = big && kitForMotif(motif) === 'rusty-ferrous' ? FERROUS_BIG_POOL
+      : big ? BIG_WALL_POOL : WALL_POOL;
     const r = hash2(cx, cy, 42);
     surface = pool[pool.length - 1][0];
     for (const [name, cum] of pool) if (r < cum) { surface = name; break; }

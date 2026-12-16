@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 320" width="140" height="320">
+  <!-- The Black Kiln Compact: a cold furnace mouth behind six feet of
+       firebrick, three courses, and the listening mark at its heart. -->
+  <rect width="140" height="320" fill="#2b2421"/>
+  <rect x="6" y="6" width="128" height="308" fill="none" stroke="#8a4a2c" stroke-width="4"/>
+  <path d="M0 290 L70 320 L140 290 L140 320 L0 320 Z" fill="#1c1715"/>
+  <g fill="none" stroke="#c9a26a" stroke-width="6" stroke-linejoin="miter">
+    <path d="M30 210 V120 A40 40 0 0 1 110 120 V210 Z"/>
+    <path d="M44 210 V124 A26 26 0 0 1 96 124 V210"/>
+  </g>
+  <g fill="#c9a26a">
+    <rect x="26" y="216" width="40" height="12"/><rect x="74" y="216" width="40" height="12"/>
+    <rect x="22" y="232" width="24" height="12"/><rect x="50" y="232" width="40" height="12"/><rect x="94" y="232" width="24" height="12"/>
+    <rect x="26" y="248" width="40" height="12"/><rect x="74" y="248" width="40" height="12"/>
+  </g>
+  <path d="M70 140 C82 150 82 170 70 182 M62 152 C68 158 68 166 62 172" fill="none" stroke="#e08a50" stroke-width="5" stroke-linecap="round"/>
+  <rect x="63" y="30" width="14" height="34" fill="#c9a26a"/><rect x="52" y="68" width="36" height="5" fill="#8a4a2c"/>
+  <rect x="58" y="24" width="24" height="7" fill="#8a4a2c"/>
+</svg>

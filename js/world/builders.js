@@ -26,9 +26,20 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay,
-} from './surfaces.js?v=15';
+} from './surfaces.js?v=18';
 
 export const CHUNK = 500;
+// Gravity for loose debris: rest on the LOWEST ground under the
+// chunk's radius (not its centre), seated a hair below grade, so a
+// lump on a slope never shows daylight under its downhill side.
+export function restHeight(ctx, x, y, r) {
+  let lo = ctx.heightAt(x, y);
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2;
+    lo = Math.min(lo, ctx.heightAt(x + Math.cos(a) * r * 0.85, y + Math.sin(a) * r * 0.85));
+  }
+  return Math.max(lo, ctx.waterLevel + 0.1) - 0.06;
+}
 export const chunkKey = (x, y) => Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK);
 export function bucket(features, xy) {
   const map = new Map();
@@ -565,27 +576,37 @@ export function buildBuildings(ctx, buildings) {
           : [[gu(bMin), gv(eave)], [gu(bMax), gv(eave)], [gu(bMid), gv(apexH)]];
         tri(wb, order, guvs, wallTint);
       }
-      // chimney: brick or ruined stone, sometimes snapped short
+      // Chimney: a masonry stack built up from the foundation at
+      // the gable end that still stands (gravity: it carries its
+      // own weight to the ground, so a collapsed roof can never
+      // leave it hanging in the air). Sometimes snapped short.
       if (hash2(b.cx, b.cy, 78) < 0.5) {
-        const aC = aMin + plan.length * (0.2 + hash2(b.cx, b.cy, 79) * 0.6);
-        const snapped = hash2(b.cx, b.cy, 80) < decay.level * 0.5;
-        const chH = snapped ? 0.5 : 1.15;
-        const cTop = eave + rise - decay.sag * 0.5 + chH;
-        const cb = buckets.get(decay.level > 0.55 ? 'ruined_stone#chimney' : 'brick#chimney');
+        const breakLeft = decay.roofState === 'collapsed' && decay.breakSide < 0;
+        const breakRight = decay.roofState === 'collapsed' && decay.breakSide > 0;
+        const useMin = breakRight ? true : breakLeft ? false : hash2(b.cx, b.cy, 79) < 0.5;
         const w2 = 0.34;
+        const aC = useMin ? aMin + w2 + 0.05 : aMax - w2 - 0.05;
+        const snapped = hash2(b.cx, b.cy, 80) < decay.level * 0.5;
+        const ridgeAtEnd = eave + rise - decay.sag * 0.4;
+        const cTop = snapped ? eave + rise * 0.55 : ridgeAtEnd + 1.15;
+        const cBase = b.ground - 0.3; // seated below grade
+        const cb = buckets.get(decay.level > 0.55 ? 'ruined_stone#chimney' : 'brick#chimney');
         const corners = [[-w2, -w2], [w2, -w2], [w2, w2], [-w2, w2]]
           .map(([da, db]) => pt(aC + da, bMid + db, 0));
+        const vTop = (cTop - cBase) / 3;
         for (let i = 0; i < 4; i++) {
           const p0 = corners[i], p1 = corners[(i + 1) % 4];
           quad(cb,
-            [[p0[0], cTop - chH - 1.2, p0[2]], [p1[0], cTop - chH - 1.2, p1[2]],
+            [[p0[0], cBase, p0[2]], [p1[0], cBase, p1[2]],
              [p1[0], cTop, p1[2]], [p0[0], cTop, p0[2]]],
-            [[0, 0], [0.3, 0], [0.3, 0.8], [0, 0.8]],
+            [[0, 0], [0.3, 0], [0.3, vTop], [0, vTop]],
             wallTint.map(c => c * 0.8));
         }
         quad(cb, corners.map(p => [p[0], cTop, p[2]]),
              [[0, 0], [0.3, 0], [0.3, 0.3], [0, 0.3]],
              [0.2, 0.18, 0.16]);
+        if (ctx.placements) ctx.placements.push({ kind: 'chimney', x: (corners[0][0] + corners[2][0]) / 2,
+          y: (corners[0][2] + corners[2][2]) / 2, base: cBase, top: cTop, support: b.ground, attached: true });
       }
     }
 
@@ -641,7 +662,9 @@ export function buildBuildings(ctx, buildings) {
     }
     // Occult sigil scratched glowing on some walls (violet for
     // demonic kits, ember-red elsewhere): a small diamond mark.
-    if (longest && (decay.forced || hash2(b.cx, b.cy, 143) < 0.20)) {
+    // Restraint pass: one mark in ~25 buildings, never forced onto
+    // the spawn street. A sigil is a find, not wallpaper.
+    if (longest && hash2(b.cx, b.cy, 143) < 0.04) {
       // Forced: sigil on the wall facing spawn, large enough
       // to read across the street.
       let sigilEdge = longest;
@@ -869,8 +892,10 @@ export function buildBuildings(ctx, buildings) {
         [[0, 0], [1, 0], [1, 1], [0, 1]], accentTint);
     }
     // Rubble + debris at the foot, scaled by decay
-    const rubbleN = decay.roofState === 'collapsed' ? 26
-      : decay.roofState === 'ruined' ? 16 : decay.roofState === 'weathered' ? 8 : 2;
+    // Restraint pass: rubble reads as a heap at the wall foot, not a
+    // field of lumps across the street.
+    const rubbleN = decay.roofState === 'collapsed' ? 12
+      : decay.roofState === 'ruined' ? 7 : decay.roofState === 'weathered' ? 3 : 1;
     for (let i = 0; i < rubbleN; i++) {
       const p = pts[Math.floor(hash2(b.cx + i, b.cy, 95) * pts.length) % pts.length];
       const dirx = p[0] - b.cx, diry = p[1] - b.cy;
@@ -878,12 +903,12 @@ export function buildBuildings(ctx, buildings) {
       const dist = 0.6 + hash2(b.cx, b.cy + i, 96) * 2.6;
       const cxp = p[0] + dirx / dl * dist + (hash2(cxpSeed(b, i), i, 97) - 0.5) * 2;
       const cyp = p[1] + diry / dl * dist + (hash2(i, cypSeed(b, i), 98) - 0.5) * 2;
-      const g = Math.max(ctx.heightAt(cxp, cyp), ctx.waterLevel + 0.1);
       const kind = hash2(cxp, cyp, 99);
       const surf = kind < 0.55 ? 'ruined_stone#rubble'
         : kind < 0.8 ? 'rotting_wood#debris' : 'ash_dirt#rubble';
       const r = 0.42 + hash2(cxp, cyp, 100) * (decay.roofState === 'collapsed' ? 1.5 : 0.95);
-      chunk(buckets.get(surf), cxp, cyp, g - 0.05, r, r * (0.45 + hash2(cxp, cyp, 101) * 0.5),
+      const g = restHeight(ctx, cxp, cyp, r);
+      chunk(buckets.get(surf), cxp, cyp, g, r, r * (0.45 + hash2(cxp, cyp, 101) * 0.5),
             hash2(cxp, cyp, 102) * 6.28,
             wallTint.map(c => c * (0.75 + hash2(cxp, cyp, 103) * 0.4)),
             fallbackTiling(surf.split('#')[0]));
@@ -1036,14 +1061,14 @@ export function buildRoads(ctx, roads) {
         }
         // Debris in the mud: fallen stone and timber chunks in
         // the roadway, frequent enough that no street reads swept.
-        if (hash2(x0, y0, 112) < 0.62) {
+        if (hash2(x0, y0, 112) < 0.15) { // restrained: some streets read swept
           const db = buckets.get(hash2(x0, y0, 113) < 0.6
             ? 'ruined_stone#rubble' : 'rotting_wood#debris');
           const off = (hash2(x0, y0, 114) - 0.5) * width * 0.8;
           const cxp = (x0 + x1) / 2 + nx / half * off;
           const cyp = (y0 + y1) / 2 + ny / half * off;
-          const g = Math.max(ctx.heightAt(cxp, cyp), ctx.waterLevel) + 0.1;
           const r = 0.35 + hash2(cxp, cyp, 115) * 0.85;
+          const g = restHeight(ctx, cxp, cyp, r); // was +0.1 over the centre: floated
           const tileD = fallbackTiling('ruined_stone');
           const apex = [cxp, g + r * 0.55, cyp];
           for (let i = 0; i < 3; i++) {
@@ -1170,12 +1195,13 @@ export function buildSpawnStreet(ctx) {
              [f * 3.4 / mTile, i < 2 ? v0 : v1]),
            corners.map(([cd2, f]) => tintAt(cd2, f)));
     }
-    if (hash2(d, 9, 177) < 0.8) { // debris in the roadway
+    if (hash2(d, 9, 177) < 0.25) { // debris in the roadway (restrained)
       const lat = (hash2(d, 10, 178) - 0.5) * 5.4;
-      const c = at(d + 2, lat, 0.16);
+      const r = 0.4 + hash2(d, 12, 180) * 0.8;
+      const c0 = at(d + 2, lat, 0);
+      const c = [c0[0], restHeight(ctx, c0[0], c0[2], r), c0[2]]; // was +0.16: floated
       const db = buckets.get(hash2(d, 11, 179) < 0.6
         ? 'ruined_stone#rubble' : 'rotting_wood#debris');
-      const r = 0.4 + hash2(d, 12, 180) * 0.8;
       chunkLike(db, c, r, hash2(d, 13, 181) * 6.28);
     }
   }
@@ -1230,7 +1256,9 @@ export function buildOpeningFrame(ctx) {
     bucket.idx.push(bucket.vi, bucket.vi + 1, bucket.vi + 2);
     bucket.vi += 3;
   };
-  const hero = frame.hero;
+  // Restraint pass: no staged sigil/horns on the opening wall. The
+  // region's faction landmark (quarters.js) is the opening hero now.
+  const hero = ctx.openingHero === true ? frame.hero : null;
   if (hero) {
     const { sigil, glow, horns } = hero;
     const charB = buckets.get('timber_beam#underlay');

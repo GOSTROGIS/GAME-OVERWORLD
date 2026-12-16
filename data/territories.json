@@ -1,0 +1,281 @@
+{
+ "schemaVersion": 1,
+ "about": "Faction territories per walkable region. howe-sound is the Hearthmere proof bake and is not walkable yet.",
+ "walkable": [
+  "anchor-field",
+  "blind-serai",
+  "cairnmarket",
+  "cinderward",
+  "court-common",
+  "dunmire-ferry",
+  "ebb-strand",
+  "far-mile",
+  "gloamharbor",
+  "hollow-abbey",
+  "innermost-village",
+  "last-bed",
+  "mirror-salt",
+  "ninth-mile",
+  "pale-measure",
+  "rime-lantern",
+  "rushlight-fen",
+  "salt-watch",
+  "sluice-chapel",
+  "smothered-kiln",
+  "unclaimed-fields",
+  "washhouse-row",
+  "white-meridian",
+  "white-wells"
+ ],
+ "regions": {
+  "anchor-field": [
+   {
+    "faction": "chain_divers",
+    "home": "Anchor Field",
+    "settlement": "chain_divers_home",
+    "mobile": false
+   }
+  ],
+  "blind-serai": [
+   {
+    "faction": "brine_caravan",
+    "home": "Blind Serai (caravan route)",
+    "settlement": "brine_caravan_home",
+    "mobile": true
+   }
+  ],
+  "cairnmarket": [
+   {
+    "faction": "penny_mourners",
+    "home": "Cairnmarket",
+    "settlement": "penny_mourners_home",
+    "mobile": false
+   }
+  ],
+  "cinderward": [
+   {
+    "faction": "cinder_compact",
+    "home": "Cinderward — Kiln Rows",
+    "settlement": "cinder_compact_home",
+    "mobile": false
+   },
+   {
+    "faction": "brass_ward",
+    "home": "Cinderward — Rivet Hospice",
+    "settlement": "brass_ward_home",
+    "mobile": false
+   }
+  ],
+  "court-common": [
+   {
+    "faction": "pelt_court",
+    "home": "Court Common (circuit)",
+    "settlement": "pelt_court_home",
+    "mobile": true
+   }
+  ],
+  "dunmire-ferry": [
+   {
+    "faction": "reed_sisters",
+    "home": "Dunmire Ferry",
+    "settlement": "reed_sisters_home",
+    "mobile": false
+   }
+  ],
+  "ebb-strand": [
+   {
+    "faction": "tide_mothers",
+    "home": "Ebb Strand",
+    "settlement": "tide_mothers_home",
+    "mobile": false
+   }
+  ],
+  "far-mile": [
+   {
+    "faction": "unwritten_roads",
+    "home": "Far Mile Depot",
+    "settlement": "unwritten_roads_home",
+    "mobile": false
+   }
+  ],
+  "gloamharbor": [
+   {
+    "faction": "drowned_pilots",
+    "home": "Gloamharbor",
+    "settlement": "drowned_pilots_home",
+    "mobile": false
+   }
+  ],
+  "hollow-abbey": [
+   {
+    "faction": "exact_word",
+    "home": "Hollow Abbey",
+    "settlement": "exact_word_home",
+    "mobile": false
+   }
+  ],
+  "howe-sound": [
+   {
+    "faction": "ember_ledger",
+    "home": "Hearthmere — Roll Quarter",
+    "settlement": "ember_ledger_home",
+    "mobile": false
+   },
+   {
+    "faction": "bell_wardens",
+    "home": "Hearthmere — Seven Towers",
+    "settlement": "bell_wardens_home",
+    "mobile": false
+   },
+   {
+    "faction": "league_of_remaining_hands",
+    "home": "Hearthmere — Glove-Table Hall",
+    "settlement": "league_of_remaining_hands_home",
+    "mobile": false
+   },
+   {
+    "faction": "root_choir",
+    "home": "Rootshade",
+    "settlement": "root_choir_home",
+    "mobile": false
+   },
+   {
+    "faction": "ash_porters",
+    "home": "Ember Gate",
+    "settlement": "ash_porters_home",
+    "mobile": false
+   }
+  ],
+  "innermost-village": [
+   {
+    "faction": "charnel_night",
+    "home": "The Innermost Village",
+    "settlement": "charnel_night_home",
+    "mobile": false
+   }
+  ],
+  "last-bed": [
+   {
+    "faction": "order_of_the_last_bed",
+    "home": "Last Bed Hospice (procession)",
+    "settlement": "order_of_the_last_bed_home",
+    "mobile": true
+   }
+  ],
+  "mirror-salt": [
+   {
+    "faction": "glass_witnesses",
+    "home": "Mirror-Salt Court",
+    "settlement": "glass_witnesses_home",
+    "mobile": false
+   },
+   {
+    "faction": "black_signal",
+    "home": "Mirror-Salt Theatre",
+    "settlement": "black_signal_home",
+    "mobile": false
+   }
+  ],
+  "ninth-mile": [
+   {
+    "faction": "mile_widows",
+    "home": "Ninth Mile Inn",
+    "settlement": "mile_widows_home",
+    "mobile": false
+   }
+  ],
+  "pale-measure": [
+   {
+    "faction": "lucent_synod",
+    "home": "Pale Measure — Cathedral Terraces",
+    "settlement": "lucent_synod_home",
+    "mobile": false
+   },
+   {
+    "faction": "pale_assize",
+    "home": "Pale Measure — Weigh House",
+    "settlement": "pale_assize_home",
+    "mobile": false
+   }
+  ],
+  "rime-lantern": [
+   {
+    "faction": "rime_watch",
+    "home": "Rime Lantern Coast",
+    "settlement": "rime_watch_home",
+    "mobile": false
+   }
+  ],
+  "rushlight-fen": [
+   {
+    "faction": "fen_post",
+    "home": "Rushlight Fen",
+    "settlement": "fen_post_home",
+    "mobile": false
+   }
+  ],
+  "salt-watch": [
+   {
+    "faction": "bitter_guard",
+    "home": "Salt Watch Gate",
+    "settlement": "bitter_guard_home",
+    "mobile": false
+   }
+  ],
+  "sluice-chapel": [
+   {
+    "faction": "lock_brethren",
+    "home": "Sluice Chapel",
+    "settlement": "lock_brethren_home",
+    "mobile": false
+   }
+  ],
+  "smothered-kiln": [
+   {
+    "faction": "ninth_hour",
+    "home": "Smothered Kiln — The Pit",
+    "settlement": "ninth_hour_home",
+    "mobile": false
+   },
+   {
+    "faction": "cinder_vigil",
+    "home": "Smothered Kiln — Vigil Dormitory",
+    "settlement": "cinder_vigil_home",
+    "mobile": false
+   }
+  ],
+  "unclaimed-fields": [
+   {
+    "faction": "grave_tithe",
+    "home": "The Unclaimed Fields",
+    "settlement": "grave_tithe_home",
+    "mobile": false
+   }
+  ],
+  "washhouse-row": [
+   {
+    "faction": "the_afterward",
+    "home": "Washhouse Row",
+    "settlement": "the_afterward_home",
+    "mobile": false
+   }
+  ],
+  "white-meridian": [
+   {
+    "faction": "noon_exiles",
+    "home": "White Meridian",
+    "settlement": "noon_exiles_home",
+    "mobile": false
+   }
+  ],
+  "white-wells": [
+   {
+    "faction": "white_wells",
+    "home": "White Wells",
+    "settlement": "white_wells_home",
+    "mobile": false
+   }
+  ]
+ },
+ "unplaced": []
+}

@@ -16,7 +16,7 @@
 
 import * as THREE from 'three';
 import { surfaceMaterial, softDiscTexture, addSway as sway } from './materials.js?v=18';
-import { hash2, patchNoise } from './surfaces.js?v=15';
+import { hash2, patchNoise } from './surfaces.js?v=18';
 
 const NEAR_R = 64, MID_R = 160, CELL = 4, MID_CELL = 8;
 const ROAD_HALF = { motorway: 4.5, trunk: 4, primary: 3.5, secondary: 3,
@@ -115,6 +115,18 @@ function rng(cx, cy, salt) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+// Restraint pass (2026-12-15 review: "way too intense and messy").
+// Kinds that read as toys or paper at street distance are off;
+// the rest are thinned so the ground reads as one surface with a
+// few deliberate things on it. 1 = as authored, 0 = never placed.
+const CALM = {
+  tuft: 0, fern: 0, sapTrunk: 0, sapCanopy: 0, mushroom: 0,
+  litter: 0, moss: 0, stepping: 0, shaft: 0,
+  pebble: 0, stone: 0, boulder: 0, curb: 0, twig: 0, crack: 0,
+  puddle: 0, bush: 0, log: 0.4, stump: 0.4, clutter: 0.35,
+  signPost: 0.5, signBoard: 0.5, drain: 0.6,
+};
 
 export function buildDetail(ctx, sections, { touch = false } = {}) {
   const group = new THREE.Group();
@@ -510,7 +522,8 @@ export function buildDetail(ctx, sections, { touch = false } = {}) {
       const list = lists[kind] || [];
       const cap = mesh.instanceMatrix.count
         ?? KINDS[kind][2];
-      const n = Math.min(list.length, Math.ceil(KINDS[kind][2] * density));
+      const n = Math.min(list.length,
+        Math.ceil(KINDS[kind][2] * density * (CALM[kind] ?? 1)));
       void cap;
       for (let i = 0; i < n; i++) {
         const p = list[i];

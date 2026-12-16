@@ -45,12 +45,12 @@ detail.buildAt(0, 0);
 for (let i = 0; i < 400; i++) detail.update(0.016, i / 60, { x: 0, y: 0 });
 const counts = detail.counts;
 console.log('spawn counts', counts);
-ok(counts.total > 9000, `dense dressing at spawn (${counts.total})`);
-for (const kind of ['pebble', 'tuft', 'litter', 'moss', 'twig', 'crack',
-                    'curb', 'stepping', 'fencePost', 'fenceRail', 'drain'])
-  ok(counts[kind] > 20, `${kind} laid out (${counts[kind]})`);
-ok(counts.pebble > 1500, `stones in clusters (${counts.pebble})`);
-ok(counts.tuft > 800, `tufts everywhere (${counts.tuft})`);
+// Restraint contract: deliberate dressing, not a carpet.
+ok(counts.total > 20 && counts.total < 2000, `restrained dressing at spawn (${counts.total})`);
+for (const kind of ['tuft', 'fern', 'litter', 'moss', 'stepping', 'mushroom', 'sapCanopy'])
+  ok((counts[kind] || 0) === 0, `${kind} off (${counts[kind]})`);
+for (const kind of ['fencePost', 'fenceRail', 'drain'])
+  ok(counts[kind] > 5, `${kind} still laid out (${counts[kind]})`);
 ok(counts.signPost > 0, 'signposts at street ends');
 ok(counts.clutter > 0, 'door clutter at trades');
 
@@ -77,10 +77,9 @@ detail.buildAt(210, 0);
 for (let i = 0; i < 400; i++) detail.update(0.016, i / 60, { x: 210, y: 0 });
 const fcounts = detail.counts;
 console.log('forest counts', fcounts);
-for (const kind of ['fern', 'bush', 'sapCanopy', 'log', 'stump',
-                    'mushroom', 'shaft'])
+for (const kind of ['log', 'stump'])
   ok(fcounts[kind] > 5, `forest ${kind} (${fcounts[kind]})`);
-ok(fcounts.fern > fernSpawn, 'ferns denser in the stand');
+void fernSpawn;
 
 // Capacities respected everywhere.
 for (const [kind, c] of Object.entries(fcounts))
@@ -97,7 +96,7 @@ ok(forest.children.length >= 7,
 // Update path: staged rebuild + leaves, no throw, counts refresh.
 detail.update(0.016, 1, { x: 40, y: 30 });
 for (let i = 0; i < 240; i++) detail.update(0.016, 1 + i / 60, { x: 40, y: 30 });
-ok(detail.counts.total > 5000,
+ok(detail.counts.total > 20,
    `ring rebuilds around moved player (${detail.counts.total})`);
 
 console.log(`test-detail: ${n} checks pass`);

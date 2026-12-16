@@ -8,7 +8,7 @@
 // the CPU for a few dozen bodies: phone-cheap by design.
 
 import * as THREE from 'three';
-import { hash2 } from './surfaces.js?v=17';
+import { hash2 } from './surfaces.js?v=18';
 import { clothMaterial, glowMaterial, softDiscTexture } from './materials.js?v=18';
 
 // Smoke plume contract, pinned by tests: stacked soft sprites
@@ -187,27 +187,15 @@ export function buildLife(ctx, spawns,
       && Math.hypot(s.p[0] - centre[0], s.p[1] - centre[1]) <= 800)
     .filter((s, i, a) => a.findIndex(q =>
       Math.hypot(q.p[0] - s.p[0], q.p[1] - s.p[1]) < 55) === i)
-    .slice(0, touch ? 10 : 16)
+    .slice(0, touch ? 4 : 6)
     .map(s => ({
       x: s.p[0], y: s.p[1],
       steam: ['bathhouse', 'healer'].includes(s.trade),
       phase: hash2(s.p[0], s.p[1], 162) * 10,
     }));
-  // Chimneys over the opening street, guaranteed in frame.
-  for (const [d, lat] of [[13, -4.5], [21, 5], [33, -6], [27, -5]]) {
-    const [x, y] = ahead(d, lat);
-    emitters.unshift({ x, y, steam: false, phase: d * 0.37 });
-  }
-  // Hero plume dead ahead against the sky (openingFrame:
-  // 44 m ahead, centreline, top inside the portrait top ray).
-  // Flanking chimneys audited as specks behind roofs.
-  if (heroSmoke)
-    emitters.unshift({ x: heroSmoke.x, y: heroSmoke.y,
-                       steam: false, phase: 0.13, hero: true });
-  else {
-    const [x, y] = ahead(44, 0.5);
-    emitters.unshift({ x, y, steam: false, phase: 0.13, hero: true });
-  }
+  // Restraint pass: no forced hero plume or staged chimneys over
+  // the opening street; smoke rises only from real working doors.
+  void heroSmoke;
   counts.emitters = emitters.length;
   // Billboard sprite smoke. The Points/shader plume audited
   // absent on the device GPU (specks only, twice) — sprites

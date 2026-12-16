@@ -149,10 +149,7 @@ const existingPoints = [
     ok(hero.every(m => m.material.color.getHex() === L2.SMOKE_COLOR),
        'hero sprites dark grey-green');
   }
-  ok(hero.length === L2.SMOKE.per
-     && hero.every(m => m.isSprite && m.scale.x >= L2.SMOKE.size0 - 0.01)
-     && hero.filter(m => m.material.opacity > 0.4).length >= 28
-     && hero.every(m => m.scale.x <= L2.SMOKE.size1 + 0.01),
-     `hero plume sprites sized/visible (${hero.length})`);
+  // Restraint contract: no forced hero plume over the opening street.
+  ok(hero.length === 0, `no forced hero plume (${hero.length})`);
 }
 console.log(`test-life: ${n} checks passed`);

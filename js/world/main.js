@@ -8,17 +8,20 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
+import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
-import * as B from './builders.js?v=21';
+import * as B from './builders.js?v=22';
 import { initTextures, updateWater, textureStatus, flickerGlow,
          NOXIOUS_AIR } from './materials.js?v=18';
-import { buildLife } from './life.js?v=13';
-import { planProps, loadProps } from './props.js?v=4';
+import { buildLife } from './life.js?v=14';
+import { planProps, loadProps } from './props.js?v=5';
+import { footprint as footprintOf } from './clash.js?v=1';
 import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
-import { openingFrame } from './surfaces.js?v=17';
-import { buildDetail } from './detail.js?v=1';
+import { openingFrame } from './surfaces.js?v=18';
+import { buildDetail } from './detail.js?v=2';
+import { loadQuarters, buildQuarters } from './quarters.js?v=1';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
 const $ = id => document.getElementById(id);
@@ -55,7 +58,24 @@ const tradeName = t => (t || 'other').replace(/_/g, ' ')
 async function boot() {
   initTextures(); // index.json tiling; optional, folds in whenever it lands
   const region = await loadRegion(slug);
-  const { cfg, heightAt, sections } = region;
+  const { cfg, sections } = region;
+  // Ground truth: the walkable terrain mesh, answered triangle-exact
+  // (clash.js). Every placement, the player and building foundations
+  // read this, so nothing hovers over or sinks into the drawn ground.
+  const R0 = cfg.playRadius;
+  const nearBounds = cfg.dense
+    ? { x0: cfg.spawn.x - R0, x1: cfg.spawn.x + R0, y0: cfg.spawn.y - R0, y1: cfg.spawn.y + R0 }
+    : { x0: -R0, x1: R0, y0: -R0, y1: R0 };
+  const groundTruth = new MeshSurface(region.heightAt, nearBounds, 257);
+  const heightAt = (x, y) => groundTruth.heightAt(x, y);
+  // Foundations: a building stands on the LOWEST ground under its
+  // footprint (walls run down into the slope, never float over it).
+  const seatBuilding = b => {
+    let lo = heightAt(b.cx, b.cy);
+    for (const [x, y] of b.p) lo = Math.min(lo, heightAt(x, y));
+    b.ground = Math.max(lo - 0.15, cfg.waterLevel + 0.4);
+  };
+  for (const b of sections[1]) seatBuilding(b);
   document.title = cfg.title + ' · The Hollow March';
   const pick = $('region-pick');
   for (const r of Object.values(REGIONS)) {
@@ -70,8 +90,15 @@ async function boot() {
   hud.place.textContent = cfg.title;
   $('tagline').textContent = cfg.tagline;
 
-  const territory = territoryField(region.settlements.map(s => ({
-    ...s, x: s.x, y: s.y })));
+  // Faction quarters (baked, GIS-anchored). Their landmarks are the
+  // territory centres for the faction skins, so the ground, roofs and
+  // trees shift toward each faction's palette around its quarter.
+  const quartersData = await loadQuarters(cfg.slug);
+  const quarterNames = new Set((quartersData?.quarters || []).map(q => q.name));
+  const territory = territoryField([
+    ...region.settlements.filter(s => !quarterNames.has(s.inworld)),
+    ...(quartersData?.quarters || []).map(q => ({ inworld: q.name, name: q.name, x: q.hero.x, y: q.hero.y })),
+  ]);
   const ctx = { heightAt, territory, waterLevel: cfg.waterLevel, spawn: cfg.spawn };
   // Opening frame composed by construction (surfaces.js):
   // hero sigil/glow/horns, hero smoke, fog banks — placement
@@ -168,7 +195,24 @@ async function boot() {
 
   // Collision from every building footprint in the play bounds.
   const colliders = new ColliderField(64);
+  const clash = { props: [], quarters: [] };
   for (const b of sections[1]) colliders.add(b.p, b.height, b.ground);
+
+  // Trees block: a trunk collider per tree in the play area (the
+  // traveller and the camera no longer pass through trunks).
+  for (const t of sections[11]) {
+    const r = 0.35, [x, y] = t.p;
+    const i = colliders.add([[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]],
+      t.h, t.ground ?? heightAt(x, y));
+    if (i >= 0) colliders.colliders[i].tag = 'tree';
+  }
+
+  // Faction quarters: settled + gated on live ground and colliders
+  // before props, so props can never be planted inside a kiln.
+  const quarters = buildQuarters(quartersData, { heightAt, colliders,
+    waterLevel: cfg.waterLevel, clashReport: clash.quarters });
+  scene.add(quarters.group);
+  const discovered = new Set();
 
   // Spawn hooks: places + trades now, civic/historic when layers land.
   // Peoples/forms attach here later (SpawnPoint.occupiedBy).
@@ -195,8 +239,21 @@ async function boot() {
   let propsStatus = { loaded: [], failed: [], placements: 0 };
   let propsGroup = null;
   const startProps = () => {
-    const placements = planProps({ spawns: sections[10],
+    const planned = planProps({ spawns: sections[10],
       centre: [cfg.spawn.x, cfg.spawn.y], yaw: cfg.spawn.yaw });
+    // Gravity settle + clash gate: no prop inside a wall, on top of
+    // another prop, in water, or hovering on a slope. Failures are
+    // dropped and reported, never drawn.
+    const gated = checkPlacements(
+      planned.map((p, i) => settle({ ...p, id: `prop:${p.slug}:${i}`, kind: p.slug,
+        w: 1.4 * p.scale, d: 1.0 * p.scale, yaw: -p.ry }, heightAt)),
+      { colliders, waterLevel: cfg.waterLevel });
+    clash.props = gated.violations;
+    const placements = gated.passed;
+    for (const p of placements) {
+      const i = colliders.add(footprintOf(p), 1.2, p.base);
+      if (i >= 0) colliders.colliders[i].tag = 'piece';
+    }
     loadProps(placements, ctx).then(({ group, status }) => {
       propsGroup = group;
       propsStatus = status;
@@ -309,8 +366,10 @@ async function boot() {
   };
   function attachLayers(chunk, group = chunk.group) {
     if (!group) return;
-    const obj = B.buildLayers(ctx, chunk.layerLines || []);
-    if (obj) { obj.userData.lodRange = LOD.layers; group.add(obj); }
+    // Layer lines (landuse/boundary/transport polylines) are survey
+    // data, not world geometry: they stay in the data for systems to
+    // read but are never drawn as streaks on the ground.
+    void LOD.layers;
     const lamps = B.buildLanterns(ctx, chunk.layerLamps || []);
     if (lamps) { lamps.userData.lodRange = LOD.lanterns; group.add(lamps); }
   }
@@ -344,7 +403,7 @@ async function boot() {
     addTo(buckets.roads, pack.roads, r => r.p[0]);
     addTo(buckets.waterPolys, pack.waterPolygons, p => p[0]);
     addTo(buckets.waterLines, pack.waterLines, p => p[0]);
-    for (const b of pack.buildings) colliders.add(b.p, b.height, b.ground);
+    for (const b of pack.buildings) { seatBuilding(b); colliders.add(b.p, b.height, b.ground); }
     sections[1].push(...pack.buildings);
     detail.addData(pack);
   };
@@ -465,6 +524,14 @@ async function boot() {
       hud.toast.textContent = TRADE_LINE[nearest.trade] || TRADE_LINE.other;
       toastUntil = performance.now() + 4200;
     }
+    for (const pl of quarters.places) {
+      if (discovered.has(pl.name)) continue;
+      if (Math.hypot(pl.x - player.x, pl.y - player.y) < pl.radius) {
+        discovered.add(pl.name);
+        hud.toast.textContent = pl.factionName ? `${pl.name} · ${pl.factionName}` : pl.name;
+        toastUntil = performance.now() + 5200;
+      }
+    }
     hud.toast.style.opacity = performance.now() < toastUntil ? '1' : '0';
     hud.controls.textContent = player.mode === 'fly'
       ? `Fly · ${g.sprint} fast · rise/sink · ${g.fly} to land`
@@ -478,8 +545,9 @@ async function boot() {
   });
 
   hud.loading.classList.add('done');
-  window.__hm = { ready: true, player, world, spawns, chunks, cfg,
-                  sections, input, setPaused, textureStatus,
+  window.__hm = { ready: true, player, world, spawns, chunks, cfg, scene, camera,
+                  sections, input, setPaused, textureStatus, clash,
+                  quarters: { placed: quarters.accepted.length, places: quarters.places },
                   life: life.counts, npcs: life.sim.npcs, detail: detail.counts,
                   networks: networkCensus(sections[6], sections[7]),
                   propsStatus: () => propsStatus,

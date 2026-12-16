@@ -11,7 +11,7 @@
 // keep their reskinned base colour.
 
 import * as THREE from 'three';
-import { hash2, SURFACES } from './surfaces.js?v=15';
+import { hash2, SURFACES } from './surfaces.js?v=18';
 import { propSurfaceMaterial } from './materials.js?v=18';
 
 export const ASSETS_BASE = 'https://gostrogis.github.io/HOLLOW-MARCH-ASSETS/';
@@ -144,7 +144,9 @@ export async function loadProps(placements, { heightAt, waterLevel }) {
           Array.isArray(obj.material) ? mapped : mapped[0], list.length);
         list.forEach((p, i) => {
           e.set(0, p.ry, 0); q.setFromEuler(e);
-          v.set(p.x, Math.max(heightAt(p.x, p.y), waterLevel + 0.1), -p.y);
+          // settled base from the clash gate when present (gravity: lowest
+          // ground under the footprint), else the old centre sample
+          v.set(p.x, Number.isFinite(p.base) ? p.base : Math.max(heightAt(p.x, p.y), waterLevel + 0.1), -p.y);
           s.set(p.scale, p.scale, p.scale);
           pm.compose(v, q, s);
           m.multiplyMatrices(pm, obj.matrixWorld);
