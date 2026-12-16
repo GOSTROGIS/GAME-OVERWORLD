@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import earcut from 'earcut';
 import { pointInPolygon } from './collision.js';
-import { roundedBox, softCylinder, lantern, lathe } from './shapes.js?v=1';
+import { roundedBox, softCylinder, lantern, lathe, merge } from './shapes.js?v=1';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, glowPaneMaterial, clothMaterial,
@@ -27,8 +27,8 @@ import {
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
-  decayProfile, hash2, kitForMotif, openingDecay,
-} from './surfaces.js?v=19';
+  decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
+} from './surfaces.js?v=20';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -209,6 +209,11 @@ export function buildBuildings(ctx, buildings) {
   const glowLights = []; // red light spilling from forced roof gaps
   const wallTones = [0x8a6a4a, 0x9a7a56, 0x7a5c40, 0xa8895e, 0x86755c]
     .map(h => new THREE.Color(h));
+  // Faction roof furniture, placed per building and drawn once per
+  // kind as instanced soft geometry after the loop: [kind, x, yUp,
+  // yNorth, yaw]. Every piece is seated on masonry or a roof that
+  // still bears weight, never in the air.
+  const orn = [];
 
   // One quad into a bucket. Corners [x, yUp, yNorth]; own vertices
   // per quad so computeVertexNormals gives flat facets.
@@ -285,6 +290,8 @@ export function buildBuildings(ctx, buildings) {
     if (signed < 0) pts = [...pts].reverse();
     const base = b.ground - 0.6, top = b.ground + b.height;
     const skin = ctx.territory.dominantAt(b.cx, b.cy);
+    const faction = ctx.factionAt ? ctx.factionAt(b.cx, b.cy) : null;
+    const style = faction ? FACTION_STYLE[faction] : null;
     const kit = kitForMotif(skin.motif);
     const decay = forcedDecay.get(b.cx + ',' + b.cy) || decayProfile(b.cx, b.cy);
     const roofHex = skin.roof[Math.floor(hash2(b.cx, b.cy, 44) * skin.roof.length)
@@ -296,7 +303,7 @@ export function buildBuildings(ctx, buildings) {
     }
     const area = Math.abs(area2) / 2;
     const wallSurface = pickWallSurface({
-      cx: b.cx, cy: b.cy, area, height: b.height, motif: skin.motif, decay });
+      cx: b.cx, cy: b.cy, area, height: b.height, motif: skin.motif, decay, faction });
     const roofSurface = pickRoofSurface({ cx: b.cx, cy: b.cy, area, roofHex, decay });
     // Darken + desaturate the roof tint: the shingle diffuse is a
     // warm weathered tan and the warm skin tint over it read
@@ -418,6 +425,25 @@ export function buildBuildings(ctx, buildings) {
         if (seat === null) continue;
         chunk(cb, px, py, seat - 0.06, w, hh, hash2(px, py, 68) * 3,
               [0.62, 0.58, 0.55], fallbackTiling('rust_streak_iron'));
+      }
+      // Faction furniture on a flat cap that bears weight: a round
+      // kiln stack with its mouth alight, or a brass ventilator.
+      if (style && decay.roofState !== 'collapsed'
+          && (style.roof === 'kiln_stack' || style.roof === 'brass_cupola')) {
+        const r = style.roof === 'kiln_stack' ? 0.6 : 0.65;
+        const fx = b.cx + (hash2(b.cx, b.cy, 170) - 0.5) * Math.sqrt(area) * 0.3;
+        const fy = b.cy + (hash2(b.cx, b.cy, 171) - 0.5) * Math.sqrt(area) * 0.3;
+        let seat = capAt(fx, fy);
+        for (let k = 0; k < 8 && seat !== null; k++) {
+          const a = k / 8 * Math.PI * 2, hk = capAt(fx + Math.cos(a) * r, fy + Math.sin(a) * r);
+          seat = hk === null ? null : Math.min(seat, hk);
+        }
+        if (seat !== null) {
+          if (style.roof === 'kiln_stack') {
+            orn.push(['kiln_stack', fx, seat - 0.15, fy, 0]);
+            orn.push(['ember_mouth', fx, seat - 0.15 + 3.4, fy, 0]);
+          } else orn.push(['cupola', fx, seat - 0.12, fy, 0]);
+        }
       }
       // Sawtooth north-light roofs on big halls (Dec 2026): rows of
       // glazed uprights under sloped tin. The way real mills roof a
@@ -668,6 +694,29 @@ export function buildBuildings(ctx, buildings) {
       };
       const ridgeHole = sIdx => (cave && sIdx >= cave.s0 && sIdx <= cave.s1)
         || patches.some(p => p.r0 === 0 && sIdx >= p.s0 && sIdx <= p.s1);
+      // Faction furniture on a pitched roof.
+      const roofSound = decay.roofState === 'sound' || decay.roofState === 'weathered';
+      if (style?.roof === 'brass_cupola' && roofSound) {
+        // a brass ventilator astride the ridge, seated into the cap
+        const aMid = (aMin + aMax) / 2;
+        const sI = Math.floor((aMid - (aMin - over)) / (plan.length + 2 * over) * segs);
+        if (!ridgeHole(sI) && plan.length > 5) {
+          const c = pt(aMid, bMid, eave + rise - ridgeDrop(aMid) - 0.22);
+          orn.push(['cupola', c[0], c[1], c[2], 0]);
+        }
+      }
+      if (style?.roof === 'inverted_halo' && decay.roofState !== 'collapsed'
+          && decay.wallState !== 'collapsed' && decay.wallState !== 'ruined'
+          && eave - b.ground > 3.8) {
+        // an inverted iron halo hung on the gable wall by a bracket
+        for (const [aEnd, sgn] of [[aMin, -1], [aMax, 1]]) {
+          if (hash2(aEnd, b.cy, 172) > 0.7) continue;
+          const c = pt(aEnd + sgn * 0.5, bMid, eave - 1.05);
+          const yaw = Math.atan2(-sgn * ux, sgn * uy); // local +z points at the wall
+          orn.push(['halo_iron', c[0], c[1], c[2], yaw]);
+          orn.push(['halo_glow', c[0], c[1], c[2], yaw]);
+        }
+      }
       // Ridge cap: a rounded run of capping tiles, five facets of a
       // half-round, darker than the field. Broken where the ridge is.
       if (roofSurface !== 'thatch') {
@@ -760,7 +809,8 @@ export function buildBuildings(ctx, buildings) {
       // the gable end that still stands (gravity: it carries its
       // own weight to the ground, so a collapsed roof can never
       // leave it hanging in the air). Sometimes snapped short.
-      if (hash2(b.cx, b.cy, 78) < 0.5) {
+      const chimP = style?.roof === 'kiln_stack' ? 0.85 : style?.roof === 'clay_cap' ? 0.7 : 0.5;
+      if (hash2(b.cx, b.cy, 78) < chimP) {
         const breakLeft = decay.roofState === 'collapsed' && decay.breakSide < 0;
         const breakRight = decay.roofState === 'collapsed' && decay.breakSide > 0;
         const useMin = breakRight ? true : breakLeft ? false : hash2(b.cx, b.cy, 79) < 0.5;
@@ -785,6 +835,15 @@ export function buildBuildings(ctx, buildings) {
         quad(cb, corners.map(p => [p[0], cTop, p[2]]),
              [[0, 0], [0.3, 0], [0.3, 0.3], [0, 0.3]],
              [0.2, 0.18, 0.16]);
+        const ccx = (corners[0][0] + corners[2][0]) / 2, ccz = (corners[0][2] + corners[2][2]) / 2;
+        if (style?.roof === 'kiln_stack') {
+          // iron hoops binding the stack, and a mouth still alight
+          orn.push(['stack_band', ccx, cTop - 0.35, ccz, 0]);
+          orn.push(['stack_band', ccx, eave + 0.3, ccz, 0]);
+          if (!snapped) orn.push(['ember_mouth', ccx, cTop + 0.005, ccz, 0]);
+        } else if (style?.roof === 'clay_cap' && !snapped) {
+          orn.push(['clay_cap', ccx, cTop - 0.02, ccz, 0]);
+        }
         if (ctx.placements) ctx.placements.push({ kind: 'chimney', x: (corners[0][0] + corners[2][0]) / 2,
           y: (corners[0][2] + corners[2][2]) / 2, base: cBase, top: cTop, support: b.ground, attached: true });
       }
@@ -1157,6 +1216,7 @@ export function buildBuildings(ctx, buildings) {
     function cypSeed(bb, i) { return bb.cy - i * 2.9; }
   });
   const group = buckets.build({ castShadow: true, receiveShadow: true });
+  if (group && orn.length) group.add(buildOrnaments(orn));
   // Red light spilling from the nearest forced roof gaps onto
   // walls and street — emissive quads alone don't light the
   // ruin around them. Three lights, opening chunk only.
@@ -1170,6 +1230,55 @@ export function buildBuildings(ctx, buildings) {
     }
   }
   return group;
+}
+
+// Faction roof furniture as instanced soft geometry, one mesh per
+// kind. Pieces are authored base-at-origin; yaw turns local +z.
+const ORNAMENT_KINDS = {
+  ember_mouth: () => [softCylinder(0.25, 0.25, 0.05, 20, 0.02), glowMaterial('ember')],
+  stack_band: () => {
+    const g = new THREE.TorusGeometry(0.47, 0.05, 8, 28); g.rotateX(Math.PI / 2);
+    return [g, surfaceMaterial('heavy_rust', { vertexColors: false })];
+  },
+  kiln_stack: () => {
+    const g = softCylinder(0.58, 0.42, 3.4, 20, 0.06); g.translate(0, 1.7, 0);
+    const lip = new THREE.TorusGeometry(0.44, 0.07, 8, 24); lip.rotateX(Math.PI / 2); lip.translate(0, 3.38, 0);
+    return [scaleUv(merge([g, lip]), 1 / fallbackTiling('kiln_black_brick'), 1 / fallbackTiling('kiln_black_brick')),
+      surfaceMaterial('kiln_black_brick', { vertexColors: false })];
+  },
+  clay_cap: () => [lathe([[0, 0.44], [0.16, 0.41], [0.32, 0.3], [0.44, 0.12], [0.47, 0.02],
+    [0.47, -0.04], [0, -0.04]], 18), surfaceMaterial('ruined_stone', { vertexColors: false })],
+  cupola: () => [lathe([[0, 2.0], [0.035, 1.98], [0.05, 1.78], [0.15, 1.7], [0.4, 1.46],
+    [0.5, 1.3], [0.5, 1.22], [0.42, 1.18], [0.42, 0.62], [0.56, 0.54], [0.56, 0.4],
+    [0.64, 0.3], [0.64, 0], [0, 0]], 22), surfaceMaterial('tarnished_brass', { vertexColors: false })],
+  halo_iron: () => {
+    const ring = new THREE.TorusGeometry(0.82, 0.065, 10, 40);
+    const spike = new THREE.ConeGeometry(0.09, 0.7, 12); spike.rotateX(Math.PI); spike.translate(0, -1.15, 0);
+    const arm = softCylinder(0.045, 0.045, 0.55, 10, 0.015); arm.rotateX(Math.PI / 2); arm.translate(0, 0.82, 0.27);
+    const strap = softCylinder(0.04, 0.04, 0.55, 10, 0.015); strap.rotateX(Math.PI / 2); strap.translate(0, -0.82, 0.27);
+    return [merge([ring, spike, arm, strap]), surfaceMaterial('blackened_metal', { vertexColors: false })];
+  },
+  halo_glow: () => [new THREE.TorusGeometry(0.68, 0.025, 8, 40), glowMaterial('ember')],
+};
+function buildOrnaments(orn) {
+  const g = new THREE.Group();
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(),
+        v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  for (const kind of Object.keys(ORNAMENT_KINDS)) {
+    const list = orn.filter(o => o[0] === kind);
+    if (!list.length) continue;
+    const [geo, mat] = ORNAMENT_KINDS[kind]();
+    const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+    list.forEach(([, x, y, z, yaw], i) => {
+      e.set(0, yaw, 0); q.setFromEuler(e); v.set(x, y, -z); // z is plan north
+      mesh.setMatrixAt(i, m.compose(v, q, one));
+    });
+    mesh.castShadow = !kind.includes('glow') && kind !== 'ember_mouth';
+    mesh.frustumCulled = false;
+    mesh.userData.surface = 'ornament:' + kind;
+    g.add(mesh);
+  }
+  return g;
 }
 
 // ---- Far building impostors (dense LOD) ----

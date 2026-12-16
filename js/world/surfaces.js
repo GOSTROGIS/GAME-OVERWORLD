@@ -684,17 +684,44 @@ const RUINED_FORM = {
   concrete: 'spalling_concrete', rust_metal: 'heavy_rust',
   gold_trim_wood: 'rotting_wood', ember_brick: 'kiln_black_brick',
   kiln_black_brick: 'ruined_stone', riveted_plate: 'heavy_rust',
-  demonic_obsidian: 'blackened_metal',
+  demonic_obsidian: 'blackened_metal', linen_plaster: 'dilapidated_plaster',
 };
 
 const FERROUS_BIG_POOL = [['heavy_rust', 0.34], ['riveted_plate', 0.62],
   ['rust_streak_iron', 0.84], ['kiln_black_brick', 1.0]];
-export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null }) {
+// Each faction quarter builds in its own materials, so a street
+// says whose ground it is before any banner does. Cumulative pools,
+// plus the accent surface used for a minority of houses.
+export const FACTION_STYLE = {
+  // Kiln Rows: black firebrick rows, riveted shed fronts, ember-brick
+  // kiln houses. Round kiln stacks with a live mouth on the roofs.
+  cinder_compact: { pool: [['kiln_black_brick', 0.56], ['riveted_plate', 0.8], ['spalling_concrete', 1.0]],
+    accent: 'ember_brick', accentP: 0.18, roof: 'kiln_stack' },
+  // Rivet Hospice: pale linen-limewashed wards and riveted plate, with
+  // brass ridge ventilators drawing the sick-room air.
+  brass_ward: { pool: [['linen_plaster', 0.52], ['riveted_plate', 0.82], ['spalling_concrete', 1.0]],
+    accent: 'tarnished_brass', accentP: 0.1, roof: 'brass_cupola' },
+  // Vigil Dormitory: cold black brick, chimneys stopped with clay
+  // domes: the floor they sleep on must never warm.
+  cinder_vigil: { pool: [['kiln_black_brick', 0.7], ['spalling_concrete', 1.0]],
+    accent: null, accentP: 0, roof: 'clay_cap' },
+  // The Pit: obsidian and blackened iron, an inverted iron halo hung
+  // on every gable with a coal-red ring burning inside it.
+  ninth_hour: { pool: [['demonic_obsidian', 0.45], ['blackened_metal', 0.78], ['rust_streak_iron', 1.0]],
+    accent: null, accentP: 0, roof: 'inverted_halo' },
+};
+
+export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {
   const decay = decayIn || decayProfile(cx, cy);
-  const accent = accentForMotif(motif);
+  const style = faction ? FACTION_STYLE[faction] : null;
+  const accent = style ? style.accent : accentForMotif(motif);
   let surface;
-  if (accent && hash2(cx, cy, 41) < 0.16) surface = accent;
-  else {
+  if (accent && hash2(cx, cy, 41) < (style ? style.accentP : 0.16)) surface = accent;
+  else if (style) {
+    const r = hash2(cx, cy, 42);
+    surface = style.pool[style.pool.length - 1][0];
+    for (const [name, cum] of style.pool) if (r < cum) { surface = name; break; }
+  } else {
     const big = area > 700 || height > 16;
     // Works sheds in ferrous country are iron, not pale render: a
     // smelter hall in plain concrete read as a blank white cliff.
@@ -709,7 +736,8 @@ export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', de
   // timber/plaster rot early. A wall only reads ruined once
   // its roof is already worse (decayProfile ordering).
   const stone = ['stone_wall', 'brick', 'concrete', 'moss_stone',
-    'salt_white_stone', 'violet_dark_stone'].includes(surface);
+    'salt_white_stone', 'violet_dark_stone', 'kiln_black_brick',
+    'demonic_obsidian'].includes(surface);
   let ruinP = decay.wallState === 'collapsed' ? 1.0
     : decay.wallState === 'ruined' ? 0.9
     : decay.wallState === 'weathered' ? 0.62 : 0.18;

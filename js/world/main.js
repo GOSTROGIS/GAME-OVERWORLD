@@ -10,7 +10,7 @@ import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
-import * as B from './builders.js?v=37';
+import * as B from './builders.js?v=38';
 import { initTextures, updateWater, textureStatus, flickerGlow,
          NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=26';
 import { buildLife } from './life.js?v=17';
@@ -24,7 +24,7 @@ import { footprint as footprintOf } from './clash.js?v=1';
 import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
-import { openingFrame } from './surfaces.js?v=19';
+import { openingFrame } from './surfaces.js?v=20';
 import { buildDetail } from './detail.js?v=5';
 import { loadQuarters, buildQuarters } from './quarters.js?v=3';
 
@@ -112,6 +112,19 @@ async function boot() {
     ...(quartersData?.quarters || []).map(q => ({ inworld: q.name, name: q.name, x: q.hero.x, y: q.hero.y })),
   ]);
   const ctx = { heightAt, territory, waterLevel: cfg.waterLevel, spawn: cfg.spawn };
+  // Whose ground a building stands on: the nearest faction quarter
+  // whose reach covers it. Builders dress it in that faction's
+  // materials and roof furniture (surfaces.js FACTION_STYLE).
+  const factionQuarters = (quartersData?.quarters || []).map(q => ({
+    faction: q.faction, x: q.hero.x, y: q.hero.y, reach: (q.radius || 240) * 1.1 }));
+  ctx.factionAt = (x, y) => {
+    let best = null, bestD = Infinity;
+    for (const q of factionQuarters) {
+      const d = Math.hypot(x - q.x, y - q.y);
+      if (d < q.reach && d < bestD) { best = q.faction; bestD = d; }
+    }
+    return best;
+  };
   // Opening frame composed by construction (surfaces.js):
   // hero sigil/glow/horns, hero smoke, fog banks — placement
   // projected through the spawn camera, not left to chance.
