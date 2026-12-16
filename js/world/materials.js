@@ -21,7 +21,7 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=20';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=23';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;
@@ -206,7 +206,10 @@ export function surfaceMaterial(name, { vertexColors = true, ao = true } = {}) {
   const base = surf.base ?? name;
   const maps = surf.maps ?? ['diff', 'nor', 'rough', 'ao'];
   if (maps.includes('diff')) loadMap(surf.diffBase ? base : name, 'diff', name, tex => {
-    mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true;
+    // Near-black maps (obsidian, blackened iron, kiln brick) average
+    // 2-3% linear albedo, below what PBR can light: lift them so a wall
+    // in them keeps its form under the grade instead of going flat.
+    mat.map = tex; mat.color.setScalar(surf.lift ?? 1); mat.needsUpdate = true;
   });
   if (maps.includes('nor')) loadMap(base, 'nor', name, tex => {
     mat.normalMap = tex;

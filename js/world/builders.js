@@ -23,12 +23,12 @@ import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, glowPaneMaterial, clothMaterial,
   softDiscTexture, wireMaterial,
-} from './materials.js?v=26';
+} from './materials.js?v=27';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=20';
+} from './surfaces.js?v=23';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the

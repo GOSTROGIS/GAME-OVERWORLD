@@ -10,12 +10,12 @@ import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
-import * as B from './builders.js?v=38';
+import * as B from './builders.js?v=42';
 import { initTextures, updateWater, textureStatus, flickerGlow,
-         NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=26';
+         NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=27';
 import { buildLife } from './life.js?v=17';
 import { buildSky } from './sky.js?v=1';
-import { createPost } from './post.js?v=2';
+import { createPost } from './post.js?v=3';
 import { buildAmbient } from './ambient.js?v=4';
 import { robe, cowl, lantern } from './shapes.js?v=1';
 import { buildWayside } from './wayside.js?v=5';
@@ -24,7 +24,7 @@ import { footprint as footprintOf } from './clash.js?v=1';
 import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
-import { openingFrame } from './surfaces.js?v=20';
+import { openingFrame } from './surfaces.js?v=23';
 import { buildDetail } from './detail.js?v=5';
 import { loadQuarters, buildQuarters } from './quarters.js?v=3';
 
