@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=41';
+} from './surfaces.js?v=42';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1661,6 +1661,19 @@ const ORNAMENT_KINDS = {
   },
   ribbon_cyan: () => { const g = new THREE.PlaneGeometry(0.06, 0.8); g.translate(-0.08, -0.35, 0.5); return [g, glowMaterial('cyan')]; },
   ribbon_fuchsia: () => { const g = new THREE.PlaneGeometry(0.06, 0.8); g.translate(0.08, -0.35, 0.5); return [g, glowMaterial('fuchsia')]; },
+  // Blind Caravan: a hollow gourd hung from the ridge on a short cord, and
+  // a pair of smoked lenses nailed to the gable.
+  ridge_gourd: () => {
+    const cord = softCylinder(0.012, 0.012, 0.22, 6, 0.004); cord.translate(0, -0.05, 0);
+    const g = new THREE.SphereGeometry(0.1, 12, 9); g.scale(1, 1.2, 1); g.translate(0, -0.26, 0);
+    return [merge([cord, g]), surfaceMaterial('mud', { vertexColors: false })];
+  },
+  smoked_lenses: () => {
+    const a = softCylinder(0.09, 0.09, 0.03, 14, 0.008); a.rotateX(Math.PI / 2); a.translate(-0.11, 0, 0.5);
+    const b = softCylinder(0.09, 0.09, 0.03, 14, 0.008); b.rotateX(Math.PI / 2); b.translate(0.11, 0, 0.5);
+    const bridge = roundedBox(0.1, 0.02, 0.02, 0.005); bridge.translate(0, 0.02, 0.5);
+    return [merge([a, b, bridge]), surfaceMaterial('blackened_metal', { vertexColors: false })];
+  },
 };
 function buildOrnaments(orn) {
   const g = new THREE.Group();

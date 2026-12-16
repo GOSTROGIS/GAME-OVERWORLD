@@ -1,0 +1,115 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "serai",
+    "steampunk"
+  ],
+  "quarters": [
+    {
+      "faction": "brine_caravan",
+      "name": "The Caravan Serai",
+      "radius": 320,
+      "anchors": [
+        {
+          "t": "transport",
+          "k": "trail:track",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "civic",
+          "k": "post_office",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        }
+      ],
+      "hero": "caravan_serai",
+      "recipe": [
+        [
+          "gourd_post",
+          6,
+          "hero",
+          14,
+          24,
+          "hero"
+        ],
+        [
+          "gourd_post",
+          10,
+          "hero",
+          28,
+          230,
+          "road"
+        ],
+        [
+          "noon_wagon",
+          3,
+          "hero",
+          18,
+          140,
+          "road"
+        ],
+        [
+          "compass_stone",
+          1,
+          "hero",
+          18,
+          110,
+          "road",
+          {
+            "worker": "orin_halloway"
+          }
+        ],
+        [
+          "road_drum",
+          1,
+          "hero",
+          18,
+          110,
+          "road",
+          {
+            "worker": "pella_drumm"
+          }
+        ],
+        [
+          "mule_rail",
+          1,
+          "hero",
+          18,
+          120,
+          "road",
+          {
+            "worker": "kes_marrock"
+          }
+        ],
+        [
+          "salt_packing",
+          1,
+          "hero",
+          18,
+          120,
+          "road",
+          {
+            "worker": "tobin_ashgrove"
+          }
+        ],
+        [
+          "lens_shed",
+          1,
+          "hero",
+          18,
+          120,
+          "road",
+          {
+            "worker": "wren_scaldy"
+          }
+        ]
+      ]
+    }
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4
+}

@@ -852,6 +852,14 @@ export const FACTION_STYLE = {
     ridge: ['signal_horn'], gable: ['ribbon_cyan', 'ribbon_fuchsia'],
     growth: { sedge: [[0.52, 0.52, 0.48], [0.46, 0.46, 0.44], [0.58, 0.56, 0.50]],
       mix: [0.02, 0.04, 0.05, 0.10, 0.10], rings: 0.02, deadFireweed: true } },
+  // Blind Serai: dry stone and sun-split plank, a hollow gourd hung from
+  // each ridge and a pair of smoked lenses on each gable. Playa edge:
+  // pale, wiry sedge, thistle and dead fireweed, almost no bloom.
+  brine_caravan: { pool: [['ruined_stone', 0.45], ['timber_planks', 0.8], ['dilapidated_plaster', 1.0]],
+    accent: 'salt_white_stone', accentP: 0.06, roof: null,
+    ridge: ['ridge_gourd'], gable: ['smoked_lenses'],
+    growth: { sedge: [[0.74, 0.70, 0.58], [0.68, 0.64, 0.52], [0.78, 0.72, 0.60]],
+      mix: [0.02, 0.04, 0.10, 0.03, 0.05], rings: 0.01, deadFireweed: true } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

@@ -2,6 +2,7 @@
  "about": "Hand-kept record of what has been checked in the walk. roofPass: regions whose rooftops were rendered from above and checked after the December 2026 roof pass. verified: districts (faction ids) whose quarter was rendered and checked in the walk. tools/completion.py reads this.",
  "roofPass": [
   "anchor-field",
+  "blind-serai",
   "cairnmarket",
   "cinderward",
   "dunmire-ferry",
@@ -17,22 +18,23 @@
   "white-wells"
  ],
  "verified": [
-  "cinder_compact",
+  "bitter_guard",
+  "black_signal",
   "brass_ward",
-  "ninth_hour",
-  "cinder_vigil",
+  "brine_caravan",
+  "chain_divers",
   "charnel_night",
-  "order_of_the_last_bed",
-  "reed_sisters",
+  "cinder_compact",
+  "cinder_vigil",
   "drowned_pilots",
   "exact_word",
-  "white_wells",
-  "rime_watch",
   "fen_post",
-  "chain_divers",
-  "penny_mourners",
-  "bitter_guard",
   "glass_witnesses",
-  "black_signal"
+  "ninth_hour",
+  "order_of_the_last_bed",
+  "penny_mourners",
+  "reed_sisters",
+  "rime_watch",
+  "white_wells"
  ]
 }

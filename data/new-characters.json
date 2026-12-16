@@ -41,6 +41,11 @@
    "region": "Last Bed",
    "walkRegion": "last-bed",
    "faction": "The Saints of the Last Bed"
+  },
+  "brine_caravan": {
+   "region": "Blind Serai",
+   "walkRegion": "blind-serai",
+   "faction": "The Blind Caravan"
   }
  },
  "characters": [
@@ -523,6 +528,102 @@
    "pose": "holding a bottle up to the light, label pinched between two fingers",
    "status": "proposed",
    "brief": "docs/codex-briefs/osk_vial.md"
+  },
+  {
+   "id": "garth_mora",
+   "name": "Garth Mora",
+   "role": "Master of the noon train",
+   "look": "sun-cracked leather coat to the ankle, a string of small gourds across the chest like a bandolier, eyes milky from glare and wrapped in a grey band, a long iron-shod staff",
+   "region": "Blind Serai",
+   "variant": 0,
+   "factionId": "brine_caravan",
+   "story": "Leads the noon train across the salt by the sound of the gourds; the silent wagon in his yard still draws its driver's wages every week.",
+   "faction": "brine_caravan",
+   "walkRegion": "blind-serai",
+   "workplace": "caravan_serai",
+   "pose": "standing in the serai gate, head tilted to the gourds, staff planted",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/garth_mora.md"
+  },
+  {
+   "id": "orin_halloway",
+   "name": "Orin Halloway",
+   "role": "Compass singer",
+   "look": "layered pale robes against the glare, smoked lenses pushed up on the brow, brass tuning fork on a cord, throat scarf worn thin",
+   "region": "Blind Serai",
+   "variant": 0,
+   "factionId": "brine_caravan",
+   "story": "Sings the compass at the stone each dawn so the blind guides can walk the bearing by ear.",
+   "faction": "brine_caravan",
+   "walkRegion": "blind-serai",
+   "workplace": "compass_stone",
+   "pose": "one hand on the brass dish, mouth open on a held note",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/orin_halloway.md"
+  },
+  {
+   "id": "pella_drumm",
+   "name": "Pella Drumm",
+   "role": "Road drummer",
+   "look": "sleeveless jerkin over bound ribs, two padded beaters through the belt, ears stopped with wax, forearms like rope",
+   "region": "Blind Serai",
+   "variant": 0,
+   "factionId": "brine_caravan",
+   "story": "Drums the road ahead of the train; a skipped beat means the ground under the lead mule has changed.",
+   "faction": "brine_caravan",
+   "walkRegion": "blind-serai",
+   "workplace": "road_drum",
+   "pose": "beaters raised over the road drum",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/pella_drumm.md"
+  },
+  {
+   "id": "kes_marrock",
+   "name": "Kes Marrock",
+   "role": "Muleteer",
+   "look": "dust-grey smock, nosebags and halters over one shoulder, gourd charm braided into the hair, boots wrapped in sacking",
+   "region": "Blind Serai",
+   "variant": 0,
+   "factionId": "brine_caravan",
+   "story": "Knows each mule by the sound of its gourd and has never once looked at one directly in the noon glare.",
+   "faction": "brine_caravan",
+   "walkRegion": "blind-serai",
+   "workplace": "mule_rail",
+   "pose": "tightening a halter at the rail, listening",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/kes_marrock.md"
+  },
+  {
+   "id": "tobin_ashgrove",
+   "name": "Tobin Ashgrove",
+   "role": "Salt packer",
+   "look": "canvas apron stiff with salt, cracked hands bound in cloth, packing needle and twine, cap pulled low against the glare",
+   "region": "Blind Serai",
+   "variant": 0,
+   "factionId": "brine_caravan",
+   "story": "Packs the salt so it sounds right when the mule walks; a pack that rings wrong is opened and packed again.",
+   "faction": "brine_caravan",
+   "walkRegion": "blind-serai",
+   "workplace": "salt_packing",
+   "pose": "stitching a salt pack shut, ear close to the bundle",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/tobin_ashgrove.md"
+  },
+  {
+   "id": "wren_scaldy",
+   "name": "Wren Scaldy",
+   "role": "Lens smoker",
+   "look": "soot-black apron, tongs at the hip, a row of smoked lenses on a wire across the chest, one eye bandaged from a cracked lens",
+   "region": "Blind Serai",
+   "variant": 0,
+   "factionId": "brine_caravan",
+   "story": "Smokes the lenses the guides wear for the noon legs, darker each year as the glare gets worse.",
+   "faction": "brine_caravan",
+   "walkRegion": "blind-serai",
+   "workplace": "lens_shed",
+   "pose": "holding a lens in tongs over the shed mouth",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/wren_scaldy.md"
   }
  ]
 }

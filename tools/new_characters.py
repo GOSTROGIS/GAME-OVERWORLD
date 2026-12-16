@@ -41,6 +41,9 @@ DISTRICTS = {
     'order_of_the_last_bed': ('Last Bed', 'last-bed', 'The Saints of the Last Bed',
                               'A patient leaves a fever in the body of a Saint; every empty bed is carried '
                               'out into the street for the next arrival. Pearl wards and laundry courts.'),
+    'brine_caravan': ('Blind Serai', 'blind-serai', 'The Blind Caravan',
+                      'Glare takes the eyes of the salt guides; a string of hollow gourds tells them where the '
+                      'ground has changed under the lead animal. A walled serai and wagon yards at the playa edge.'),
 }
 
 # id, name, role, workplace piece, look, story, pose at work
@@ -195,6 +198,40 @@ PEOPLE = {
          'holding a bottle up to the light, label pinched between two fingers'),
     ],
 }
+
+PEOPLE['brine_caravan'] = [
+    ('garth_mora', 'Garth Mora', 'Master of the noon train', 'caravan_serai',
+     'sun-cracked leather coat to the ankle, a string of small gourds across the chest like a bandolier, '
+     'eyes milky from glare and wrapped in a grey band, a long iron-shod staff',
+     'Leads the noon train across the salt by the sound of the gourds; the silent wagon in his yard still draws '
+     'its driver\'s wages every week.',
+     'standing in the serai gate, head tilted to the gourds, staff planted'),
+    ('orin_halloway', 'Orin Halloway', 'Compass singer', 'compass_stone',
+     'layered pale robes against the glare, smoked lenses pushed up on the brow, brass tuning fork on a cord, '
+     'throat scarf worn thin',
+     'Sings the compass at the stone each dawn so the blind guides can walk the bearing by ear.',
+     'one hand on the brass dish, mouth open on a held note'),
+    ('pella_drumm', 'Pella Drumm', 'Road drummer', 'road_drum',
+     'sleeveless jerkin over bound ribs, two padded beaters through the belt, ears stopped with wax, '
+     'forearms like rope',
+     'Drums the road ahead of the train; a skipped beat means the ground under the lead mule has changed.',
+     'beaters raised over the road drum'),
+    ('kes_marrock', 'Kes Marrock', 'Muleteer', 'mule_rail',
+     'dust-grey smock, nosebags and halters over one shoulder, gourd charm braided into the hair, '
+     'boots wrapped in sacking',
+     'Knows each mule by the sound of its gourd and has never once looked at one directly in the noon glare.',
+     'tightening a halter at the rail, listening'),
+    ('tobin_ashgrove', 'Tobin Ashgrove', 'Salt packer', 'salt_packing',
+     'canvas apron stiff with salt, cracked hands bound in cloth, packing needle and twine, '
+     'cap pulled low against the glare',
+     'Packs the salt so it sounds right when the mule walks; a pack that rings wrong is opened and packed again.',
+     'stitching a salt pack shut, ear close to the bundle'),
+    ('wren_scaldy', 'Wren Scaldy', 'Lens smoker', 'lens_shed',
+     'soot-black apron, tongs at the hip, a row of smoked lenses on a wire across the chest, '
+     'one eye bandaged from a cracked lens',
+     'Smokes the lenses the guides wear for the noon legs, darker each year as the glare gets worse.',
+     'holding a lens in tongs over the shed mouth'),
+]
 
 RIG = ("Root, Spine, Head, Thigh.-1, Shin.-1, Foot.-1, Thigh.1, Shin.1, Foot.1, "
        "Arm.-1, Forearm.-1, Hand.-1, Arm.1, Forearm.1, Hand.1")
