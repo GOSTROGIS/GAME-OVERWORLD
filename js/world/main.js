@@ -13,7 +13,7 @@ import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
 import * as B from './builders.js?v=42';
 import { initTextures, updateWater, textureStatus, flickerGlow,
          NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=28';
-import { buildLife } from './life.js?v=17';
+import { buildLife } from './life.js?v=18';
 import { buildSky } from './sky.js?v=1';
 import { createPost } from './post.js?v=3';
 import { buildAmbient } from './ambient.js?v=4';
@@ -26,7 +26,7 @@ import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
 import { openingFrame } from './surfaces.js?v=24';
 import { buildDetail } from './detail.js?v=5';
-import { loadQuarters, buildQuarters } from './quarters.js?v=4';
+import { loadQuarters, buildQuarters } from './quarters.js?v=5';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
 const $ = id => document.getElementById(id);
@@ -274,9 +274,18 @@ async function boot() {
 
   // The town alive: people at trade doors, smoke, banners,
   // birds, ash. Props stream in lazily from the assets funnel.
+  // Workers stand at the front of their stations (front = +depth).
+  const WORKER_CLOAK = { eska_rill: 0x4a5a3c, cor_rindle: 0xb08a3a, tova_lye: 0xd8d4c8,
+    inder_clay: 0x5a3e2a, anis_bask: 0x8a6a2c, odo_spur: 0x3a2e24, zera_wicklow: 0x5e5a58,
+    hett_sorn: 0x4e5a3a, nima_cinder: 0xe4e0d4, keir_cobb: 0x7a2a22 };
+  const workers = (quarters?.accepted || []).filter(p => p.worker).map(p => {
+    const fx = -Math.sin(p.yaw), fy = Math.cos(p.yaw), off = p.d / 2 + 0.9;
+    return { id: p.worker, x: p.x + fx * off, y: p.y + fy * off, face: [p.x, p.y],
+      cloak: WORKER_CLOAK[p.worker] };
+  });
   const life = buildLife(ctx, sections[10],
     { touch, centre: [cfg.spawn.x, cfg.spawn.y], yaw: cfg.spawn.yaw,
-      heroSmoke: ctx.frame?.smoke || null });
+      heroSmoke: ctx.frame?.smoke || null, workers });
   scene.add(life.group);
   let propsStatus = { loaded: [], failed: [], placements: 0 };
   let propsGroup = null;

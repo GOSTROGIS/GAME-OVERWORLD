@@ -53,6 +53,23 @@ const PLANS = {
           ['mould_stack', 6, 'group:kiln_row', 4, 11, 'road'],
           ['ash_cart', 2, 'hero', 10, 20, 'hero'],
           ['mould_stack', 3, 'hero', 9, 16, 'hero'],
+          // Where the Kiln Rows people work, each at the trade the
+          // catalog gives them, set by the rows and yards it serves.
+          ['glaze_bench', 1, 'group:kiln_row', 6, 16, 'road', { worker: 'eska_rill' }],
+          ['cullet_bins', 1, 'group:quench_trough', 4, 12, 'road', { worker: 'cor_rindle' }],
+          ['soap_vat', 1, 'group:cold_boiler', 5, 14, 'road', { worker: 'tova_lye' }],
+          ['crucible_rack', 1, 'group:kiln_row', 6, 16, 'road', { worker: 'inder_clay' }],
+          ['tile_trestle', 1, 'group:kiln_row', 6, 18, 'road', { worker: 'anis_bask' }],
+          ['rail_cart', 1, 'group:chain_gantry', 6, 18, 'road', { worker: 'odo_spur' }],
+          ['ink_still', 1, 'group:kiln_stack', 5, 14, 'road', { worker: 'zera_wicklow' }],
+          ['split_block', 1, 'group:mould_stack', 3, 9, 'road', { worker: 'hett_sorn' }],
+          ['cool_room', 1, 'group:kiln_row', 8, 20, 'road', { worker: 'nima_cinder' }],
+          ['warming_wall', 1, 'hero', 70, 160, 'road', { worker: 'keir_cobb' }],
+          // Kilnforged ground, out at the quarter's edge where the slag
+          // was dumped and the old flues still breathe.
+          ['slag_den', 1, 'hero', 160, 320, 'hero', { lair: ['scoria_mauler', 'slag_tapper', 'ash_ladle_golem'] }],
+          ['slag_den', 1, 'hero', 160, 320, 'hero', { lair: ['crucible_scuttler', 'glaze_needle', 'frit_skimmer'] }],
+          ['vent_row', 1, 'hero', 120, 300, 'road', { lair: ['flue_siphon', 'cinder_sieve_worm', 'ventwing_rook', 'kilnwhistle_runner'] }],
         ] },
       { faction: 'brass_ward', name: 'Rivet Hospice', radius: 260,
         anchor: { t: 'civic', k: 'hospital', pick: 'nearest-spawn' },
@@ -304,11 +321,14 @@ function placeHero(q, anchor) {
 // ---- compose ----
 const quarters = [];
 let seed = 20261215;
-for (const q of plan.quarters) {
+for (const [qi, q] of plan.quarters.entries()) {
+  // each quarter draws from its own seed run, so growing one recipe
+  // never reshuffles the next quarter's layout
+  seed = 20261215 + qi * 10007;
   const anchor = pickAnchor(q);
   const hero = placeHero(q, anchor);
   const ctx = { x: hero.x, y: hero.y, qx: hero.x, qy: hero.y, radius: q.radius };
-  for (const [piece, count, near, minD, maxD, align] of q.recipe) {
+  for (const [piece, count, near, minD, maxD, align, extra] of q.recipe) {
     for (let i = 0; i < count; i++) {
       let pts;
       if (near === 'hero') pts = [hero];
@@ -318,7 +338,7 @@ for (const q of plan.quarters) {
         if (!pts.length) pts = [hero];
       }
       const at = pts[(i + seed) % pts.length];
-      const p = placeNear(piece, q.faction, at.x, at.y, minD, maxD, align, ctx, seed++);
+      const p = placeNear(piece, q.faction, at.x, at.y, minD, maxD, align, ctx, seed++, extra || {});
       if (p && piece === 'ward_pavilion' && !placed.some(o => o.piece === 'ward_door_signal')) {
         // Signal thread touches the hospice at one door only:
         // a cable run and one red seam beside the first ward's door.
@@ -402,7 +422,8 @@ const out = {
     x: round(p.x), y: round(p.y), yaw: round(p.yaw, 4), w: p.w, d: p.d, h: p.h,
     base: round(p.base, 3), groundMin: round(p.groundMin, 3), groundMax: round(p.groundMax, 3),
     ...(p.attached ? { attached: true, solid: false } : {}),
-    ...(p.banner ? { banner: p.banner } : {}), ...(p.landmark ? { landmark: true } : {}) })),
+    ...(p.banner ? { banner: p.banner } : {}), ...(p.landmark ? { landmark: true } : {}),
+    ...(p.worker ? { worker: p.worker } : {}), ...(p.lair ? { lair: p.lair } : {}) })),
   gate: { violations: 0, candidatesRejected: rejected },
 };
 fs.mkdirSync(path.join(ROOT, 'data/quarters'), { recursive: true });

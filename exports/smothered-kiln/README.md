@@ -11,7 +11,7 @@ Every placement was settled on the triangle-exact ground and passed the clash ga
 
 | File | Use |
 |---|---|
-| `bundle.json` | Source of truth for the exports: 69 placements, 35 kit pieces, a 54x114 terrain patch at 6 m, origin offset |
+| `bundle.json` | Source of truth for the exports: 69 placements, 47 kit pieces, a 55x111 terrain patch at 6 m, origin offset |
 | `smothered-kiln_quarters.glb` | Both quarters in one GLB (Y-up, metres, origin = bundle origin) |
 | `pieces/*.glb` | One GLB per kit piece, origin at the footprint centre on the ground |
 | `smothered-kiln_quarters_blender.py` | Run in Blender 4.x (Scripting tab, or `blender -P`). Set `TEX_DIR` at the top to the HOLLOW-MARCH-TEXTURES checkout |

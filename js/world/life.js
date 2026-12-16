@@ -85,7 +85,8 @@ export class NpcSim {
         n.speed = 0;
         if (n.timer <= 0) {
           const a = this.rand() * Math.PI * 2;
-          const d = 4 + this.rand() * 13;
+          // a worker keeps to their station: a step or two, then back
+          const d = n.post ? 0.3 + this.rand() * 1.6 : 4 + this.rand() * 13;
           n.tx = n.home[0] + Math.cos(a) * d;
           n.ty = n.home[1] + Math.sin(a) * d;
           n.state = 'walk';
@@ -95,8 +96,9 @@ export class NpcSim {
         const dist = Math.hypot(dx, dy);
         if (dist < 0.6 || n.timer < -22) {
           n.state = 'idle';
-          n.timer = 2.5 + this.rand() * 7;
+          n.timer = n.post ? 7 + this.rand() * 14 : 2.5 + this.rand() * 7;
           n.speed = 0;
+          if (n.post) n.heading = Math.atan2(n.face[0] - n.x, n.face[1] - n.y);
         } else {
           n.speed = 1.15;
           n.heading = Math.atan2(dx, dy);
@@ -110,7 +112,7 @@ export class NpcSim {
 }
 
 export function buildLife(ctx, spawns,
-    { touch = false, centre = [0, 0], yaw = 0, heroSmoke = null } = {}) {
+    { touch = false, centre = [0, 0], yaw = 0, heroSmoke = null, workers = [] } = {}) {
   const group = new THREE.Group();
   const sim = new NpcSim(spawns, { cap: touch ? 30 : 44, centre });
   // Opening view guarantee (spawn audit: 0 NPCs, 0 smoke, 1 banner
@@ -133,6 +135,17 @@ export function buildLife(ctx, spawns,
       cloak: CLOAK[openingTrades[i]] ?? CLOAK.other,
       skin: SKIN_TONES[i % SKIN_TONES.length],
       lantern: i % 2 === 0, scale: 0.95 + (i % 3) * 0.06,
+    });
+  });
+  // The quarter's own people at their workplaces (catalog roles):
+  // each stands at the front of the station they keep, facing it.
+  workers.forEach((w, i) => {
+    sim.npcs.push({
+      trade: 'worker', id: w.id, home: [w.x, w.y], x: w.x, y: w.y, tx: 0, ty: 0,
+      state: 'idle', timer: 3 + i, post: true, face: w.face,
+      heading: Math.atan2(w.face[0] - w.x, w.face[1] - w.y), speed: 0, phase: i * 0.77,
+      cloak: w.cloak ?? CLOAK.other, skin: SKIN_TONES[(i * 3) % SKIN_TONES.length],
+      lantern: false, scale: 0.94 + (i % 4) * 0.04,
     });
   });
   const npcs = sim.npcs;
