@@ -65,4 +65,42 @@ for (const file of fs.readdirSync(path.join(ROOT, 'data/quarters'))) {
     if (n === 513) ok(settled.every((p, i) => Math.abs(p.base - q.placements[i].base) < 0.01), `${slug}: baked bases match the live ground truth`);
   }
 }
+// Gravity in the kit: every part that is not glowing must stand on the
+// ground or rest against another part, and every cluster of parts must
+// reach the ground. A part hanging in the air fails here, not in a
+// screenshot. Bounds come from size/at, and a tilted part takes the
+// sphere around it (generous, so only real gaps fail).
+const GLOWING = new Set(['ember_seam', 'cold_seam', 'neon_trim']);
+const unsupported = [];
+for (const kit of ['steampunk', 'demonic-cyberpunk']) {
+  const pieces = JSON.parse(fs.readFileSync(path.join(ROOT, `data/kits/${kit}.json`), 'utf8')).pieces;
+  for (const [name, pc] of Object.entries(pieces)) {
+    const box = pt => {
+      let [sx, sy, sz] = pt.size;
+      if (pt.shape === 'ring') sy = pt.size[1];
+      if (pt.shape === 'cylx') [sx, sy, sz] = [pt.size[0], pt.size[1], pt.size[2]];
+      if (pt.shape === 'dome') return { x0: pt.at[0] - sx / 2, x1: pt.at[0] + sx / 2, y0: pt.at[1], y1: pt.at[1] + sy,
+        z0: pt.at[2] - sz / 2, z1: pt.at[2] + sz / 2 };
+      const h = pt.rot && pt.rot.some(v => v) ? Math.hypot(sx, sy, sz) / 2 : null;
+      const [hx, hy, hz] = h ? [h, h, h] : [sx / 2, sy / 2, sz / 2];
+      return { x0: pt.at[0] - hx, x1: pt.at[0] + hx, y0: pt.at[1] - hy, y1: pt.at[1] + hy, z0: pt.at[2] - hz, z1: pt.at[2] + hz };
+    };
+    const parts = pc.parts.filter(pt => !GLOWING.has(pt.surface) && pt.shape !== 'banner');
+    const bb = parts.map(box), e = 0.06;
+    const touch = (a, b) => a.x0 <= b.x1 + e && b.x0 <= a.x1 + e && a.y0 <= b.y1 + e && b.y0 <= a.y1 + e
+      && a.z0 <= b.z1 + e && b.z0 <= a.z1 + e;
+    const grounded = new Set(bb.map((b, i) => b.y0 <= e ? i : -1).filter(i => i >= 0));
+    for (let grew = true; grew;) {
+      grew = false;
+      bb.forEach((b, i) => {
+        if (grounded.has(i)) return;
+        for (const j of grounded) if (touch(b, bb[j])) { grounded.add(i); grew = true; break; }
+      });
+    }
+    const floating = parts.filter((_, i) => !grounded.has(i)).map(pt => `${pt.shape}@${pt.at.join(',')}`);
+    if (floating.length) unsupported.push(`${kit}/${name}: ${floating.slice(0, 4).join(' ')}`);
+    else n++;
+  }
+}
+ok(unsupported.length === 0, `every solid kit part reaches the ground\n  ${unsupported.join('\n  ')}`);
 console.log(`test-quarters: ${n} checks passed`);

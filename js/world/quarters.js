@@ -24,7 +24,7 @@ export async function loadQuarters(slug) {
     const q = await r.json();
     const pieces = {};
     for (const k of q.kits || ['steampunk']) {
-      const kr = await fetch(`data/kits/${k}.json?v=4`);
+      const kr = await fetch(`data/kits/${k}.json?v=5`);
       if (kr.ok) Object.assign(pieces, (await kr.json()).pieces);
     }
     const design = await fetch('data/faction-design.json?v=2')
