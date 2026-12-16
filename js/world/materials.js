@@ -21,7 +21,7 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=37';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=38';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;
@@ -184,10 +184,16 @@ export function antiTile(mat, key = '') {
           sampledDiffuseColor.rgb * vec3(0.34, 0.38, 0.28), atBloom * 0.75);
         float atGrey = dot(sampledDiffuseColor.rgb, vec3(0.299, 0.587, 0.114));
         sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, vec3(atGrey), atSide * 0.22);
+        // Floor: streak, bloom and damp stack multiplicatively, and on
+        // dark timber they drove whole walls to black. Lift anything
+        // below the floor back up in a dull rot green, so a rotten wall
+        // reads as sodden wood and never as a hole in the picture.
+        float atLum = dot(sampledDiffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        sampledDiffuseColor.rgb += max(0.0, 0.11 - atLum) * vec3(0.92, 1.0, 0.82);
         diffuseColor *= sampledDiffuseColor;
       #endif`);
   };
-  mat.customProgramCacheKey = () => 'antitile-rot' + key;
+  mat.customProgramCacheKey = () => 'antitile-rot2' + key;
   return mat;
 }
 

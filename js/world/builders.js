@@ -23,12 +23,12 @@ import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, glowPaneMaterial, clothMaterial,
   softDiscTexture, wireMaterial,
-} from './materials.js?v=31';
+} from './materials.js?v=32';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=37';
+} from './surfaces.js?v=38';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1447,6 +1447,18 @@ const ORNAMENT_KINDS = {
     const shank = roundedBox(0.05, 0.3, 0.05, 0.01); shank.translate(0, 0, 0.54);
     const arms = roundedBox(0.26, 0.05, 0.05, 0.01); arms.translate(0, -0.12, 0.54);
     return [merge([plate, shank, arms]), surfaceMaterial('rust_streak_iron', { vertexColors: false })];
+  },
+  // Penny Mourners: a little stacked cairn on the ridge for the dead who
+  // passed under it, and a big brass penny nailed to the gable.
+  cairn_stack: () => {
+    const a = roundedBox(0.26, 0.12, 0.2, 0.03); a.translate(0, 0.06, 0);
+    const b = roundedBox(0.18, 0.1, 0.15, 0.03); b.rotateY(0.4); b.translate(0, 0.17, 0);
+    const c = roundedBox(0.11, 0.09, 0.1, 0.025); c.translate(0, 0.265, 0);
+    return [merge([a, b, c]), surfaceMaterial('ruined_stone', { vertexColors: false })];
+  },
+  penny_disc: () => {
+    const d = softCylinder(0.2, 0.2, 0.04, 18, 0.01); d.rotateX(Math.PI / 2); d.translate(0, 0, 0.5);
+    return [d, surfaceMaterial('tarnished_brass', { vertexColors: false })];
   },
 };
 function buildOrnaments(orn) {

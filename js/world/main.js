@@ -10,9 +10,9 @@ import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
-import * as B from './builders.js?v=55';
+import * as B from './builders.js?v=56';
 import { initTextures, updateWater, textureStatus, flickerGlow,
-         NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=31';
+         NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=32';
 import { buildLife } from './life.js?v=20';
 import { buildSky } from './sky.js?v=1';
 import { createPost } from './post.js?v=3';
@@ -24,9 +24,9 @@ import { footprint as footprintOf } from './clash.js?v=1';
 import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
-import { openingFrame } from './surfaces.js?v=37';
+import { openingFrame } from './surfaces.js?v=38';
 import { buildDetail } from './detail.js?v=11';
-import { loadQuarters, buildQuarters } from './quarters.js?v=15';
+import { loadQuarters, buildQuarters } from './quarters.js?v=16';
 import { loadActors } from './actors.js?v=1';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';

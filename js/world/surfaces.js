@@ -812,6 +812,14 @@ export const FACTION_STYLE = {
     ridge: ['chain_drop'], gable: ['anchor_plate'],
     growth: { sedge: [[0.56, 0.58, 0.50], [0.50, 0.54, 0.46], [0.62, 0.60, 0.52]],
       mix: [0.05, 0.08, 0.06, 0.05, 0.10], rings: 0.01, deadFireweed: true } },
+  // Cairnmarket: weathered stone and plank with broken roofs, a small
+  // cairn on each ridge and a brass penny on each gable. Procession
+  // verges: pale trodden sedge, thistle and bonecap, the fireweed dead.
+  penny_mourners: { pool: [['ruined_stone', 0.45], ['timber_planks', 0.8], ['dilapidated_plaster', 1.0]],
+    accent: 'tarnished_brass', accentP: 0.05, roof: null,
+    ridge: ['cairn_stack'], gable: ['penny_disc'],
+    growth: { sedge: [[0.64, 0.60, 0.50], [0.58, 0.56, 0.46], [0.70, 0.64, 0.54]],
+      mix: [0.05, 0.05, 0.12, 0.05, 0.09], rings: 0.018, deadFireweed: true } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

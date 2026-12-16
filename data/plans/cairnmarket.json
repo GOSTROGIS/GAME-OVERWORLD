@@ -1,0 +1,84 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "cairn",
+    "steampunk"
+  ],
+  "quarters": [
+    {
+      "faction": "penny_mourners",
+      "name": "The Mourning Guildhall",
+      "radius": 340,
+      "anchors": [
+        {
+          "t": "civic",
+          "k": "place_of_worship",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "historic",
+          "k": "building",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        }
+      ],
+      "hero": "mourning_guildhall",
+      "recipe": [
+        [
+          "cairn_stall",
+          6,
+          "hero",
+          16,
+          26,
+          "hero"
+        ],
+        [
+          "cairn_stall",
+          12,
+          "hero",
+          30,
+          240,
+          "road"
+        ],
+        [
+          "caning_bench",
+          2,
+          "hero",
+          20,
+          120,
+          "road"
+        ],
+        [
+          "tea_cart",
+          2,
+          "hero",
+          20,
+          120,
+          "road"
+        ],
+        [
+          "echo_horn",
+          2,
+          "hero",
+          24,
+          140,
+          "road"
+        ],
+        [
+          "veil_table",
+          2,
+          "hero",
+          22,
+          150,
+          "road"
+        ]
+      ]
+    }
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4
+}

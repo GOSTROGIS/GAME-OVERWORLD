@@ -5,7 +5,7 @@
 // 1/255 dither in the grade pass, so no texture can band into rings.
 
 import * as THREE from 'three';
-import { NOXIOUS_AIR } from './materials.js?v=31';
+import { NOXIOUS_AIR } from './materials.js?v=32';
 
 export const SKY = Object.freeze({
   horizon: NOXIOUS_AIR.color,   // locked, equals fog
