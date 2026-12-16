@@ -663,7 +663,10 @@ async function boot() {
       ? Math.abs(Math.sin(bob)) * 0.07 : 0;
     figure.position.set(player.x, player.h + bobY, -player.y);
     figure.rotation.y = -player.heading;
-    figure.visible = !firstPerson;
+    // Flying, the walker is not drawn: a 1.8 m figure ten metres in front
+    // of the lens, hanging over roofs far below, reads as a giant beside
+    // tiny houses. The camera flies on its own.
+    figure.visible = !firstPerson && player.mode !== 'fly';
     const fx = Math.sin(player.yaw), fz = -Math.cos(player.yaw);
     if (firstPerson) {
       camera.position.set(player.x, player.h + 1.68, -player.y);
