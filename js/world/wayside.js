@@ -10,7 +10,7 @@
 // draped cloth): no boxes, no 90-degree corners.
 
 import * as THREE from 'three';
-import { surfaceMaterial, glowMaterial } from './materials.js?v=28';
+import { surfaceMaterial, glowMaterial } from './materials.js?v=29';
 import { settle, checkPlacements, footprint } from './clash.js?v=1';
 
 export const WAYSIDE = Object.freeze({

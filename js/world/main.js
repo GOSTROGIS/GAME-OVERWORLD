@@ -12,7 +12,7 @@ import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
 import * as B from './builders.js?v=43';
 import { initTextures, updateWater, textureStatus, flickerGlow,
-         NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=28';
+         NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=29';
 import { buildLife } from './life.js?v=18';
 import { buildSky } from './sky.js?v=1';
 import { createPost } from './post.js?v=3';

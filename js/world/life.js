@@ -9,7 +9,7 @@
 
 import * as THREE from 'three';
 import { hash2 } from './surfaces.js?v=25';
-import { clothMaterial, glowMaterial, softDiscTexture, softPointsMaterial } from './materials.js?v=28';
+import { clothMaterial, glowMaterial, softDiscTexture, softPointsMaterial } from './materials.js?v=29';
 import { softCylinder, lantern, robe, cowl } from './shapes.js?v=1';
 
 // Smoke plume contract, pinned by tests: stacked soft sprites

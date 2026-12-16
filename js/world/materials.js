@@ -935,6 +935,18 @@ export function terrainMaterial(waterLevel) {
         float hmPoison = smoothstep(0.66, 0.80, hmNoise(vGroundUv / 9.0 + 47.0));
         hmGrassCol = mix(hmGrassCol, vec3(0.035, 0.075, 0.045),
                          hmPoison * 0.55);
+        // The far ground carries what the growth ring shows up close
+        // (detail.js / flora.js): straw drifts and ash-grey bald
+        // ground at field scale, and a fine light speckle where the
+        // tussock tips would catch the light. Distance shows it, so
+        // a hill a kilometre off reads overgrown and dying, not mown.
+        float hmStrawN = hmNoise(vGroundUv / 58.0 + 13.0) * 0.65 + hmNoise(vGroundUv / 17.0 + 5.0) * 0.35;
+        float hmStraw = smoothstep(0.42, 0.72, hmStrawN);
+        float hmAsh = smoothstep(0.70, 0.88, hmNoise(vGroundUv / 41.0 + 71.0));
+        hmGrassCol = mix(hmGrassCol, vec3(0.120, 0.102, 0.064) * (0.8 + 0.4 * hmNoise(vGroundUv / 2.2)), hmStraw * 0.7);
+        hmGrassCol = mix(hmGrassCol, vec3(0.085, 0.083, 0.078), hmAsh * 0.6);
+        float hmTips = smoothstep(0.55, 0.9, hmNoise(vGroundUv / 0.9 + 3.0));
+        hmGrassCol *= 1.0 + hmTips * 0.35 * (1.0 - hmDead * 0.6);
         vec3 hmForestTex = texture2D(uForestDiff, hmRot(vGroundUv, 0.7) / uTiling.y).rgb;
         float hmForestLum = dot(hmForestTex, vec3(0.2126, 0.7152, 0.0722));
         vec3 hmForestCol = mix(hmForestTex, vec3(hmForestLum), 0.90)
