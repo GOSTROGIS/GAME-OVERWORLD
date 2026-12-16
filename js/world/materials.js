@@ -21,7 +21,7 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=46';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=47';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;

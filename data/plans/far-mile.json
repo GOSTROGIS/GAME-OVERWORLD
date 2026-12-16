@@ -1,0 +1,203 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "survey",
+    "steampunk"
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4,
+  "quarters": [
+    {
+      "faction": "unwritten_roads",
+      "name": "Far Mile Depot",
+      "radius": 320,
+      "anchors": [
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        },
+        {
+          "t": "recreation",
+          "k": "playground",
+          "pick": "nearest-spawn"
+        }
+      ],
+      "hero": "survey_depot",
+      "recipe": [
+        [
+          "milestone",
+          6,
+          "hero",
+          16,
+          24,
+          "hero"
+        ],
+        [
+          "milestone",
+          10,
+          "hero",
+          28,
+          240,
+          "road"
+        ],
+        [
+          "boundary_stake",
+          1,
+          "hero",
+          30,
+          200,
+          "road",
+          {
+            "worker": "eris_holt"
+          }
+        ],
+        [
+          "letter_bench",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "perrin_lark"
+          }
+        ],
+        [
+          "ditch_cut",
+          1,
+          "hero",
+          30,
+          200,
+          "road",
+          {
+            "worker": "siv_harrow"
+          }
+        ],
+        [
+          "grave_garden",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "iben_rusk"
+          }
+        ],
+        [
+          "wool_bench",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "rhea_oat"
+          }
+        ],
+        [
+          "cart_repair",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "noll_brace"
+          }
+        ],
+        [
+          "turnip_stall",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "tilla_dane"
+          }
+        ],
+        [
+          "drywall_course",
+          1,
+          "hero",
+          30,
+          200,
+          "road",
+          {
+            "worker": "amos_bracken"
+          }
+        ],
+        [
+          "dog_post",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "jana_vetch"
+          }
+        ],
+        [
+          "hay_measure",
+          1,
+          "hero",
+          30,
+          200,
+          "road",
+          {
+            "worker": "kell_oren"
+          }
+        ],
+        [
+          "barrow_lair",
+          1,
+          "hero",
+          160,
+          320,
+          "hero",
+          {
+            "lair": [
+              "mound_knocker",
+              "barrow_breaker",
+              "coffin_clicker"
+            ]
+          }
+        ],
+        [
+          "barrow_lair",
+          1,
+          "hero",
+          160,
+          320,
+          "hero",
+          {
+            "lair": [
+              "wreath_sifter",
+              "cairn_rack",
+              "shale_pincer"
+            ]
+          }
+        ],
+        [
+          "stone_ring_lair",
+          1,
+          "hero",
+          160,
+          320,
+          "hero",
+          {
+            "lair": [
+              "standing_stone_walker",
+              "ditchfold_creeper",
+              "fence_runner",
+              "rutted_ripper"
+            ]
+          }
+        ]
+      ]
+    }
+  ]
+}

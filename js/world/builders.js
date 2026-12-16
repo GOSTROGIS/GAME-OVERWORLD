@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=46';
+} from './surfaces.js?v=47';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1754,6 +1754,19 @@ const ORNAMENT_KINDS = {
     const ka = new THREE.SphereGeometry(0.045, 8, 6); ka.translate(-0.03, -0.3, 0.62);
     const kb = new THREE.SphereGeometry(0.045, 8, 6); kb.translate(0.03, -0.22, 0.62);
     return [merge([peg, a, b, ka, kb]), surfaceMaterial('linen_plaster', { vertexColors: false })];
+  },
+  // Unwritten Roads: a survey stake with a short chalk-white pennant on
+  // each ridge, and a chalked survey cross on each gable.
+  survey_flag: () => {
+    const pole = softCylinder(0.018, 0.022, 0.7, 6, 0.004); pole.translate(0, 0.35, 0);
+    const f = roundedBox(0.26, 0.14, 0.012, 0.003); f.translate(0.14, 0.6, 0);
+    return [merge([pole, f]), surfaceMaterial('linen_plaster', { vertexColors: false })];
+  },
+  chalk_mark: () => {
+    const a = roundedBox(0.4, 0.05, 0.02, 0.006); a.rotateZ(0.785); a.translate(0, 0, 0.51);
+    const b = roundedBox(0.4, 0.05, 0.02, 0.006); b.rotateZ(-0.785); b.translate(0, 0, 0.51);
+    const r = new THREE.TorusGeometry(0.2, 0.018, 5, 18); r.translate(0, 0, 0.51);
+    return [merge([a, b, r]), surfaceMaterial('salt_white_stone', { vertexColors: false })];
   },
 };
 function buildOrnaments(orn) {

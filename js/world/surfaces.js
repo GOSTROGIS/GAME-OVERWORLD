@@ -901,6 +901,14 @@ export const FACTION_STYLE = {
     ridge: ['cord_knot'], gable: ['second_knot'],
     growth: { sedge: [[0.52, 0.58, 0.48], [0.46, 0.52, 0.44], [0.58, 0.62, 0.52]],
       mix: [0.03, 0.06, 0.05, 0.04, 0.06], rings: 0.01, deadFireweed: false } },
+  // Far Mile Depot: dressed stone, board and limed plaster, a survey
+  // pennant on each ridge and a chalked cross on each gable. Graven
+  // March pasture: tussocky sedge, thistle and dead fireweed by the walls.
+  unwritten_roads: { pool: [['worn_stone', 0.4], ['timber_planks', 0.7], ['dilapidated_plaster', 1.0]],
+    accent: 'salt_white_stone', accentP: 0.06, roof: null,
+    ridge: ['survey_flag'], gable: ['chalk_mark'],
+    growth: { sedge: [[0.58, 0.60, 0.44], [0.52, 0.54, 0.40], [0.64, 0.64, 0.48]],
+      mix: [0.03, 0.05, 0.08, 0.04, 0.06], rings: 0.012, deadFireweed: true } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {
