@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=44';
+} from './surfaces.js?v=45';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1722,6 +1722,22 @@ const ORNAMENT_KINDS = {
     }
     const hub = softCylinder(0.05, 0.05, 0.08, 10, 0.01); hub.rotateX(Math.PI / 2); hub.translate(0, 0, 0.5); parts.push(hub);
     return [merge(parts), surfaceMaterial('rust_streak_iron', { vertexColors: false })];
+  },
+  // Exiles of Noon: a slanted brass gnomon blade on each ridge, and a
+  // small dial face, hour ticks round its rim, on each gable.
+  gnomon_blade: () => {
+    const b = roundedBox(0.04, 0.5, 0.36, 0.008); b.rotateX(-0.6); b.translate(0, 0.22, 0);
+    const foot = roundedBox(0.12, 0.05, 0.3, 0.01); foot.translate(0, 0.02, 0);
+    return [merge([b, foot]), surfaceMaterial('tarnished_brass', { vertexColors: false })];
+  },
+  dial_face: () => {
+    const d = softCylinder(0.22, 0.22, 0.04, 20, 0.008); d.rotateX(Math.PI / 2); d.translate(0, 0, 0.5);
+    const parts = [d];
+    for (let k = 0; k < 12; k++) {
+      const a = k * Math.PI / 6, t = roundedBox(0.02, 0.06, 0.02, 0.004);
+      t.rotateZ(a); t.translate(Math.sin(a) * 0.17, Math.cos(a) * 0.17, 0.525); parts.push(t);
+    }
+    return [merge(parts), surfaceMaterial('tarnished_brass', { vertexColors: false })];
   },
 };
 function buildOrnaments(orn) {

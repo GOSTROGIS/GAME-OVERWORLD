@@ -61,6 +61,11 @@
    "region": "Sluice Chapel",
    "walkRegion": "sluice-chapel",
    "faction": "The Lock Brethren"
+  },
+  "noon_exiles": {
+   "region": "White Meridian",
+   "walkRegion": "white-meridian",
+   "faction": "The Exiles of Noon"
   }
  },
  "characters": [
@@ -879,6 +884,86 @@
    "pose": "bent over the tank, lifting a wet page into the lamplight",
    "status": "proposed",
    "brief": "docs/codex-briefs/mabyn_reed.md"
+  },
+  {
+   "id": "lida_parry",
+   "name": "Lida Parry",
+   "role": "Speaker beneath the dial",
+   "look": "small and sun-darkened, a bleached canvas hood, bare feet wrapped in strips of linen, a brass dial disc worn as a brooch, her shadow drawn on the ground around her in chalk",
+   "region": "White Meridian",
+   "variant": 0,
+   "factionId": "noon_exiles",
+   "story": "The free shadows chose her by sheltering her feet, and she keeps the toll stripe that marks where the meridian ends.",
+   "faction": "noon_exiles",
+   "walkRegion": "white-meridian",
+   "workplace": "toll_stripe",
+   "pose": "standing at the striped bar, one hand raised to stop a traveller",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/lida_parry.md"
+  },
+  {
+   "id": "corvin_stray",
+   "name": "Corvin Stray",
+   "role": "Shortest-road guide",
+   "look": "long and thin, a wide straw hat, a staff notched with distances, dust to the knees, shadowless at noon",
+   "region": "White Meridian",
+   "variant": 0,
+   "factionId": "noon_exiles",
+   "story": "Knows a shorter road to everywhere, and will not say why every one of them passes the last dial.",
+   "faction": "noon_exiles",
+   "walkRegion": "white-meridian",
+   "workplace": "guide_post",
+   "pose": "leaning on the guide post, pointing the staff down one arm of the sign",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/corvin_stray.md"
+  },
+  {
+   "id": "hester_lime",
+   "name": "Hester Lime",
+   "role": "Sign painter",
+   "look": "paint-stiff smock, brushes in a roll on her hip, a scarf over the mouth against dust, white paint to the elbows",
+   "region": "White Meridian",
+   "variant": 0,
+   "factionId": "noon_exiles",
+   "story": "Paints the signs that tell travellers where noon is, and moves the lettering a hand west every year.",
+   "faction": "noon_exiles",
+   "walkRegion": "white-meridian",
+   "workplace": "sign_easel",
+   "pose": "brush raised to the easel, lettering a sign",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/hester_lime.md"
+  },
+  {
+   "id": "ambrose_tick",
+   "name": "Ambrose Tick",
+   "role": "Hour-mark walker",
+   "look": "tall and slow, a lantern on a pole, a ledger of hours strapped to the chest, worn sandals, a sun-cracked leather cap",
+   "region": "White Meridian",
+   "variant": 0,
+   "factionId": "noon_exiles",
+   "story": "Walks the hour marks all day so the hours stay where they were set, and sleeps at noon in his own shadow.",
+   "faction": "noon_exiles",
+   "walkRegion": "white-meridian",
+   "workplace": "hour_marker",
+   "pose": "lifting the lantern to read a notch on the hour stone",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/ambrose_tick.md"
+  },
+  {
+   "id": "wynn_forge",
+   "name": "Wynn Forge",
+   "role": "Counterfeit watchmaker",
+   "look": "jeweller's loupe on a band, fingerless gloves, a waistcoat sewn with a dozen watch pockets, one watch on each wrist showing different hours",
+   "region": "White Meridian",
+   "variant": 0,
+   "factionId": "noon_exiles",
+   "story": "Makes watches that keep a noon that comes later, for those whose shadows need time to catch up.",
+   "faction": "noon_exiles",
+   "walkRegion": "white-meridian",
+   "workplace": "watch_bench",
+   "pose": "bent over the bench, loupe down, setting a tiny gear",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/wynn_forge.md"
   }
  ]
 }

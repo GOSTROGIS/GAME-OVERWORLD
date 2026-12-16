@@ -319,6 +319,36 @@ PEOPLE['lock_brethren'] = [
      'bent over the tank, lifting a wet page into the lamplight'),
 ]
 
+DISTRICTS['noon_exiles'] = ('White Meridian', 'white-meridian', 'The Exiles of Noon',
+                            'At the meridian a shadow must stand beneath its owner at noon; those whose shadows stray '
+                            'live beyond the last dial. A dial field, an hour house, a shallow camp of shade awnings.')
+
+PEOPLE['noon_exiles'] = [
+    ('lida_parry', 'Lida Parry', 'Speaker beneath the dial', 'toll_stripe',
+     'small and sun-darkened, a bleached canvas hood, bare feet wrapped in strips of linen, '
+     'a brass dial disc worn as a brooch, her shadow drawn on the ground around her in chalk',
+     'The free shadows chose her by sheltering her feet, and she keeps the toll stripe that marks where the meridian ends.',
+     'standing at the striped bar, one hand raised to stop a traveller'),
+    ('corvin_stray', 'Corvin Stray', 'Shortest-road guide', 'guide_post',
+     'long and thin, a wide straw hat, a staff notched with distances, dust to the knees, shadowless at noon',
+     'Knows a shorter road to everywhere, and will not say why every one of them passes the last dial.',
+     'leaning on the guide post, pointing the staff down one arm of the sign'),
+    ('hester_lime', 'Hester Lime', 'Sign painter', 'sign_easel',
+     'paint-stiff smock, brushes in a roll on her hip, a scarf over the mouth against dust, white paint to the elbows',
+     'Paints the signs that tell travellers where noon is, and moves the lettering a hand west every year.',
+     'brush raised to the easel, lettering a sign'),
+    ('ambrose_tick', 'Ambrose Tick', 'Hour-mark walker', 'hour_marker',
+     'tall and slow, a lantern on a pole, a ledger of hours strapped to the chest, worn sandals, '
+     'a sun-cracked leather cap',
+     'Walks the hour marks all day so the hours stay where they were set, and sleeps at noon in his own shadow.',
+     'lifting the lantern to read a notch on the hour stone'),
+    ('wynn_forge', 'Wynn Forge', 'Counterfeit watchmaker', 'watch_bench',
+     'jeweller\'s loupe on a band, fingerless gloves, a waistcoat sewn with a dozen watch pockets, '
+     'one watch on each wrist showing different hours',
+     'Makes watches that keep a noon that comes later, for those whose shadows need time to catch up.',
+     'bent over the bench, loupe down, setting a tiny gear'),
+]
+
 RIG = ("Root, Spine, Head, Thigh.-1, Shin.-1, Foot.-1, Thigh.1, Shin.1, Foot.1, "
        "Arm.-1, Forearm.-1, Hand.-1, Arm.1, Forearm.1, Hand.1")
 

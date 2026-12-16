@@ -1,0 +1,131 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "meridian",
+    "steampunk"
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4,
+  "quarters": [
+    {
+      "faction": "noon_exiles",
+      "name": "The Hour House",
+      "radius": 300,
+      "anchors": [
+        {
+          "t": "recreation",
+          "k": "park",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "historic",
+          "k": "memorial",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        }
+      ],
+      "hero": "hour_house",
+      "recipe": [
+        [
+          "dial_stone",
+          6,
+          "hero",
+          16,
+          24,
+          "hero"
+        ],
+        [
+          "dial_stone",
+          8,
+          "hero",
+          28,
+          200,
+          "road"
+        ],
+        [
+          "shade_awning",
+          4,
+          "hero",
+          14,
+          80,
+          "road"
+        ],
+        [
+          "toll_stripe",
+          1,
+          "hero",
+          18,
+          100,
+          "road",
+          {
+            "worker": "lida_parry"
+          }
+        ],
+        [
+          "guide_post",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "corvin_stray"
+          }
+        ],
+        [
+          "guide_post",
+          1,
+          "hero",
+          40,
+          200,
+          "road"
+        ],
+        [
+          "sign_easel",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "hester_lime"
+          }
+        ],
+        [
+          "hour_marker",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "ambrose_tick"
+          }
+        ],
+        [
+          "hour_marker",
+          2,
+          "hero",
+          30,
+          200,
+          "road"
+        ],
+        [
+          "watch_bench",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "wynn_forge"
+          }
+        ]
+      ]
+    }
+  ]
+}

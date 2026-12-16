@@ -885,6 +885,14 @@ export const FACTION_STYLE = {
     ridge: ['ridge_pipe'], gable: ['gate_wheel'],
     growth: { sedge: [[0.46, 0.56, 0.38], [0.40, 0.50, 0.34], [0.52, 0.60, 0.42]],
       mix: [0.05, 0.08, 0.06, 0.04, 0.10], rings: 0.015, deadFireweed: false } },
+  // White Meridian: bleached stone, sun-split plaster and grey board, a
+  // brass gnomon on each ridge and a dial face on each gable. Dial field:
+  // almost bare, a little wiry straw-pale sedge and dead fireweed.
+  noon_exiles: { pool: [['salt_white_stone', 0.4], ['dilapidated_plaster', 0.75], ['rotting_wood', 1.0]],
+    accent: 'tarnished_brass', accentP: 0.06, roof: null,
+    ridge: ['gnomon_blade'], gable: ['dial_face'],
+    growth: { sedge: [[0.82, 0.76, 0.58], [0.76, 0.70, 0.52], [0.86, 0.80, 0.62]],
+      mix: [0.01, 0.03, 0.06, 0.02, 0.03], rings: 0.006, deadFireweed: true } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {
