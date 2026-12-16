@@ -72,7 +72,7 @@ for (const file of fs.readdirSync(path.join(ROOT, 'data/quarters'))) {
 // sphere around it (generous, so only real gaps fail).
 const GLOWING = new Set(['ember_seam', 'cold_seam', 'neon_trim']);
 const unsupported = [];
-for (const kit of ['steampunk', 'demonic-cyberpunk']) {
+for (const kit of fs.readdirSync(path.join(ROOT, 'data/kits')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5))) {
   const pieces = JSON.parse(fs.readFileSync(path.join(ROOT, `data/kits/${kit}.json`), 'utf8')).pieces;
   for (const [name, pc] of Object.entries(pieces)) {
     const box = pt => {

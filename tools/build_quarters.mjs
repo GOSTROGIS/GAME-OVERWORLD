@@ -270,7 +270,9 @@ function pickAnchor(q) {
   // a plan may list fallbacks: the first anchor kind present in play wins
   if (q.anchors) {
     for (const a of q.anchors) {
-      try { return pickAnchor({ ...q, anchor: a, anchors: undefined }); } catch { /* next */ }
+      let got = null;
+      try { got = pickAnchor({ ...q, anchor: a, anchors: undefined }); } catch { /* next */ }
+      if (got) { q.anchor = a; return got; }
     }
     throw new Error(`no anchor of ${JSON.stringify(q.anchors.map(a => a.t + '/' + a.k))} in play`);
   }

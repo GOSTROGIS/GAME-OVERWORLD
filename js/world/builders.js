@@ -23,12 +23,12 @@ import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, glowPaneMaterial, clothMaterial,
   softDiscTexture, wireMaterial,
-} from './materials.js?v=29';
+} from './materials.js?v=30';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=25';
+} from './surfaces.js?v=26';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -717,6 +717,27 @@ export function buildBuildings(ctx, buildings) {
           orn.push(['halo_glow', c[0], c[1], c[2], yaw]);
         }
       }
+      // Any faction's own charms (Dec 2026, every region): style.ridge
+      // names ornament kinds seated astride the ridge at mid-span,
+      // style.gable kinds hung on the gable walls the way the halo is.
+      if (style?.ridge && roofSound && plan.length > 5) {
+        const aMid = (aMin + aMax) / 2;
+        const sI = Math.floor((aMid - (aMin - over)) / (plan.length + 2 * over) * segs);
+        if (!ridgeHole(sI)) {
+          const c = pt(aMid, bMid, eave + rise - ridgeDrop(aMid) - 0.04);
+          for (const k of style.ridge) orn.push([k, c[0], c[1], c[2], Math.atan2(-ux, uy)]);
+        }
+      }
+      if (style?.gable && decay.roofState !== 'collapsed'
+          && decay.wallState !== 'collapsed' && decay.wallState !== 'ruined'
+          && eave - b.ground > 3.8) {
+        for (const [aEnd, sgn] of [[aMin, -1], [aMax, 1]]) {
+          if (hash2(aEnd, b.cy, 173) > 0.7) continue;
+          const c = pt(aEnd + sgn * 0.5, bMid, eave - 1.05);
+          const yaw = Math.atan2(-sgn * ux, sgn * uy);
+          for (const k of style.gable) orn.push([k, c[0], c[1], c[2], yaw]);
+        }
+      }
       // Ridge cap: a rounded run of capping tiles, five facets of a
       // half-round, darker than the field. Broken where the ridge is.
       if (roofSurface !== 'thatch') {
@@ -1259,6 +1280,27 @@ const ORNAMENT_KINDS = {
     return [merge([ring, spike, arm, strap]), surfaceMaterial('blackened_metal', { vertexColors: false })];
   },
   halo_glow: () => [new THREE.TorusGeometry(0.68, 0.025, 8, 40), glowMaterial('ember')],
+  // Princes of the Living Dark: pale ribs arched over the ridge, the
+  // roof a body the house lives inside, and a folded wing on the
+  // gable with one cold eye between the folds.
+  rib_crest: () => {
+    const ribs = [-0.42, 0, 0.42].map(z => {
+      const t = new THREE.TorusGeometry(0.6, 0.055, 8, 28, Math.PI + 1.2);
+      t.rotateZ(-0.6); t.translate(0, 0, z); return t;
+    });
+    const spine = softCylinder(0.07, 0.07, 1.04, 10, 0.02); spine.rotateX(Math.PI / 2); spine.translate(0, 0.6, 0);
+    return [merge([...ribs, spine]), surfaceMaterial('salt_white_stone', { vertexColors: false })];
+  },
+  wing_fold: () => {
+    const wing = s => {
+      const g = roundedBox(0.86, 1.4, 0.07, 0.03); g.translate(s * 0.4, -0.1, 0);
+      g.rotateY(-s * 0.55); g.translate(0, 0, 0.18); return g;
+    };
+    const spar = softCylinder(0.05, 0.05, 1.3, 10, 0.015); spar.rotateZ(Math.PI / 2); spar.translate(0, 0.62, 0.22);
+    const arm = roundedBox(0.12, 0.12, 0.55, 0.03); arm.translate(0, 0.62, 0.3);
+    return [merge([wing(1), wing(-1), spar, arm]), surfaceMaterial('demonic_obsidian', { vertexColors: false })];
+  },
+  wing_eye: () => [new THREE.TorusGeometry(0.13, 0.035, 8, 24), glowMaterial('pale')],
 };
 function buildOrnaments(orn) {
   const g = new THREE.Group();

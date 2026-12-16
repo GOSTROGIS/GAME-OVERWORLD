@@ -723,6 +723,15 @@ export const FACTION_STYLE = {
     accent: null, accentP: 0, roof: 'inverted_halo',
     growth: { sedge: [[0.46, 0.34, 0.30], [0.38, 0.30, 0.30], [0.54, 0.40, 0.32]],
       mix: [0.04, 0.20, 0.14, 0.14, 0.04], rings: 0.02 } },
+  // The Innermost Village: wet timber and violet-dark stone under the
+  // princes' wings, pale ribs arched over every ridge and a folded
+  // wing with one cold eye on the gable. Rainforest growth: dark
+  // sedge, broad dock, bramble and bonecap fungi in the gloom.
+  charnel_night: { pool: [['moss_timber', 0.4], ['violet_dark_stone', 0.75], ['rotting_wood', 1.0]],
+    accent: 'salt_white_stone', accentP: 0.1, roof: null,
+    ridge: ['rib_crest'], gable: ['wing_fold', 'wing_eye'],
+    growth: { sedge: [[0.36, 0.44, 0.32], [0.30, 0.40, 0.30], [0.42, 0.46, 0.34]],
+      mix: [0.02, 0.22, 0.03, 0.14, 0.2], rings: 0.015 } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

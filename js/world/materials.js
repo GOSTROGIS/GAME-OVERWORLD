@@ -21,7 +21,7 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=25';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=26';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;
@@ -319,12 +319,12 @@ export function clothMaterial() {
 const GLOW = {
   window: 0xffb85c, rushlight: 0xffd98a, ember: 0xff6a2a,
   signal: 0xb48ce8, bell: 0xffe2a0, darkGlass: 0x14181c,
-  blood: 0xff2a1a, sigil: 0x9a4dff,
+  blood: 0xff2a1a, sigil: 0x9a4dff, pale: 0xa6d8ec,
 };
 // HDR gain: with the half-float pipeline (post.js) light sources
 // sit above white so they bloom. Dark glass stays dark.
 export const GLOW_HDR = { window: 1.35, rushlight: 2.0, ember: 2.6, signal: 2.0,
-  bell: 1.8, blood: 0.55, sigil: 2.4 };
+  bell: 1.8, blood: 0.55, sigil: 2.4, pale: 1.7 };
 export function glowMaterial(kind) {
   const key = 'glow|' + kind;
   // Unlit, double-sided, untonemapped: emissive marks (sigils,

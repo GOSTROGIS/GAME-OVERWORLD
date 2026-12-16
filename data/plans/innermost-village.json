@@ -1,0 +1,109 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "body-architecture",
+    "steampunk"
+  ],
+  "quarters": [
+    {
+      "faction": "charnel_night",
+      "name": "The Innermost Village",
+      "radius": 320,
+      "anchors": [
+        {
+          "t": "recreation",
+          "k": "camp_site",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "civic",
+          "k": "place_of_worship",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "historic",
+          "k": "memorial",
+          "point": true,
+          "pick": "nearest-spawn"
+        }
+      ],
+      "hero": "wing_canopy",
+      "recipe": [
+        [
+          "fold_shrine",
+          9,
+          "hero",
+          19,
+          25,
+          "hero"
+        ],
+        [
+          "night_post",
+          10,
+          "hero",
+          28,
+          170,
+          "road"
+        ],
+        [
+          "nursery_wall",
+          3,
+          "hero",
+          26,
+          80,
+          "road"
+        ],
+        [
+          "limb_rack",
+          4,
+          "hero",
+          24,
+          95,
+          "road"
+        ],
+        [
+          "reed_press",
+          3,
+          "hero",
+          30,
+          120,
+          "road"
+        ],
+        [
+          "copy_desk",
+          3,
+          "group:reed_press",
+          4,
+          10,
+          "road"
+        ],
+        [
+          "fold_shrine",
+          6,
+          "group:nursery_wall",
+          3,
+          10,
+          "road"
+        ],
+        [
+          "limb_rack",
+          3,
+          "group:nursery_wall",
+          4,
+          12,
+          "road"
+        ],
+        [
+          "night_post",
+          4,
+          "group:limb_rack",
+          6,
+          20,
+          "road"
+        ]
+      ]
+    }
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4
+}
