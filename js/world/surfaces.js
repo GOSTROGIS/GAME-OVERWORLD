@@ -90,6 +90,12 @@ export const SURFACES = {
                          emissive: 0xff4a1a, glow: 2.4 },
   cold_seam:           { tiling: 1, rough: 0.6, fallback: 0x0c1418, maps: [],
                          emissive: 0x9cc8e6, glow: 1.3 },
+  // The Black Signal's two ribbons: cyan brings the distant hands in,
+  // fuchsia carries the audience's commands back.
+  cyan_seam:           { tiling: 1, rough: 0.6, fallback: 0x061418, maps: [],
+                         emissive: 0x2ad8e8, glow: 1.8 },
+  fuchsia_seam:        { tiling: 1, rough: 0.6, fallback: 0x18060e, maps: [],
+                         emissive: 0xff2a8a, glow: 1.8 },
   // Rusty ferrous / steampunk kit (Rivet Hospice, Black Kiln Compact).
   heavy_rust:          { tiling: 1.6, rough: 0.95, fallback: 0x74452c, metal: 0.12 },
   tarnished_brass:     { tiling: 1.2, rough: 0.5,  fallback: 0x8a743f, metal: 0.45 },
@@ -828,6 +834,22 @@ export const FACTION_STYLE = {
     ridge: ['salt_cone', 'salt_heap'], gable: ['tasting_spoons'],
     growth: { sedge: [[0.70, 0.68, 0.58], [0.64, 0.62, 0.52], [0.74, 0.70, 0.60]],
       mix: [0.03, 0.10, 0.05, 0.03, 0.06], rings: 0.012, deadFireweed: true } },
+  // Mirror-Salt Court, the Witnesses' side: salt-white render and stone,
+  // a glaring pane on each ridge, an oath mirror on each gable. Salt
+  // pan: sparse bleached sedge, almost nothing in flower.
+  glass_witnesses: { pool: [['salt_white_stone', 0.4], ['dilapidated_plaster', 0.75], ['ruined_stone', 1.0]],
+    accent: 'tarnished_brass', accentP: 0.05, roof: null,
+    ridge: ['salt_pane', 'salt_pane_glow'], gable: ['oath_mirror', 'oath_mirror_glow'],
+    growth: { sedge: [[0.78, 0.76, 0.66], [0.72, 0.70, 0.62], [0.82, 0.78, 0.68]],
+      mix: [0.02, 0.05, 0.04, 0.02, 0.05], rings: 0.008, deadFireweed: true } },
+  // Mirror-Salt Theatre, the Signal's side: black metal, obsidian and
+  // spalling concrete, a horn mast on each ridge and the two ribbons on
+  // each gable. Burnt pan: grey sedge, bramble and bonecap.
+  black_signal: { pool: [['blackened_metal', 0.35], ['spalling_concrete', 0.7], ['ruined_stone', 1.0]],
+    accent: 'neon_trim', accentP: 0.06, roof: null,
+    ridge: ['signal_horn'], gable: ['ribbon_cyan', 'ribbon_fuchsia'],
+    growth: { sedge: [[0.52, 0.52, 0.48], [0.46, 0.46, 0.44], [0.58, 0.56, 0.50]],
+      mix: [0.02, 0.04, 0.05, 0.10, 0.10], rings: 0.02, deadFireweed: true } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

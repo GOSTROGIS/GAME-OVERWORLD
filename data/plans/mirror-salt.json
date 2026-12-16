@@ -1,0 +1,149 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "pane",
+    "steampunk"
+  ],
+  "quarters": [
+    {
+      "faction": "glass_witnesses",
+      "name": "The Pane Court",
+      "radius": 300,
+      "anchors": [
+        {
+          "t": "civic",
+          "k": "townhall",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "civic",
+          "k": "post_office",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        }
+      ],
+      "hero": "pane_court",
+      "recipe": [
+        [
+          "witness_pane",
+          6,
+          "hero",
+          14,
+          22,
+          "hero"
+        ],
+        [
+          "witness_pane",
+          8,
+          "hero",
+          26,
+          200,
+          "road"
+        ],
+        [
+          "shorthand_desk",
+          2,
+          "hero",
+          20,
+          120,
+          "road"
+        ],
+        [
+          "silversmith_bench",
+          2,
+          "hero",
+          20,
+          130,
+          "road"
+        ],
+        [
+          "mirror_cabinet",
+          2,
+          "hero",
+          20,
+          130,
+          "road"
+        ]
+      ]
+    },
+    {
+      "faction": "black_signal",
+      "name": "The Pane Theatre",
+      "radius": 300,
+      "anchors": [
+        {
+          "t": "landuse",
+          "k": "industrial",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "landuse",
+          "k": "commercial",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        }
+      ],
+      "hero": "pane_theatre",
+      "recipe": [
+        [
+          "ribbon_mast",
+          4,
+          "hero",
+          14,
+          22,
+          "hero"
+        ],
+        [
+          "ribbon_mast",
+          8,
+          "hero",
+          26,
+          200,
+          "road"
+        ],
+        [
+          "conductor_podium",
+          2,
+          "hero",
+          18,
+          120,
+          "road"
+        ],
+        [
+          "singing_cage",
+          2,
+          "hero",
+          18,
+          130,
+          "road"
+        ],
+        [
+          "hand_rig",
+          2,
+          "hero",
+          18,
+          130,
+          "road"
+        ],
+        [
+          "signature_ledger",
+          2,
+          "hero",
+          16,
+          110,
+          "road"
+        ]
+      ]
+    }
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4
+}

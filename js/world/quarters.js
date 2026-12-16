@@ -11,7 +11,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { surfaceMaterial, fallbackTiling } from './materials.js?v=32';
+import { surfaceMaterial, fallbackTiling } from './materials.js?v=33';
 import { settle, checkPlacements, footprint } from './clash.js?v=1';
 import { roundedBox, softCylinder, lathe } from './shapes.js?v=1';
 
@@ -19,12 +19,12 @@ const DEG = Math.PI / 180;
 
 export async function loadQuarters(slug) {
   try {
-    const r = await fetch(`data/quarters/${slug}.json?v=15`);
+    const r = await fetch(`data/quarters/${slug}.json?v=16`);
     if (!r.ok) return null;
     const q = await r.json();
     const pieces = {};
     for (const k of q.kits || ['steampunk']) {
-      const kr = await fetch(`data/kits/${k}.json?v=16`);
+      const kr = await fetch(`data/kits/${k}.json?v=17`);
       if (kr.ok) Object.assign(pieces, (await kr.json()).pieces);
     }
     const design = await fetch('data/faction-design.json?v=2')

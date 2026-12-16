@@ -23,12 +23,12 @@ import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, glowPaneMaterial, clothMaterial,
   softDiscTexture, wireMaterial,
-} from './materials.js?v=32';
+} from './materials.js?v=33';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=39';
+} from './surfaces.js?v=40';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1482,6 +1482,27 @@ const ORNAMENT_KINDS = {
     const b = roundedBox(0.05, 0.42, 0.03, 0.012); b.rotateZ(-0.6); b.translate(0, 0, 0.52);
     return [merge([a, b]), surfaceMaterial('tarnished_brass', { vertexColors: false })];
   },
+  // Glass Witnesses: a small salt-framed pane on the ridge, its face
+  // glaring pale, and an oath mirror on the gable.
+  salt_pane: () => {
+    const f = roundedBox(0.34, 0.44, 0.06, 0.015); f.translate(0, 0.24, 0);
+    return [f, surfaceMaterial('salt_white_stone', { vertexColors: false })];
+  },
+  salt_pane_glow: () => { const g = new THREE.PlaneGeometry(0.26, 0.34); g.translate(0, 0.24, 0.035); return [g, glowMaterial('pale')]; },
+  oath_mirror: () => {
+    const f = softCylinder(0.22, 0.22, 0.05, 16, 0.01); f.rotateX(Math.PI / 2); f.translate(0, 0, 0.5);
+    return [f, surfaceMaterial('salt_white_stone', { vertexColors: false })];
+  },
+  oath_mirror_glow: () => { const g = new THREE.CircleGeometry(0.17, 16); g.translate(0, 0, 0.53); return [g, glowMaterial('pale')]; },
+  // Black Signal: a black horn mast on the ridge, and the two ribbons,
+  // cyan and fuchsia, hung down the gable.
+  signal_horn: () => {
+    const m = softCylinder(0.03, 0.035, 0.6, 8, 0.01); m.translate(0, 0.3, 0);
+    const h = new THREE.ConeGeometry(0.09, 0.2, 10); h.rotateZ(Math.PI / 2); h.translate(0.08, 0.56, 0);
+    return [merge([m, h]), surfaceMaterial('blackened_metal', { vertexColors: false })];
+  },
+  ribbon_cyan: () => { const g = new THREE.PlaneGeometry(0.06, 0.8); g.translate(-0.08, -0.35, 0.5); return [g, glowMaterial('cyan')]; },
+  ribbon_fuchsia: () => { const g = new THREE.PlaneGeometry(0.06, 0.8); g.translate(0.08, -0.35, 0.5); return [g, glowMaterial('fuchsia')]; },
 };
 function buildOrnaments(orn) {
   const g = new THREE.Group();

@@ -70,7 +70,7 @@ for (const file of fs.readdirSync(path.join(ROOT, 'data/quarters'))) {
 // reach the ground. A part hanging in the air fails here, not in a
 // screenshot. Bounds come from size/at, and a tilted part takes the
 // sphere around it (generous, so only real gaps fail).
-const GLOWING = new Set(['ember_seam', 'cold_seam', 'neon_trim']);
+const GLOWING = new Set(['ember_seam', 'cold_seam', 'neon_trim', 'cyan_seam', 'fuchsia_seam']);
 const unsupported = [];
 for (const kit of fs.readdirSync(path.join(ROOT, 'data/kits')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5))) {
   const pieces = JSON.parse(fs.readFileSync(path.join(ROOT, `data/kits/${kit}.json`), 'utf8')).pieces;
