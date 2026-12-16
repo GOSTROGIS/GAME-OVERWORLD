@@ -210,11 +210,18 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   ok(shader.uniforms.uTiling.value.x === S.SURFACES.grass.tiling, 'tiling uniform seeded');
   // hillside: splat sharpened + rock macro breakup, or the east
   // hill mips to a smooth olive-tan mean-colour wash from town
-  ok(shader.fragmentShader.includes('pow(hmW, vec4(3.0))'), 'splat blend sharpened');
-  ok(shader.fragmentShader.includes('step(0.455, hmRockDrive)')
-     && shader.fragmentShader.includes('(vSplat.z - 0.60) * 0.50')
+  ok(shader.fragmentShader.includes('pow(hmW, vec4(2.2))'), 'splat blend sharpened');
+  ok(shader.fragmentShader.includes('(vSplat.z - 0.60) * 0.50')
      && shader.fragmentShader.includes('hmForestShare'),
-    'rock drive centred (not saturated), grass redistributed, hard edges');
+    'rock drive centred (not saturated), grass redistributed');
+  // Blended edges (Dec 2026): height-blended, derivative-widened
+  // transitions. No hard step() and no Worley cell hash may return,
+  // they rendered as jagged one-pixel edges.
+  ok(shader.fragmentShader.includes('fwidth(hmRockH)')
+     && shader.fragmentShader.includes('fwidth(hmDeadD)'), 'terrain edges widen with fwidth');
+  ok(!/[^h]step\(/.test(shader.fragmentShader.replace(/smoothstep\(/g, '')),
+    'no hard step() edges in the terrain shader');
+  ok(!shader.fragmentShader.includes('hmCellHash(vGroundUv'), 'no Worley cell edges in patch mask');
   ok(shader.fragmentShader.includes('hmPatch') && shader.fragmentShader.includes('hmStrata'),
     'rock patch + strata breakup in shader');
   ok(shader.fragmentShader.includes('hmRockMacro'), 'rock macro breakup in shader');
@@ -222,8 +229,13 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
      && S.SURFACES.thatch.tiling >= 4 && S.SURFACES.roof_tin.tiling >= 3.5,
     'roof/rock tiles sized to read at distance');
   const water = M.waterMaterial();
-  ok(water.transparent && water.roughness < 0.3, 'water material');
-  M.updateWater(10); // no texture yet: must not throw
+  ok(water.transparent && water.uniforms.uTime && water.uniforms.uHeight, 'water material');
+  M.updateWater(10); // no ground baked yet: must not throw
+  ok(water.uniforms.uTime.value === 10, 'water clock advances');
+  // shoreline blends: alpha comes from depth, zero at the waterline
+  ok(/alpha = mix\(0\.0, [0-9.]+, smoothstep\(0\.0/.test(water.fragmentShader), 'shore alpha fades to zero');
+  M.setWaterGround((x, y) => 100 + x * 0.01, { x0: 0, y0: 0, x1: 100, y1: 100 }, 100.5, 9);
+  ok(water.uniforms.uHasHeight.value === 1 && water.uniforms.uHRes.value === 9, 'ground baked for depth');
   const status = M.textureStatus();
   ok(status.failed.length > 0 && status.loaded.length === 0,
     'headless loads fail soft, remembered once');
@@ -450,14 +462,16 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
 // charred underlay, gap lights, horn span, fog at 100-200 m.
 {
   const blood = M.glowMaterial('blood');
-  ok(blood.color.r > 0.9 && blood.color.g < 0.25 && blood.color.b < 0.25,
-     'blood glow saturated red');
+  // Smouldering, not neon: dim and saturated red.
+  ok(blood.color.r > 0.4 && blood.color.g < blood.color.r * 0.25
+     && blood.color.b < blood.color.r * 0.25, 'blood glow saturated red, smouldering');
   ok(blood.side === 2 && blood.toneMapped === false,
      'glow double-sided + untonemapped (emissive reads)');
-  ok(M.fogFactorAt(150) > 0.45 && M.fogFactorAt(150) < 0.65,
-     `fog at 150 m ${(M.fogFactorAt(150) * 100).toFixed(0)}%`);
-  ok(M.fogFactorAt(200) > 0.65 && M.fogFactorAt(100) > 0.22
-     && M.fogFactorAt(45) < 0.08, 'fog closes 100-200 m, street clear');
+  // Dec 2026: no opaque background haze. Distance reads, the air
+  // still closes before the edge of the world.
+  ok(M.fogFactorAt(200) < 0.25, `fog at 200 m ${(M.fogFactorAt(200) * 100).toFixed(0)}%`);
+  ok(M.fogFactorAt(1000) < 0.7, 'hills at 1 km keep their silhouette');
+  ok(M.fogFactorAt(3500) > 0.93, 'air closes before the world edge');
   { // sky pale enough for dark smoke/horns to silhouette
     const c = M.NOXIOUS_AIR.color;
     const lum = (0.2126 * (c >> 16 & 255) + 0.7152 * (c >> 8 & 255)
@@ -586,14 +600,9 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
      `horn tube height ${(Math.max(...hy2) - Math.min(...hy2)).toFixed(2)} m`);
   ok(Math.max(...hx) - Math.min(...hx) > 2,
      'horn tube span in world x');
+  // Dec 2026: fog-bank billboards removed (opaque background haze).
   const banks = flat.filter(m => m.userData.surface === 'fogbank');
-  ok(banks.length >= 27 && banks.every(m => m.isSprite
-     && m.material.transparent && m.material.depthWrite === false
-     && m.frustumCulled === false && m.renderOrder === 6),
-     `fog bank sprites, no rectangles (${banks.length})`);
-  ok(banks.every(m => m.userData.bankOpacity >= 0.5
-     && m.material.color.g > 0.55 && m.scale.x > 8 && m.scale.y > 6),
-     'fog sprites pale, metre-sized, strong against the sky');
+  ok(banks.length === 0, `no fog-bank billboards (${banks.length})`);
   ok(Math.hypot(h.glow.proj.x - h.sigil.proj.x,
                 h.glow.proj.y - h.sigil.proj.y) >= 0.3,
      'glow arch clear of sigil in frame');

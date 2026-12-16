@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { hash2, SURFACES } from './surfaces.js?v=18';
-import { propSurfaceMaterial } from './materials.js?v=18';
+import { propSurfaceMaterial } from './materials.js?v=20';
 
 export const ASSETS_BASE = 'https://gostrogis.github.io/HOLLOW-MARCH-ASSETS/';
 

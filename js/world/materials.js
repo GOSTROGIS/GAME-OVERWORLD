@@ -114,6 +114,59 @@ function loadMap(surface, map, scaleSurface, onReady, repeatMode = 'tile') {
   applyRepeat(entry);
 }
 
+
+// Anti-tiling for every building and prop surface: a second sample
+// of the same map, rotated and rescaled, blended in over world-space
+// noise, plus a slow brightness drift. A wall can no longer show the
+// same brick tile repeating in a grid (the PS2 look).
+export function antiTile(mat, key = '') {
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying vec3 vAtWorld;\n' + sh.vertexShader.replace(
+      '#include <project_vertex>', `#include <project_vertex>
+      vec4 atW = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        atW = instanceMatrix * atW;
+      #endif
+      vAtWorld = (modelMatrix * atW).xyz;`);
+    sh.fragmentShader = `varying vec3 vAtWorld;
+      float atH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float atN(vec2 p) {
+        vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(atH(i), atH(i + vec2(1, 0)), u.x), mix(atH(i + vec2(0, 1)), atH(i + vec2(1, 1)), u.x), u.y);
+      }
+    ` + sh.fragmentShader.replace('#include <map_fragment>', `
+      #ifdef USE_MAP
+        vec4 at1 = texture2D(map, vMapUv);
+        vec2 atUv2 = mat2(0.80, -0.60, 0.60, 0.80) * vMapUv * 0.73 + vec2(0.37, 0.61);
+        vec4 at2 = texture2D(map, atUv2);
+        float atL1 = dot(at1.rgb, vec3(0.333)), atL2 = dot(at2.rgb, vec3(0.333));
+        at2.rgb *= atL1 / max(atL2, 0.02) * 0.35 + 0.65;   // keep value, swap pattern
+        // third sample, other rotation and scale: three patterns
+        // interleaved by world noise read as one irregular surface
+        vec2 atUv3 = mat2(-0.42, 0.91, -0.91, -0.42) * vMapUv * 1.31 + vec2(0.13, 0.29);
+        vec4 at3 = texture2D(map, atUv3);
+        at3.rgb *= atL1 / max(dot(at3.rgb, vec3(0.333)), 0.02) * 0.35 + 0.65;
+        vec2 atP = vAtWorld.xz * 0.17 + vAtWorld.y * 0.13;
+        float atW = smoothstep(0.30, 0.70, atN(atP));
+        float atW3 = smoothstep(0.38, 0.72, atN(atP * 1.7 + 11.3));
+        vec4 sampledDiffuseColor = mix(mix(at1, at2, atW), at3, atW3 * 0.8);
+        sampledDiffuseColor.rgb *= 0.78 + 0.44 * atN(vAtWorld.xz * 0.031 + vAtWorld.y * 0.017 + 5.0);
+        // Weathering: rain streaks, long in y and thin across, with a
+        // damp green-black stain pooled in the darkest runs.
+        float atAlong = dot(vAtWorld.xz, vec2(0.7071)) + vAtWorld.x * 0.3;
+        float atSt = atN(vec2(atAlong * 2.4, vAtWorld.y * 0.085))
+                   * 0.7 + atN(vec2(atAlong * 6.1, vAtWorld.y * 0.21)) * 0.3;
+        float atStreak = smoothstep(0.52, 0.86, atSt);
+        sampledDiffuseColor.rgb *= 1.0 - atStreak * 0.30;
+        sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,
+          sampledDiffuseColor.rgb * vec3(0.62, 0.70, 0.52), atStreak * 0.45);
+        diffuseColor *= sampledDiffuseColor;
+      #endif`);
+  };
+  mat.customProgramCacheKey = () => 'antitile' + key;
+  return mat;
+}
+
 // One shared MeshStandardMaterial per surface. Vertex colours are
 // light tints (builders bake them); material.color is the flat
 // fallback tone and goes white the moment the diffuse lands, so
@@ -137,6 +190,7 @@ export function surfaceMaterial(name, { vertexColors = true, ao = true } = {}) {
       : {}),
     ...(surf.emissive ? { emissive: surf.emissive, emissiveIntensity: 0.0 } : {}),
   });
+  if (name !== 'grime_mold_decal') antiTile(mat, name);
   matCache.set(key, mat);
   const base = surf.base ?? name;
   const maps = surf.maps ?? ['diff', 'nor', 'rough', 'ao'];
@@ -177,6 +231,7 @@ export function propSurfaceMaterial(name) {
     metalness: surf.metal ?? 0, envMapIntensity: 0.4,
     ...(surf.emissive ? { emissive: surf.emissive, emissiveIntensity: 0 } : {}),
   });
+  antiTile(mat, 'prop:' + name);
   matCache.set(key, mat);
   const base = surf.base ?? name;
   const maps = surf.maps ?? ['diff', 'nor', 'rough', 'ao'];
@@ -224,7 +279,7 @@ export function addSway(mat, amp) {
 export function canopyMaterial() {
   if (!matCache.has('canopy')) matCache.set('canopy', addSway(
     new THREE.MeshStandardMaterial({
-      color: 0xffffff, roughness: 1, flatShading: true, envMapIntensity: 0.35 }),
+      color: 0xffffff, roughness: 0.95, vertexColors: true, envMapIntensity: 0.35 }),
     0.045));
   return matCache.get('canopy');
 }
@@ -252,6 +307,10 @@ const GLOW = {
   signal: 0xb48ce8, bell: 0xffe2a0, darkGlass: 0x14181c,
   blood: 0xff2a1a, sigil: 0x9a4dff,
 };
+// HDR gain: with the half-float pipeline (post.js) light sources
+// sit above white so they bloom. Dark glass stays dark.
+export const GLOW_HDR = { window: 1.35, rushlight: 2.0, ember: 2.6, signal: 2.0,
+  bell: 1.8, blood: 0.55, sigil: 2.4 };
 export function glowMaterial(kind) {
   const key = 'glow|' + kind;
   // Unlit, double-sided, untonemapped: emissive marks (sigils,
@@ -259,8 +318,8 @@ export function glowMaterial(kind) {
   // saturation from any street angle. ACES + front-side culling
   // audited as absent — matte, washed, or culled entirely.
   if (!matCache.has(key)) matCache.set(key,
-    new THREE.MeshBasicMaterial({ color: GLOW[kind] ?? 0xffffff,
-      side: THREE.DoubleSide, toneMapped: false }));
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(GLOW[kind] ?? 0xffffff)
+      .multiplyScalar(GLOW_HDR[kind] ?? 1), side: THREE.DoubleSide, toneMapped: false }));
   return matCache.get(key);
 }
 
@@ -309,14 +368,89 @@ export function softDiscTexture() {
 // near-black by 25 s; grade is reasserted every frame in
 // main.js so nothing can drift it to night. Pale enough that
 // near-black smoke/horns silhouette hard against it.
-export const NOXIOUS_AIR = { color: 0xb2cc98, density: 0.0060 };
-export const fogFactorAt = d =>
-  1 - Math.exp(-((NOXIOUS_AIR.density * d) ** 2));
+// Air (Dec 2026): plain exponential, not exp2. The old exp2 0.0060
+// was 76% opaque at 200 m and read as an opaque wall of haze. Now
+// 200 m ~16%, 500 m ~36%, 1 km ~59%, 3 km ~93%: distant hills and
+// towns keep their silhouettes, and the air still closes before the
+// edge of the world.
+export const NOXIOUS_AIR = { color: 0xb2cc98, density: 0.0009 };
+// Every built-in material shares this curve (scene.fog is FogExp2,
+// its chunk is swapped for the exponential form here, once).
+if (THREE.ShaderChunk && THREE.ShaderChunk.fog_fragment) {
+  THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
+    #ifdef FOG_EXP2
+      float fogFactor = 1.0 - exp( - fogDensity * vFogDepth );
+    #else
+      float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
+    #endif
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
+  #endif`;
+}
+
+// Soft particles for mist, wisps and embers. Each point is an
+// analytic gaussian (no texture, so no banding rings), sized in
+// metres, fading in from a near distance so nothing pops against the
+// lens, and mixed into the noxious air by the same exp2 fog. Per-point
+// colour and size come from attributes (aColor, aSize, aAlpha).
+// additive: glowing things (wisps, embers) add light and feed bloom.
+export function softPointsMaterial({ additive = false, nearFade = 4,
+                                     opacity = 1, hdr = 1, core = 0 } = {}) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    uniforms: {
+      uOpacity: { value: opacity }, uNearFade: { value: nearFade },
+      uHdr: { value: hdr }, uCore: { value: core },
+      uFogColor: { value: new THREE.Color(NOXIOUS_AIR.color) },
+      uFogDensity: { value: NOXIOUS_AIR.density },
+      uScale: { value: 600 },
+    },
+    vertexShader: /* glsl */`
+      attribute vec3 aColor;
+      attribute float aSize;
+      attribute float aAlpha;
+      uniform float uScale, uNearFade;
+      varying vec3 vColor;
+      varying float vAlpha, vDist;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vDist = -mv.z;
+        vColor = aColor;
+        vAlpha = aAlpha * smoothstep(uNearFade * 0.4, uNearFade, vDist);
+        gl_PointSize = clamp(aSize * uScale / max(vDist, 0.1), 0.0, 512.0);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */`
+      uniform float uOpacity, uHdr, uCore, uFogDensity;
+      uniform vec3 uFogColor;
+      varying vec3 vColor;
+      varying float vAlpha, vDist;
+      void main() {
+        vec2 q = gl_PointCoord * 2.0 - 1.0;
+        float r2 = dot(q, q);
+        if (r2 > 1.0) discard;
+        float a = exp(-r2 * 4.0) - 0.0183;          // gaussian, zero at rim
+        a += uCore * exp(-r2 * 40.0);                 // bright heart
+        a *= vAlpha * uOpacity;
+        float fog = 1.0 - exp(-uFogDensity * max(vDist, 0.0));
+        vec3 c = vColor * uHdr;
+        c = mix(c, uFogColor, fog);
+        a *= 1.0 - fog * 0.85;
+        gl_FragColor = vec4(c, a);
+      }`,
+  });
+}
+// Point size uniform tracks the viewport so points stay metre-sized.
+export function syncPointScale(mat, renderer, camera) {
+  const h = renderer.getDrawingBufferSize(new THREE.Vector2()).y;
+  mat.uniforms.uScale.value = h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+}
+export const fogFactorAt = d => 1 - Math.exp(-NOXIOUS_AIR.density * d);
 export function flickerGlow(t) {
   swayTime.value = t;
   const set = (kind, f) => {
     const m = matCache.get('glow|' + kind);
-    if (m) m.color.setHex(GLOW[kind]).multiplyScalar(f);
+    if (m) m.color.setHex(GLOW[kind]).multiplyScalar(f * (GLOW_HDR[kind] ?? 1));
   };
   set('window', 0.92 + 0.08 * Math.sin(t * 7.3) * Math.sin(t * 3.1));
   set('rushlight', 0.88 + 0.16 * Math.sin(t * 11.0 + Math.sin(t * 5.7) * 2));
@@ -327,7 +461,7 @@ export function flickerGlow(t) {
   set('sigil', 0.5 + 0.9 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.8), 3));
   const lamp = matCache.get('lantern');
   if (lamp) lamp.color.setHex(0xffc46b)
-    .multiplyScalar(0.9 + 0.14 * Math.sin(t * 9.1 + Math.sin(t * 4.3)));
+    .multiplyScalar(2.0 * (0.9 + 0.14 * Math.sin(t * 9.1 + Math.sin(t * 4.3))));
 }
 
 // ---- Water: standard material, scrolling borrowed normal ----
@@ -335,22 +469,145 @@ export function flickerGlow(t) {
 // scrolled slowly and kept faint, gives sun glint and movement.
 // Its own texture instance (repeatMode 'free') so scrolling never
 // disturbs the cliff material. UVs are baked metres/26.
-let waterTex = null;
+// ---- Water (Dec 2026): a real surface, not a tinted plane ----
+// Layered wind waves give the normal, the sky dome (sky.js colours)
+// is reflected with Schlick fresnel, the sun leaves an HDR glint
+// that blooms, and the true depth under each pixel (terrain height
+// texture baked from the ground truth) drives murk colour, shoreline
+// foam and alpha. Alpha reaches zero at the waterline, so banks
+// blend into the water instead of ending in a cut edge.
+export const WATER = Object.freeze({
+  shallow: 0x4a5a3c, deep: 0x0c1c18, foam: 0xd6dfc4,
+  horizon: 0xb2cc98, zenith: 0x5d6e57, sunColor: 0xfff0c8,
+});
+let waterMat = null;
+const waterUniforms = {
+  uTime: { value: 0 },
+  uHeight: { value: null }, uHasHeight: { value: 0 },
+  uHBounds: { value: new THREE.Vector4(0, 0, 1, 1) },   // x0, y0(north), x1, y1
+  uWaterLevel: { value: 0 }, uHRes: { value: 2 },
+  uSunDir: { value: new THREE.Vector3(-0.5 / 0.862, 0.62 / 0.862, -0.33 / 0.862) },
+  uShallow: { value: new THREE.Color(WATER.shallow) },
+  uDeep: { value: new THREE.Color(WATER.deep) },
+  uFoam: { value: new THREE.Color(WATER.foam) },
+  uHorizon: { value: new THREE.Color(WATER.horizon) },
+  uZenith: { value: new THREE.Color(WATER.zenith) },
+  uSunColor: { value: new THREE.Color(WATER.sunColor) },
+  uFogColor: { value: new THREE.Color(NOXIOUS_AIR.color) },
+  uFogDensity: { value: NOXIOUS_AIR.density },
+};
 export function waterMaterial() {
-  if (matCache.has('water')) return matCache.get('water');
-  const mat = new THREE.MeshStandardMaterial({
-    color: 0x14382e, transparent: true, opacity: 0.9,
-    roughness: 0.08, metalness: 0.05, envMapIntensity: 1.1,
+  if (waterMat) return waterMat;
+  waterMat = new THREE.ShaderMaterial({
+    uniforms: waterUniforms, transparent: true, depthWrite: false,
+    vertexShader: /* glsl */`
+      varying vec3 vW;
+      void main() {
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        vW = w.xyz;
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    fragmentShader: /* glsl */`
+      uniform float uTime, uHasHeight, uWaterLevel, uFogDensity;
+      uniform sampler2D uHeight;
+      uniform vec4 uHBounds;
+      uniform vec3 uSunDir, uShallow, uDeep, uFoam, uHorizon, uZenith, uSunColor, uFogColor;
+      varying vec3 vW;
+      float h21(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+      float vn(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y); }
+      uniform float uHRes;
+      // Manual bilinear over a nearest-filtered float texture (float
+      // linear filtering is not guaranteed on every GPU).
+      float groundRel(vec2 uv) {
+        vec2 g = uv * (uHRes - 1.0);
+        vec2 i = floor(g), f = g - i;
+        float px = 1.0 / uHRes;
+        vec2 c = (i + 0.5) * px;
+        float a = texture2D(uHeight, c).r, b = texture2D(uHeight, c + vec2(px, 0.0)).r;
+        float d = texture2D(uHeight, c + vec2(0.0, px)).r, e = texture2D(uHeight, c + vec2(px, px)).r;
+        return mix(mix(a, b, f.x), mix(d, e, f.x), f.y);
+      }
+      // height field of the surface: four directional swells + ripple noise
+      float surf(vec2 p) {
+        float t = uTime;
+        float h = 0.0;
+        h += sin(dot(p, vec2(0.31, 0.12)) + t * 0.9) * 0.060;
+        h += sin(dot(p, vec2(-0.18, 0.37)) + t * 1.3) * 0.045;
+        h += sin(dot(p, vec2(0.71, -0.52)) + t * 2.1) * 0.022;
+        h += sin(dot(p, vec2(-0.93, -0.81)) + t * 2.9) * 0.012;
+        h += (vn(p * 1.7 + vec2(t * 0.35, t * 0.21)) - 0.5) * 0.05;
+        h += (vn(p * 4.3 - vec2(t * 0.6, -t * 0.4)) - 0.5) * 0.02;
+        return h;
+      }
+      void main() {
+        vec2 p = vW.xz;
+        float e = 0.08;
+        float hx = surf(p + vec2(e, 0.0)) - surf(p - vec2(e, 0.0));
+        float hz = surf(p + vec2(0.0, e)) - surf(p - vec2(0.0, e));
+        vec3 n = normalize(vec3(-hx / (2.0 * e), 1.0, -hz / (2.0 * e)));
+        vec3 toCam = cameraPosition - vW;
+        float dist = length(toCam);
+        vec3 V = toCam / dist;
+        // calm the normal with distance so far water does not shimmer
+        n = normalize(mix(n, vec3(0.0, 1.0, 0.0), smoothstep(40.0, 260.0, dist)));
+        float ndv = max(dot(n, V), 0.0);
+        float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+        vec3 R = reflect(-V, n);
+        vec3 sky = mix(uHorizon, uZenith, smoothstep(0.02, 0.7, max(R.y, 0.0)));
+        float spec = pow(max(dot(R, normalize(uSunDir)), 0.0), 260.0) * 6.0
+                   + pow(max(dot(R, normalize(uSunDir)), 0.0), 18.0) * 0.12;
+        // depth under this pixel, world y-north = -z
+        float depth = 3.0;
+        if (uHasHeight > 0.5) {
+          vec2 uv = vec2((p.x - uHBounds.x) / (uHBounds.z - uHBounds.x),
+                         (-p.y - uHBounds.y) / (uHBounds.w - uHBounds.y));
+          if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))))
+            depth = -groundRel(uv);
+        }
+        depth = max(depth, 0.0);
+        float murk = 1.0 - exp(-depth * 0.45);
+        vec3 body = mix(uShallow, uDeep, murk);
+        body *= 0.75 + 0.25 * max(dot(n, normalize(uSunDir)), 0.0);
+        vec3 col = mix(body, sky, fres * 0.85) + uSunColor * spec;
+        // shoreline foam: broken, drifting, strongest in the first 0.5 m
+        float fn = vn(p * 2.2 + vec2(uTime * 0.25, -uTime * 0.18)) * 0.6
+                 + vn(p * 6.0 - vec2(uTime * 0.5, uTime * 0.3)) * 0.4;
+        float foam = (1.0 - smoothstep(0.0, 0.55 + fn * 0.5, depth)) * smoothstep(0.35, 0.7, fn);
+        col = mix(col, uFoam, foam * 0.8);
+        float alpha = mix(0.0, 0.93, smoothstep(0.0, 0.35, depth));
+        alpha = max(alpha, foam * 0.85 * smoothstep(0.0, 0.08, depth));
+        alpha = max(alpha, fres * 0.6 * smoothstep(0.0, 0.2, depth));
+        float fog = 1.0 - exp(-uFogDensity * dist);
+        col = mix(col, uFogColor, fog);
+        gl_FragColor = vec4(col, alpha);
+      }`,
   });
-  matCache.set('water', mat);
-  loadMap('cliff_rock', 'nor', 'water', tex => {
-    waterTex = tex;
-    mat.normalMap = tex; mat.normalScale.set(0.22, 0.22); mat.needsUpdate = true;
-  }, 'free');
-  return mat;
+  (waterMat.userData ??= {}).surface = 'water';
+  return waterMat;
 }
-export function updateWater(tSeconds) {
-  if (waterTex) waterTex.offset.set(tSeconds * 0.006, tSeconds * 0.0045);
+// Bake the ground under the play square into a float texture so the
+// water shader knows its depth everywhere.
+export function setWaterGround(heightAt, bounds, waterLevel, n = 513) {
+  const data = new Float32Array(n * n);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const x = bounds.x0 + (bounds.x1 - bounds.x0) * c / (n - 1);
+    const y = bounds.y0 + (bounds.y1 - bounds.y0) * r / (n - 1);
+    data[r * n + c] = heightAt(x, y) - waterLevel;   // relative, metres
+  }
+  const tex = new THREE.DataTexture(data, n, n, THREE.RedFormat, THREE.FloatType);
+  tex.magFilter = tex.minFilter = THREE.NearestFilter;
+  waterUniforms.uHRes.value = n;
+  tex.needsUpdate = true;
+  waterUniforms.uHeight.value = tex;
+  waterUniforms.uHasHeight.value = 1;
+  waterUniforms.uHBounds.value.set(bounds.x0, bounds.y0, bounds.x1, bounds.y1);
+  waterUniforms.uWaterLevel.value = waterLevel;
+  return tex;
+}
+export function updateWater(tSeconds, sunDir) {
+  waterUniforms.uTime.value = tSeconds;
+  if (sunDir) waterUniforms.uSunDir.value.copy(sunDir);
 }
 
 // ---- Terrain: splat-blended standard material ----
@@ -510,14 +767,24 @@ export function terrainMaterial(waterLevel) {
             hmRot(vGroundUv, 0.35) / 19.0, -1.5).rgb,
             vec3(0.2126, 0.7152, 0.0722));
         float hmLumN = clamp((hmCliffLum - 0.447) * 2.2 + 0.5, 0.0, 1.0);
-        float hmMask = 0.46 * hmCellHash(vGroundUv / 16.0)
-                     + 0.16 * hmCellHash(vGroundUv / 7.0 + 31.7)
+        // Blended edges (Dec 2026): smooth noise, not Worley cell
+        // hashes. Cell hashes jump at borders and rendered as jagged
+        // one-pixel steps the player called rough. Structure now comes
+        // from the texture-luminance height blend below.
+        float hmMask = 0.46 * hmNoise(vGroundUv / 16.0)
+                     + 0.16 * hmNoise(vGroundUv / 7.0 + 31.7)
                      + 0.38 * mix(0.5, hmLumN, uHasCliffDiff);
         float hmPatch = hmMask;
         float hmRockDrive = 0.475 + (vSplat.z - 0.60) * 0.50
                       + (hmMask - 0.5) * 1.25
                       * smoothstep(0.03, 0.20, vSplat.z);
-        hmW.z = step(0.455, hmRockDrive)
+        // Height blend: rock wins where its texture is high (bright
+        // stone) and loses in its cracks, so the edge follows real
+        // detail. Width never drops below ~1.5 px (fwidth), so it
+        // cannot alias into stair steps at range.
+        float hmRockH = hmRockDrive + (hmCliffLum - 0.447) * 0.22 * uHasCliffDiff;
+        float hmEdge = max(0.028, fwidth(hmRockH) * 1.5);
+        hmW.z = smoothstep(0.455 - hmEdge, 0.455 + hmEdge, hmRockH)
               * (1.0 - vSplat.w * 0.85);
         float hmVeg = max(0.0, 1.0 - hmW.z - hmW.w);
         float hmForestShare = (vSplat.x + vSplat.y > 0.01)
@@ -527,7 +794,7 @@ export function terrainMaterial(waterLevel) {
         // Sharpen the blend: a linear mix of mip means reads
         // smooth olive-tan, not stone. A power curve lets the
         // dominant layer actually dominate.
-        hmW = pow(hmW, vec4(3.0));
+        hmW = pow(hmW, vec4(2.2));
         hmW /= max(hmW.x + hmW.y + hmW.z + hmW.w, 1e-5);
         float hmSandW = (1.0 - smoothstep(uWaterLevel + 0.3, uWaterLevel + 3.2, vGroundH))
                       * (1.0 - hmW.z);
@@ -540,12 +807,11 @@ export function terrainMaterial(waterLevel) {
         // itself the feathered wash inside the rock.
         float hmRockMacroRaw = hmNoise(vGroundUv / 23.0) * 0.55
                              + hmNoise(vGroundUv / 7.0) * 0.45;
-        float hmRockMacro = 0.45 + 1.05 * mix(hmRockMacroRaw,
-            floor(hmRockMacroRaw * 4.0) / 4.0 + 0.125, 0.75);
+        float hmRockMacro = 0.55 + 0.85 * hmRockMacroRaw;
         // Strata: crisp step bands, phase-warped hard and masked
         // by patch noise so they break up instead of reading as
         // smooth contour lines wrapping the hill.
-        float hmBand = step(0.0, sin(vGroundH * 0.85
+        float hmBand = smoothstep(-0.45, 0.45, sin(vGroundH * 0.85
             + hmNoise(vGroundUv / 17.0) * 7.0
             + hmNoise(vGroundUv / 5.0) * 2.0));
         float hmStrata = mix(1.0, 0.74 + 0.26 * hmBand,
@@ -573,12 +839,14 @@ export function terrainMaterial(waterLevel) {
                         * vec3(0.36, 0.42, 0.32);
         float hmDeadN = hmNoise(vGroundUv / 13.0) * 0.6
                       + hmNoise(vGroundUv / 4.5) * 0.4;
-        float hmDead = step(0.28, hmDeadN);
+        float hmDeadD = hmDeadN + (hmGrassLum - 0.38) * 0.25;
+        float hmDeadE = max(0.045, fwidth(hmDeadD) * 1.5);
+        float hmDead = smoothstep(0.28 - hmDeadE, 0.28 + hmDeadE, hmDeadD);
         hmGrassCol = mix(hmGrassCol, vec3(0.050, 0.042, 0.028)
           * (0.7 + 0.7 * hmNoise(vGroundUv / 3.0)), hmDead * 0.94);
         // Poisoned sheen patches: violet-green iridescence where
         // the blight noise runs highest.
-        float hmPoison = step(0.72, hmNoise(vGroundUv / 9.0 + 47.0));
+        float hmPoison = smoothstep(0.66, 0.80, hmNoise(vGroundUv / 9.0 + 47.0));
         hmGrassCol = mix(hmGrassCol, vec3(0.035, 0.075, 0.045),
                          hmPoison * 0.55);
         vec3 hmForestTex = texture2D(uForestDiff, hmRot(vGroundUv, 0.7) / uTiling.y).rgb;
@@ -599,6 +867,17 @@ export function terrainMaterial(waterLevel) {
         diffuseColor.rgb = hmAlbedo * hmMacro;
       `)
       .replace('#include <color_fragment>', '')
+      // Far ridges at grazing angles produced NaN (rendered as black
+      // dashes over the hills, and bloom spread them to a black
+      // frame). At that range fog owns the pixel anyway.
+      .replace('#include <fog_fragment>', `#include <fog_fragment>
+        if (any(isnan(gl_FragColor.rgb)) || any(isinf(gl_FragColor.rgb))) {
+          #ifdef USE_FOG
+            gl_FragColor.rgb = fogColor;
+          #else
+            gl_FragColor.rgb = vec3(0.4);
+          #endif
+        }`)
       .replace('#include <roughnessmap_fragment>', `
         float roughnessFactor = clamp(
             vSplat.x * 0.98 + vSplat.y * 1.0 + vSplat.z * 0.9 + vSplat.w * 0.55,

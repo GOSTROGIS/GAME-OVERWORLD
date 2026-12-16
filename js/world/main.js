@@ -10,10 +10,13 @@ import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
-import * as B from './builders.js?v=22';
+import * as B from './builders.js?v=24';
 import { initTextures, updateWater, textureStatus, flickerGlow,
-         NOXIOUS_AIR } from './materials.js?v=18';
-import { buildLife } from './life.js?v=14';
+         NOXIOUS_AIR, syncPointScale, setWaterGround } from './materials.js?v=20';
+import { buildLife } from './life.js?v=15';
+import { buildSky } from './sky.js?v=1';
+import { createPost } from './post.js?v=1';
+import { buildAmbient } from './ambient.js?v=2';
 import { planProps, loadProps } from './props.js?v=5';
 import { footprint as footprintOf } from './clash.js?v=1';
 import { networkCensus } from './networks.js?v=2';
@@ -68,6 +71,9 @@ async function boot() {
     : { x0: -R0, x1: R0, y0: -R0, y1: R0 };
   const groundTruth = new MeshSurface(region.heightAt, nearBounds, 257);
   const heightAt = (x, y) => groundTruth.heightAt(x, y);
+  // Water knows its true depth everywhere in the play square.
+  setWaterGround(heightAt, { x0: nearBounds.x0 ?? nearBounds.xMin, y0: nearBounds.y0 ?? nearBounds.yMin,
+    x1: nearBounds.x1 ?? nearBounds.xMax, y1: nearBounds.y1 ?? nearBounds.yMax }, cfg.waterLevel);
   // Foundations: a building stands on the LOWEST ground under its
   // footprint (walls run down into the slope, never float over it).
   const seatBuilding = b => {
@@ -128,7 +134,7 @@ async function boot() {
   // sun dulled to a bruised glow. Despair is the weather here.
   // Sky and fog share one sickly colour (materials.js
   // NOXIOUS_AIR): distance melts into the sky, no seam.
-  // Density 0.0060 fogs 100 m ~30%, 150 m ~56%, 200 m ~76%;
+  // Exponential air (materials.js NOXIOUS_AIR): 200 m ~16%, 1 km ~59%;
   // fog banks guarantee a distant layer in the first frame.
   scene.background = new THREE.Color(NOXIOUS_AIR.color);
   scene.fog = new THREE.FogExp2(NOXIOUS_AIR.color, NOXIOUS_AIR.density);
@@ -151,6 +157,9 @@ async function boot() {
   sun.shadow.normalBias = 0.5; // metre-scale scene, textured walls
   sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun, sun.target);
+  const sky = buildSky();
+  scene.add(sky.mesh);
+  const sunDir = new THREE.Vector3(-260, 380, -170).normalize();
   // GRADE LOCK: sickly pale dusk, permanently. No day cycle.
   // Sky audited muted green at load, near-black by 25 s — so
   // the grade is reasserted every frame; nothing (texture
@@ -268,6 +277,15 @@ async function boot() {
   const detail = buildDetail(ctx, sections, { touch });
   detail.buildAt(cfg.spawn.x, cfg.spawn.y);
   scene.add(detail.group);
+
+  // Ambient life: wisps, small animals, slag runnels from the kilns.
+  // Streams around the player in 40 m cells (ambient.js).
+  const ambientSources = quarters.accepted
+    .filter(p => p.piece === 'furnace_shrine' || p.piece === 'kiln_row')
+    .flatMap(p => (p.piece === 'furnace_shrine' ? [0.4, 3.5] : [1.57])
+      .map(a => ({ x: p.x, y: p.y, r: Math.max(p.w, p.d) / 2, seed: -p.yaw + a })));
+  const ambient = buildAmbient(ctx, { colliders, sources: ambientSources, touch });
+  scene.add(ambient.group);
 
   // ---- chunk streaming ----
   // Features are bucketed into 500 m chunks per system; chunk
@@ -505,7 +523,8 @@ async function boot() {
   });
   world.addSystem('life', (w, dt) => {
     if (!paused) { life.update(dt, w.time, player);
-                   detail.update(dt, w.time, player); }
+                   detail.update(dt, w.time, player);
+                   ambient.update(dt, w.time, player); }
     flickerGlow(w.time);
   });
   world.addSystem('hud', () => {
@@ -542,6 +561,8 @@ async function boot() {
     camera.aspect = box.clientWidth / box.clientHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(box.clientWidth, box.clientHeight);
+    post.setSize(box.clientWidth, box.clientHeight);
+    for (const m of pointMats) syncPointScale(m, renderer, camera);
   });
 
   hud.loading.classList.add('done');
@@ -559,6 +580,12 @@ async function boot() {
                       o[c.state] = (o[c.state] || 0) + 1;
                     return o;
                   } };
+  const post = createPost(renderer, scene, camera, { touch });
+  const pointMats = [...(life.pointMaterials || []), ...ambient.pointMaterials];
+  for (const m of pointMats) syncPointScale(m, renderer, camera);
+  window.__hm.ambient = ambient.counts;
+  window.__hm.ambientDebug = ambient.debug;
+  window.__hm.post = { bloom: !!post.bloom, smaa: !!post.smaa, composer: post.composer };
   let last = performance.now(), bob = 0;
   renderer.setAnimationLoop(now => {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -587,10 +614,11 @@ async function boot() {
       camera.position.y = Math.max(camera.position.y,
         heightAt(camera.position.x, -camera.position.z) + 0.6);
     applyGrade(); // locked dusk, every frame
-    updateWater(now / 1000);
+    updateWater(now / 1000, sunDir);
     sun.position.set(player.x - 260, player.h + 380, -player.y + 170);
     sun.target.position.set(player.x, player.h, -player.y);
-    renderer.render(scene, camera);
+    sky.update(now / 1000, camera, sunDir);
+    post.render(dt);
   });
 }
 

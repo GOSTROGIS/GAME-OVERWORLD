@@ -11,7 +11,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { surfaceMaterial, fallbackTiling } from './materials.js?v=18';
+import { surfaceMaterial, fallbackTiling } from './materials.js?v=20';
 import { settle, checkPlacements, footprint } from './clash.js?v=1';
 
 const DEG = Math.PI / 180;

@@ -21,7 +21,7 @@ import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, clothMaterial,
   softDiscTexture,
-} from './materials.js?v=18';
+} from './materials.js?v=20';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
@@ -225,24 +225,36 @@ export function buildBuildings(ctx, buildings) {
     bucket.idx.push(bucket.vi, bucket.vi + 1, bucket.vi + 2);
     bucket.vi += 3;
   };
-  // Irregular rubble chunk: a squashed tetrahedron, flat facets.
+  // Rubble: weathered rounded stones, not pyramids. A seven-point
+  // base ring, a shoulder ring pulled in and up, and a low crown,
+  // every point jittered so no two stones share a silhouette.
   const chunk = (bucket, cx, cy, ground, r, h, rot, tint, tile) => {
-    const pts = [0, 1, 2].map(i => {
-      const a = rot + i * 2.094 + (hash2(cx + i, cy, 71) - 0.5) * 0.7;
-      const rr = r * (0.7 + hash2(cx, cy + i, 72) * 0.6);
-      return [cx + Math.cos(a) * rr, ground + hash2(cx + i, cy + i, 73) * 0.12,
-              cy + Math.sin(a) * rr];
+    const N = 7;
+    const ring = (k, rad, y) => [...Array(N)].map((_, i) => {
+      const a = rot + i * Math.PI * 2 / N + (hash2(cx + i, cy + k, 71) - 0.5) * 0.5;
+      const rr = rad * (0.72 + hash2(cx + k, cy + i, 72) * 0.5);
+      return [cx + Math.cos(a) * rr, y + (hash2(cx + i * 3, cy + k, 73) - 0.5) * h * 0.15, cy + Math.sin(a) * rr];
     });
-    const apex = [cx + (hash2(cx, cy, 74) - 0.5) * r * 0.5, ground + h,
-                  cy + (hash2(cx, cy, 75) - 0.5) * r * 0.5];
+    const base = ring(0, r, ground);
+    const shoulder = ring(1, r * 0.78, ground + h * 0.55);
+    const crown = ring(2, r * 0.38, ground + h * 0.9);
+    const apex = [cx + (hash2(cx, cy, 74) - 0.5) * r * 0.3, ground + h,
+                  cy + (hash2(cx, cy, 75) - 0.5) * r * 0.3];
     const uvOf = p => [p[0] / tile, (p[1] - ground) / tile + p[2] / tile];
-    for (let i = 0; i < 3; i++) {
-      const a = pts[i], b = pts[(i + 1) % 3];
-      tri(bucket, [a, b, apex], [uvOf(a), uvOf(b), uvOf(apex)],
-          [tint.map(c => c * 0.72), tint.map(c => c * 0.72), tint]);
+    const dark = tint.map(c => c * 0.62), mid = tint.map(c => c * 0.84);
+    const band = (lo, hi, tl, th) => {
+      for (let i = 0; i < N; i++) {
+        const j = (i + 1) % N;
+        tri(bucket, [lo[i], lo[j], hi[j]], [uvOf(lo[i]), uvOf(lo[j]), uvOf(hi[j])], [tl, tl, th]);
+        tri(bucket, [lo[i], hi[j], hi[i]], [uvOf(lo[i]), uvOf(hi[j]), uvOf(hi[i])], [tl, th, th]);
+      }
+    };
+    band(base, shoulder, dark, mid);
+    band(shoulder, crown, mid, tint);
+    for (let i = 0; i < N; i++) {
+      const j = (i + 1) % N;
+      tri(bucket, [crown[i], crown[j], apex], [uvOf(crown[i]), uvOf(crown[j]), uvOf(apex)], [tint, tint, tint]);
     }
-    tri(bucket, [pts[2], pts[1], pts[0]],
-        [uvOf(pts[2]), uvOf(pts[1]), uvOf(pts[0])], tint.map(c => c * 0.5));
   };
 
   buildings.forEach((b, bi) => {
@@ -717,42 +729,99 @@ export function buildBuildings(ctx, buildings) {
     // Segmented (~4.5 m) with a grime-darkened lower band, ragged
     // tops, openings, grime patches, banners and lean-tos hung on
     // the longest edge.
+    // Withered geometry (Dec 2026): no wall meets its neighbour in a
+    // clean 90-degree arris. Each corner is worn back into a chamfer
+    // of uneven width, and every wall bows: a third row of vertices
+    // at mid-height is pushed out (or sucked in) by an amount that
+    // grows with decay and goes to zero at the corners, so adjacent
+    // walls still meet. Displacement depends only on the edge and the
+    // fraction along it, so segment seams stay closed.
+    const nE = pts.length;
+    const edgeLen = i => { const p = pts[i], q = pts[(i + 1) % nE];
+      return Math.hypot(q[0] - p[0], q[1] - p[1]); };
+    const chamfer = pts.map((p, i) => {
+      const e0 = edgeLen((i - 1 + nE) % nE), e1 = edgeLen(i);
+      if (Math.min(e0, e1) < 2.2) return 0;
+      return Math.min(0.42, Math.min(e0, e1) * 0.09)
+        * (0.45 + hash2(p[0], p[1], 171) * (0.7 + decay.level * 0.8));
+    });
+    const bow = pts.map((p, i) => (hash2(p[0] + 3.1, p[1], 172) - 0.32)
+      * (0.07 + decay.level * 0.30) * Math.min(1, edgeLen(i) / 6));
+    // Point on wall i at fraction f (0..1 of the chamfer-trimmed edge).
+    const wallAt = (i, f) => {
+      const p = pts[i], q = pts[(i + 1) % nE];
+      const tp = topAt[i], tq = topAt[(i + 1) % nE];
+      const e = edgeLen(i);
+      const fa = e > 0 ? chamfer[i] / e : 0, fb = e > 0 ? 1 - chamfer[(i + 1) % nE] / e : 1;
+      const g = fa + (fb - fa) * f;
+      return {
+        x: p[0] + (q[0] - p[0]) * g, y: p[1] + (q[1] - p[1]) * g,
+        tx: tp.x + (tq.x - tp.x) * g, ty: tp.y + (tq.y - tp.y) * g,
+        th: tp.h + (tq.h - tp.h) * g, g,
+      };
+    };
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i], q = pts[(i + 1) % pts.length];
-      const tp = topAt[i], tq = topAt[(i + 1) % pts.length];
       const edge = Math.hypot(q[0] - p[0], q[1] - p[1]);
       if (edge < 0.4) { perimeter += edge; continue; }
       const gb = Math.min(base, ctx.heightAt(p[0], p[1]) - 0.4,
                           ctx.heightAt(q[0], q[1]) - 0.4);
       const nx = (q[1] - p[1]) / edge, ny = -(q[0] - p[0]) / edge; // outward
+      // Worn corner at the start of this wall: a narrow face joining
+      // the previous wall's end to this one's start, lighter where
+      // weather and shoulders have rubbed it.
+      if (chamfer[i] > 0) {
+        const prev = (i - 1 + nE) % nE;
+        const a0 = wallAt(prev, 1), a1 = wallAt(i, 0);
+        const cgb = Math.min(base, ctx.heightAt(a0.x, a0.y) - 0.4);
+        const cu0 = wrapUv(perimeter / wallTile, 64), cu1 = cu0 + chamfer[i] * 1.4 / wallTile;
+        const bandC = Math.min(cgb + 1.15, (a0.th + a1.th) / 2 - 0.3);
+        const wear = wallTint.map(c => c * 1.06);
+        quad(wb, [[a0.x, cgb, a0.y], [a1.x, cgb, a1.y], [a1.tx, bandC, a1.ty], [a0.tx, bandC, a0.ty]],
+          [[cu0, 0], [cu1, 0], [cu1, (bandC - b.ground) / wallTile], [cu0, (bandC - b.ground) / wallTile]],
+          wallTint.map(c => c * 0.6));
+        quad(wb, [[a0.tx, bandC, a0.ty], [a1.tx, bandC, a1.ty],
+                  [a1.tx, a1.th - 0.08, a1.ty], [a0.tx, a0.th - 0.08, a0.ty]],
+          [[cu0, (bandC - b.ground) / wallTile], [cu1, (bandC - b.ground) / wallTile],
+           [cu1, (a1.th - b.ground) / wallTile], [cu0, (a0.th - b.ground) / wallTile]], wear);
+      }
       const segsW = Math.max(1, Math.ceil(edge / 4.5));
       for (let s = 0; s < segsW; s++) {
         const f0 = s / segsW, f1 = (s + 1) / segsW;
-        const x0 = p[0] + (q[0] - p[0]) * f0, y0 = p[1] + (q[1] - p[1]) * f0;
-        const x1 = p[0] + (q[0] - p[0]) * f1, y1 = p[1] + (q[1] - p[1]) * f1;
-        const tx0 = tp.x + (tq.x - tp.x) * f0, ty0 = tp.y + (tq.y - tp.y) * f0;
-        const tx1 = tp.x + (tq.x - tp.x) * f1, ty1 = tp.y + (tq.y - tp.y) * f1;
+        const w0 = wallAt(i, f0), w1 = wallAt(i, f1);
+        const x0 = w0.x, y0 = w0.y, x1 = w1.x, y1 = w1.y;
+        const tx0 = w0.tx, ty0 = w0.ty, tx1 = w1.tx, ty1 = w1.ty;
         const sagDip = decay.level * 0.22 * Math.sin(Math.PI * (f0 + f1) / 2);
-        const th0 = tp.h + (tq.h - tp.h) * f0 - sagDip;
-        const th1 = tp.h + (tq.h - tp.h) * f1 - sagDip;
+        const th0 = w0.th - sagDip;
+        const th1 = w1.th - sagDip;
         const shade = 0.84 + hash2(b.cx + i * 13 + s, b.cy, 81) * 0.24;
-        const u0 = wrapUv((perimeter + edge * f0) / wallTile, 64);
-        const u1 = u0 + edge * (f1 - f0) / wallTile;
+        const u0 = wrapUv((perimeter + chamfer[i] + (edge - chamfer[i]
+          - chamfer[(i + 1) % nE]) * f0) / wallTile, 64);
+        const u1 = u0 + Math.hypot(x1 - x0, y1 - y0) / wallTile;
         const bandY = Math.min(gb + 1.15, (th0 + th1) / 2 - 0.3);
+        // mid row, bowed out along the wall normal
+        const b0 = bow[i] * Math.sin(Math.PI * f0), b1 = bow[i] * Math.sin(Math.PI * f1);
+        const mid0 = bandY + (th0 - bandY) * 0.55, mid1 = bandY + (th1 - bandY) * 0.55;
+        const mx0 = x0 + (tx0 - x0) * 0.55 + nx * b0, my0 = y0 + (ty0 - y0) * 0.55 + ny * b0;
+        const mx1 = x1 + (tx1 - x1) * 0.55 + nx * b1, my1 = y1 + (ty1 - y1) * 0.55 + ny * b1;
+        const vB = (bandY - b.ground) / wallTile;
         // lower band: grime, ash drift, damp — always darker
         quad(wb,
           [[x0, gb, y0], [x1, gb, y1],
            [tx1, bandY, ty1], [tx0, bandY, ty0]],
           [[u0, (gb - b.ground) / wallTile], [u1, (gb - b.ground) / wallTile],
-           [u1, (bandY - b.ground) / wallTile], [u0, (bandY - b.ground) / wallTile]],
+           [u1, vB], [u0, vB]],
           wallTint.map(c => c * shade * 0.58));
+        const tMid = wallTint.map(c => c * shade * 0.95);
         quad(wb,
-          [[tx0, bandY, ty0], [tx1, bandY, ty1],
-           [tx1, th1, ty1], [tx0, th0, ty0]],
-          [[u0, (bandY - b.ground) / wallTile], [u1, (bandY - b.ground) / wallTile],
+          [[tx0, bandY, ty0], [tx1, bandY, ty1], [mx1, mid1, my1], [mx0, mid0, my0]],
+          [[u0, vB], [u1, vB], [u1, (mid1 - b.ground) / wallTile], [u0, (mid0 - b.ground) / wallTile]],
+          [wallTint.map(c => c * shade * 0.9), wallTint.map(c => c * shade * 0.9), tMid, tMid]);
+        quad(wb,
+          [[mx0, mid0, my0], [mx1, mid1, my1], [tx1, th1, ty1], [tx0, th0, ty0]],
+          [[u0, (mid0 - b.ground) / wallTile], [u1, (mid1 - b.ground) / wallTile],
            [u1, (th1 - b.ground) / wallTile], [u0, (th0 - b.ground) / wallTile]],
-          [wallTint.map(c => c * shade * 0.9), wallTint.map(c => c * shade * 0.9),
-           wallTint.map(c => c * shade), wallTint.map(c => c * shade)]);
+          [tMid, tMid, wallTint.map(c => c * shade), wallTint.map(c => c * shade)]);
         // grime/mould patch climbing from the foot or under eave
         if (hash2(b.cx + i * 7 + s * 3, b.cy, 82) < 0.25 + decay.level * 0.55) {
           const gb2 = buckets.get('grime_mold_decal');
@@ -779,7 +848,7 @@ export function buildBuildings(ctx, buildings) {
         const f = (cix + 0.5) / cols;
         const cxp = p[0] + (q[0] - p[0]) * f, cyp = p[1] + (q[1] - p[1]) * f;
         const dx = (q[0] - p[0]) / edge, dy = (q[1] - p[1]) / edge;
-        const wallTopHere = tp.h + (tq.h - tp.h) * f;
+        const wallTopHere = topAt[i].h + (topAt[(i + 1) % nE].h - topAt[i].h) * f;
         for (let r = 0; r < rowsW; r++) {
           const isDoor = r === 0 && i === longest.i && cix === Math.floor(cols / 2)
             && hash2(b.cx, b.cy, 85) < 0.85;
@@ -1438,8 +1507,11 @@ export function buildOpeningFrame(ctx) {
   // tested so near buildings cut them, distant ones drown.
   const yaw = ctx.spawn.yaw || 0;
   const rx = Math.cos(yaw), ry = -Math.sin(yaw); // screen-right in world
-  const fogTex = softDiscTexture();
-  for (const bank of frame.fogBanks || []) {
+  // Dec 2026: no fog-bank billboards. They existed to make the old
+  // dense haze visible in the first frame and read as an opaque wall
+  // in the background.
+  const fogTex = null;
+  for (const bank of []) {
     const gy = Math.max(ctx.heightAt(bank.x, bank.y),
                         frame.spawnGround);
     const n = 9;
@@ -1525,18 +1597,93 @@ function scaleUv(geo, su, sv) {
 const trunkGeo = scaleUv(new THREE.CylinderGeometry(0.14, 0.22, 2.4, 5),
   (2 * Math.PI * 0.18) / fallbackTiling('bark'), 2.4 / fallbackTiling('bark'));
 trunkGeo.translate(0, 1.2, 0);
-// Layered canopy forms: pine cone, broadleaf crown, narrow spire,
-// plus a smaller upper crown on every live tree so the stand has
-// depth instead of one cone repeated. All instanced, all swaying
-// (materials.js canopyMaterial).
+// Organic canopy forms (Dec 2026). The six-sided cones read as PS1
+// props, so every form is now a lumpy, smooth-shaded mass built from
+// raw arrays: drooping conifer tiers, a broadleaf cloud of clumps, a
+// tall ragged spire, and a small crown. Vertex colour darkens the
+// underside and interior so each tree has volume under flat light.
+const n3 = (x, y, z, k) => {
+  const h = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7 + k * 17.3) * 43758.5453;
+    return v - Math.floor(v); };
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+  const fx = x - ix, fy = y - iy, fz = z - iz;
+  const u = t => t * t * (3 - 2 * t), ux = u(fx), uy = u(fy), uz = u(fz);
+  const L = (a, b, t) => a + (b - a) * t;
+  return L(L(L(h(ix, iy, iz), h(ix + 1, iy, iz), ux), L(h(ix, iy + 1, iz), h(ix + 1, iy + 1, iz), ux), uy),
+           L(L(h(ix, iy, iz + 1), h(ix + 1, iy, iz + 1), ux), L(h(ix, iy + 1, iz + 1), h(ix + 1, iy + 1, iz + 1), ux), uy), uz);
+};
+function organic(parts) {
+  // parts: [{ kind: 'blob'|'tier', ... }] merged into one indexed mesh
+  const pos = [], col = [], idx = [], ref = [];
+  let base = 0;
+  for (const P of parts) {
+    const rings = P.kind === 'tier' ? 5 : 9, segs = 14;
+    for (let r = 0; r <= rings; r++) for (let c = 0; c <= segs; c++) {
+      const a = (c % segs) / segs * Math.PI * 2;
+      let x, y, z, shade;
+      if (P.kind === 'tier') {
+        // drooping skirt: apex at top, rim sagging and ragged
+        const f = r / rings;
+        const rad = P.r * f * (1 + (n3(Math.cos(a) * 2.1, f * 3, Math.sin(a) * 2.1, P.k) - 0.5) * 0.55 * f);
+        x = Math.cos(a) * rad; z = Math.sin(a) * rad;
+        y = P.y + P.h * (1 - f) - P.h * 0.22 * f * f;
+        shade = 0.55 + 0.45 * (1 - f);
+        ref.push(Math.cos(a), 0.7, Math.sin(a));
+      } else {
+        const v = r / rings, th = v * Math.PI;
+        const dx = Math.sin(th) * Math.cos(a), dy = Math.cos(th), dz = Math.sin(th) * Math.sin(a);
+        const lump = 1 + (n3(dx * 2.4 + P.k, dy * 2.4, dz * 2.4, P.k) - 0.5) * P.lump;
+        x = P.x + dx * P.rx * lump; y = P.y + dy * P.ry * lump; z = P.z + dz * P.rx * lump;
+        shade = 0.5 + 0.5 * (0.5 + 0.5 * dy);
+        ref.push(dx, dy, dz);
+      }
+      pos.push(x, y, z); col.push(shade, shade, shade);
+    }
+    for (let r = 0; r < rings; r++) for (let c = 0; c < segs; c++) {
+      const i0 = base + r * (segs + 1) + c, i1 = i0 + segs + 1;
+      idx.push(i0, i1, i0 + 1, i0 + 1, i1, i1 + 1);
+    }
+    base += (rings + 1) * (segs + 1);
+  }
+  // Winding: every triangle faces the outward direction its first
+  // vertex was generated from, so nothing is back-face culled.
+  for (let t = 0; t < idx.length; t += 3) {
+    const [a, b, c] = [idx[t] * 3, idx[t + 1] * 3, idx[t + 2] * 3];
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+    const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const rr = (o => [ref[o] + ref[b] + ref[c], ref[o + 1] + ref[b + 1] + ref[c + 1],
+                      ref[o + 2] + ref[b + 2] + ref[c + 2]])(a);
+    if (nx * rr[0] + ny * rr[1] + nz * rr[2] < 0) { const k = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = k; }
+  }
+  // smooth normals, accumulated per triangle
+  const nrm = new Float32Array(pos.length);
+  for (let t = 0; t < idx.length; t += 3) {
+    const [a, b, c] = [idx[t] * 3, idx[t + 1] * 3, idx[t + 2] * 3];
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+    const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (const o of [a, b, c]) { nrm[o] += nx; nrm[o + 1] += ny; nrm[o + 2] += nz; }
+  }
+  for (let i = 0; i < nrm.length; i += 3) {
+    const l = Math.hypot(nrm[i], nrm[i + 1], nrm[i + 2]) || 1;
+    nrm[i] /= l; nrm[i + 1] /= l; nrm[i + 2] /= l;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from(nrm), 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  return g;
+}
 const canopyForms = [
-  (() => { const g = new THREE.ConeGeometry(1.9, 7.5, 6); g.translate(0, 5.6, 0); return g; })(),
-  (() => { const g = new THREE.IcosahedronGeometry(2.3, 0);
-           g.scale(1, 0.78, 1); g.translate(0, 5.4, 0); return g; })(),
-  (() => { const g = new THREE.ConeGeometry(1.05, 9.5, 6); g.translate(0, 6.4, 0); return g; })(),
+  organic([2.1, 1.65, 1.2, 0.75].map((r, i) => ({ kind: 'tier', r, h: 2.6, y: 2.4 + i * 1.55, k: i + 1 }))),
+  organic([[0, 5.5, 0, 2.0, 1.55], [1.1, 5.0, 0.6, 1.4, 1.15], [-1.0, 5.2, -0.5, 1.5, 1.2],
+           [0.2, 6.5, -0.9, 1.2, 1.0], [-0.4, 4.6, 1.1, 1.2, 0.95]]
+    .map(([x, y, z, rx, ry], i) => ({ kind: 'blob', x, y, z, rx, ry, lump: 0.5, k: 10 + i }))),
+  organic([1.25, 1.0, 0.78, 0.6, 0.42].map((r, i) => ({ kind: 'tier', r, h: 2.3, y: 3.2 + i * 1.45, k: 20 + i }))),
 ];
-const crownGeo = new THREE.ConeGeometry(1.15, 4.2, 6);
-crownGeo.translate(0, 8.6, 0);
+const crownGeo = organic([{ kind: 'blob', x: 0, y: 8.4, z: 0, rx: 0.95, ry: 1.3, lump: 0.6, k: 31 }]);
 export function buildForest(ctx, trees) {
   if (!trees.length) return null;
   const group = new THREE.Group();

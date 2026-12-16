@@ -9,7 +9,7 @@
 
 import * as THREE from 'three';
 import { hash2 } from './surfaces.js?v=18';
-import { clothMaterial, glowMaterial, softDiscTexture } from './materials.js?v=18';
+import { clothMaterial, glowMaterial, softDiscTexture, softPointsMaterial } from './materials.js?v=20';
 
 // Smoke plume contract, pinned by tests: stacked soft sprites
 // rising a full roof-height and more, large and near-opaque at
@@ -225,63 +225,44 @@ export function buildLife(ctx, spawns,
   }
   counts.smokeSprites = smokeSprites.length;
 
-  // ---- ash motes drifting through the air ----
-  const ASH = touch ? 340 : 680;
-  const ashPos = new Float32Array(ASH * 3);
-  const ashSeed = new Float32Array(ASH * 2);
-  {
-    const rand = rng(777);
-    for (let i = 0; i < ASH; i++) {
-      ashPos.set([(rand() - 0.5) * 110, rand() * 26, (rand() - 0.5) * 110], i * 3);
-      ashSeed.set([rand() * 10, 0.4 + rand() * 0.9], i * 2);
-    }
-  }
-  const ashGeo = new THREE.BufferGeometry();
-  ashGeo.setAttribute('position', new THREE.Float32BufferAttribute(ashPos, 3));
-  const ashCanvas = typeof document !== 'undefined'
-    ? document.createElement('canvas') : null;
-  if (ashCanvas) ashCanvas.width = ashCanvas.height = 32;
-  if (ashCanvas) {
-    const g2 = ashCanvas.getContext('2d');
-    const grad = g2.createRadialGradient(16, 16, 0, 16, 16, 16);
-    grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.5, 'rgba(255,255,255,0.45)');
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    g2.fillStyle = grad; g2.fillRect(0, 0, 32, 32);
-  }
-  const ashTex = ashCanvas ? new THREE.CanvasTexture(ashCanvas) : null;
-  const ash = new THREE.Points(ashGeo, new THREE.PointsMaterial({
-    color: 0xa8a294, size: 0.42, transparent: true, opacity: 0.6,
-    map: ashTex, alphaTest: 0.01,
-    depthWrite: false, sizeAttenuation: true,
-  }));
-  ash.frustumCulled = false;
-  group.add(ash);
+  // ---- no ash motes ----
+  // Removed: ash spawned up to 26 m high in a box around the player
+  // and read as floating specks in the sky over every roof.
 
-  // ---- noxious mist banks over the opening street ----
-  // Fog at 420 m never reaches the first frame (audit: no
-  // sickly fog). Low pale-green vapour drifting through the
-  // street itself, soft sprites, wraps around the player.
+  // ---- noxious mist hugging the ground ----
+  // Soft analytic puffs (materials.js softPointsMaterial): no texture
+  // to band into rings, faded in from 6 m so none sits on the lens.
+  // Every puff follows its own patch of ground, so on a slope it
+  // stays in the hollow instead of hanging at the player's height.
   const MIST = touch ? 46 : 80;
-  const mistPos = new Float32Array(MIST * 3);
+  const mistOff = new Float32Array(MIST * 3);   // x, lift, z around player
   const mistSeed = new Float32Array(MIST * 2);
+  const mistPos = new Float32Array(MIST * 3);
+  const mistCol = new Float32Array(MIST * 3);
+  const mistSize = new Float32Array(MIST);
+  const mistAlpha = new Float32Array(MIST);
   {
     const rand = rng(4242);
+    const base = new THREE.Color(0x9db89b);
     for (let i = 0; i < MIST; i++) {
-      mistPos.set([(rand() - 0.5) * 130, 0.6 + rand() * 3.2,
+      mistOff.set([(rand() - 0.5) * 130, 0.4 + rand() * 1.8,
                    (rand() - 0.5) * 130], i * 3);
       mistSeed.set([rand() * 10, 0.5 + rand()], i * 2);
+      mistCol.set([base.r, base.g, base.b], i * 3);
+      mistSize[i] = 7 + rand() * 7;
+      mistAlpha[i] = 0.10 + rand() * 0.08;
     }
   }
   const mistGeo = new THREE.BufferGeometry();
   mistGeo.setAttribute('position', new THREE.Float32BufferAttribute(mistPos, 3));
-  const mist = new THREE.Points(mistGeo, new THREE.PointsMaterial({
-    color: 0x9db89b, size: 11, transparent: true, opacity: 0.15,
-    map: ashTex, alphaTest: 0.005, depthWrite: false,
-    sizeAttenuation: true,
-  }));
+  mistGeo.setAttribute('aColor', new THREE.Float32BufferAttribute(mistCol, 3));
+  mistGeo.setAttribute('aSize', new THREE.Float32BufferAttribute(mistSize, 1));
+  mistGeo.setAttribute('aAlpha', new THREE.Float32BufferAttribute(mistAlpha, 1));
+  const mistMat = softPointsMaterial({ nearFade: 6 });
+  const mist = new THREE.Points(mistGeo, mistMat);
   mist.frustumCulled = false;
   mist.renderOrder = 4;
+  mist.userData.surface = 'mist';
   group.add(mist);
 
   // ---- birds: dark wings circling over town and river ----
@@ -430,30 +411,20 @@ export function buildLife(ctx, spawns,
           : Math.pow(Math.sin(Math.PI * Math.min(1, f * 1.08)), 0.65));
       sp.material.rotation = em.phase + f * 1.7;
     }
-    // ash wraps in a box around the player
-    ash.position.set(player.x, Math.max(ctx.heightAt(player.x, player.y),
-      ctx.waterLevel), -player.y);
-    for (let i = 0; i < ASH; i++) {
-      const j = i * 3;
-      ashPos[j] += dt * (1.6 + ashSeed[i * 2 + 1]);
-      ashPos[j + 1] -= dt * ashSeed[i * 2 + 1] * 0.85;
-      ashPos[j + 2] += dt * Math.sin(t * 0.7 + ashSeed[i * 2]) * 0.7;
-      if (ashPos[j] > 55) ashPos[j] -= 110;
-      if (ashPos[j + 1] < 0) ashPos[j + 1] += 26;
-      if (ashPos[j + 2] > 55) ashPos[j + 2] -= 110;
-      if (ashPos[j + 2] < -55) ashPos[j + 2] += 110;
-    }
-    ash.geometry.getAttribute('position').needsUpdate = true;
-    mist.position.set(player.x + Math.sin(yaw) * 22,
-      Math.max(ctx.heightAt(player.x, player.y), ctx.waterLevel),
-      -(player.y + Math.cos(yaw) * 22));
+    // mist: offsets drift around a point ahead of the player, each
+    // puff seated on the ground under it
+    const mcx = player.x + Math.sin(yaw) * 22, mcy = player.y + Math.cos(yaw) * 22;
     for (let i = 0; i < MIST; i++) {
       const j = i * 3;
-      mistPos[j] += dt * mistSeed[i * 2 + 1] * 1.4;
-      mistPos[j + 2] += dt * Math.sin(t * 0.22 + mistSeed[i * 2]) * 0.9;
-      if (mistPos[j] > 65) mistPos[j] -= 130;
-      if (mistPos[j + 2] > 65) mistPos[j + 2] -= 130;
-      if (mistPos[j + 2] < -65) mistPos[j + 2] += 130;
+      mistOff[j] += dt * mistSeed[i * 2 + 1] * 1.4;
+      mistOff[j + 2] += dt * Math.sin(t * 0.22 + mistSeed[i * 2]) * 0.9;
+      if (mistOff[j] > 65) mistOff[j] -= 130;
+      if (mistOff[j + 2] > 65) mistOff[j + 2] -= 130;
+      if (mistOff[j + 2] < -65) mistOff[j + 2] += 130;
+      const wx = mcx + mistOff[j], wy = mcy - mistOff[j + 2];
+      mistPos[j] = wx;
+      mistPos[j + 1] = Math.max(ctx.heightAt(wx, wy), ctx.waterLevel) + mistOff[j + 1];
+      mistPos[j + 2] = -wy;
     }
     mist.geometry.getAttribute('position').needsUpdate = true;
 
@@ -491,5 +462,5 @@ export function buildLife(ctx, spawns,
   // Prime the plume: sprites start opacity 0 at origin until
   // the first update tick — first frames audited smokeless.
   update(0, 3.7, { x: centre[0], y: centre[1] });
-  return { group, update, sim, counts };
+  return { group, update, sim, counts, pointMaterials: [mistMat] };
 }
