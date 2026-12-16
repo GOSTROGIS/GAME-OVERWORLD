@@ -21,7 +21,7 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=26';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=29';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;
@@ -156,10 +156,12 @@ export function antiTile(mat, key = '') {
         float atAlong = dot(vAtWorld.xz, vec2(0.7071)) + vAtWorld.x * 0.3;
         float atSt = atN(vec2(atAlong * 2.4, vAtWorld.y * 0.085))
                    * 0.7 + atN(vec2(atAlong * 6.1, vAtWorld.y * 0.21)) * 0.3;
-        float atStreak = smoothstep(0.52, 0.86, atSt);
-        sampledDiffuseColor.rgb *= 1.0 - atStreak * 0.30;
+        // Rot pass (Dec 2026): the streaks run wider and darker, so
+        // every wall reads as soaked and failing, not merely aged.
+        float atStreak = smoothstep(0.44, 0.84, atSt);
+        sampledDiffuseColor.rgb *= 1.0 - atStreak * 0.42;
         sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,
-          sampledDiffuseColor.rgb * vec3(0.62, 0.70, 0.52), atStreak * 0.45);
+          sampledDiffuseColor.rgb * vec3(0.58, 0.66, 0.48), atStreak * 0.6);
         // Moss and lichen on whatever faces the sky (roof slopes,
         // ledges, cap stones), found from screen derivatives.
         vec3 atNrm = normalize(cross(dFdx(vAtWorld), dFdy(vAtWorld)));
@@ -171,10 +173,21 @@ export function antiTile(mat, key = '') {
         float atLichen = atUp * smoothstep(0.80, 0.90, atN(vAtWorld.xz * 6.0 + 9.0));
         sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,
           vec3(0.62, 0.60, 0.44) * dot(sampledDiffuseColor.rgb, vec3(0.6)) * 1.8, atLichen * 0.5);
+        // Rot blooms on upright faces: broad black-green blotches where
+        // the damp has got into render, brick and timber, and a dulling
+        // of colour everywhere the rot has reached.
+        float atSide = 1.0 - atUp;
+        float atBloomN = atN(vAtWorld.xz * 0.21 + vAtWorld.y * 0.19 + 21.0) * 0.65
+                       + atN(vAtWorld.xz * 0.9 + vAtWorld.y * 0.7 + 4.0) * 0.35;
+        float atBloom = atSide * smoothstep(0.5, 0.74, atBloomN);
+        sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,
+          sampledDiffuseColor.rgb * vec3(0.34, 0.38, 0.28), atBloom * 0.75);
+        float atGrey = dot(sampledDiffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, vec3(atGrey), atSide * 0.22);
         diffuseColor *= sampledDiffuseColor;
       #endif`);
   };
-  mat.customProgramCacheKey = () => 'antitile' + key;
+  mat.customProgramCacheKey = () => 'antitile-rot' + key;
   return mat;
 }
 

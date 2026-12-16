@@ -208,21 +208,24 @@ export function decayProfile(cx, cy) {
   // fail point. Ordering kept (each roof threshold below its wall
   // threshold): roofs collapsed 20%, ruined 25%, weathered 43%,
   // sound 12%.
+  // Rot pass: the share of holed roofs is kept (more holes read as a
+  // fail point), but almost nothing is sound any more: rot shows on
+  // every wall and roof in streaks, moss, rust and sag instead.
   const roofState = roll > 0.80 ? 'collapsed'
     : roll > 0.55 ? 'ruined'
-    : roll > 0.12 ? 'weathered' : 'sound';
+    : roll > 0.04 ? 'weathered' : 'sound';
   const wallState = roll > 0.93 ? 'collapsed'
     : roll > 0.78 ? 'ruined'
-    : roll > 0.30 ? 'weathered' : 'sound';
+    : roll > 0.12 ? 'weathered' : 'sound';
   const state = wallState;
   return {
     level, state, roofState, wallState,
     roofLevel: Math.min(1, level * 1.3 + 0.18),
     wallLevel: Math.max(0, level - 0.22),
-    sag: (roofState === 'sound' ? 0.08 : 0.30 + level * 0.95)
+    sag: (roofState === 'sound' ? 0.12 : 0.42 + level * 1.1)
       * (0.6 + hash2(cx, cy, 52) * 0.8),          // metres of ridge dip
     jitter: 0.08 + level * 0.42,                  // ragged-edge metres
-    lean: (hash2(cx, cy, 53) - 0.5) * Math.max(0, level - 0.25) * 1.1,
+    lean: (hash2(cx, cy, 53) - 0.5) * Math.max(0, level - 0.2) * 1.4,
     holeChance: roofState === 'collapsed' ? 0.55
       : roofState === 'ruined' ? 0.34 : roofState === 'weathered' ? 0.14 : 0.02,
     breakAt: 0.35 + hash2(cx, cy, 54) * 0.45,     // collapsed-end position
@@ -674,9 +677,15 @@ export function openingFrame(buildings, spawn, spawnGround = 0) {
   return frame;
 }
 
+// Rot pass (Dec 2026, Gabriel: "the world is supposed to be rotting,
+// it feels quite medieval"). Plank, render and dressed stone made a
+// storybook village. The towns are industrial-era and failing: brick
+// and cracked render first, poured concrete and iron cladding in the
+// mix, timber and dressed stone the minority.
 const WALL_POOL = [ // [surface, cumulative weight]
-  ['timber_planks', 0.34], ['plaster', 0.56], ['brick', 0.72],
-  ['stone_wall', 0.88], ['moss_stone', 1.0],
+  ['brick', 0.26], ['dilapidated_plaster', 0.44], ['spalling_concrete', 0.58],
+  ['timber_planks', 0.7], ['rust_streak_iron', 0.8], ['stone_wall', 0.9],
+  ['moss_stone', 1.0],
 ];
 const BIG_WALL_POOL = [ // warehouses, works, halls
   ['metal_siding', 0.30], ['concrete', 0.58], ['rust_metal', 0.78],
@@ -691,6 +700,7 @@ const RUINED_FORM = {
   gold_trim_wood: 'rotting_wood', ember_brick: 'kiln_black_brick',
   kiln_black_brick: 'ruined_stone', riveted_plate: 'heavy_rust',
   demonic_obsidian: 'blackened_metal', linen_plaster: 'dilapidated_plaster',
+  salt_white_stone: 'dilapidated_plaster',
 };
 
 const FERROUS_BIG_POOL = [['heavy_rust', 0.34], ['riveted_plate', 0.62],
@@ -791,9 +801,10 @@ export function pickRoofSurface({ cx, cy, area = 100, roofHex = 0x4a3826, decay:
   // Thatch is the minority accent, not the town default: measured
   // on Cairnmarket the old rolls made 126/530 roofs thatch and the
   // street read straw-tan. Shingle majority everywhere.
-  if (area < 70 && roll < 0.28) return 'thatch';
-  if (r > g && g > b && sat > 0.3 && light > 0.32 && roll < 0.35) return 'thatch';
-  return roll < 0.07 ? 'thatch' : 'roof_shingle';
+  // Rot pass: thatch read medieval, so it is rare now, and a third of
+  // the warm roofs are corrugated iron gone to rust.
+  if (area < 50 && roll < 0.08) return 'thatch';
+  return roll < 0.36 ? 'roof_tin' : 'roof_shingle';
 }
 
 const ROAD_SURFACE = {

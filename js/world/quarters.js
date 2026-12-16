@@ -11,7 +11,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { surfaceMaterial, fallbackTiling } from './materials.js?v=30';
+import { surfaceMaterial, fallbackTiling } from './materials.js?v=31';
 import { settle, checkPlacements, footprint } from './clash.js?v=1';
 import { roundedBox, softCylinder, lathe } from './shapes.js?v=1';
 

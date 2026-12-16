@@ -15,7 +15,7 @@
 //   - wisps hover 0.6-2.6 m over the ground under them, never in the sky
 
 import * as THREE from 'three';
-import { softPointsMaterial } from './materials.js?v=30';
+import { softPointsMaterial } from './materials.js?v=31';
 import { pointInPolygon } from './collision.js';
 
 export const AMBIENT = Object.freeze({

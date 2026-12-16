@@ -282,7 +282,7 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
       cx: cx + 6, cy: cy + 4.5, height: 6, ground: 325 });
   }
   const town = B.buildBuildings(ctx, houses);
-  ok(town.children.length >= 3 && town.children.length <= 36,
+  ok(town.children.length >= 3 && town.children.length <= 44, // rot pass widened the wall pool
      `town bucketed into ${town.children.length} surface meshes, not 60`);
   const townSurfaces = new Set(town.children.map(m => m.userData.surface));
   ok([...townSurfaces].some(x => x.startsWith('grime_mold_decal')),

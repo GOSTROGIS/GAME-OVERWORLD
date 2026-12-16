@@ -8,8 +8,8 @@
 // the CPU for a few dozen bodies: phone-cheap by design.
 
 import * as THREE from 'three';
-import { hash2 } from './surfaces.js?v=26';
-import { clothMaterial, glowMaterial, softDiscTexture, softPointsMaterial } from './materials.js?v=30';
+import { hash2 } from './surfaces.js?v=29';
+import { clothMaterial, glowMaterial, softDiscTexture, softPointsMaterial } from './materials.js?v=31';
 import { softCylinder, lantern, robe, cowl } from './shapes.js?v=1';
 
 // Smoke plume contract, pinned by tests: stacked soft sprites

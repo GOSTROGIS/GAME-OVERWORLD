@@ -23,12 +23,12 @@ import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, glowPaneMaterial, clothMaterial,
   softDiscTexture, wireMaterial,
-} from './materials.js?v=30';
+} from './materials.js?v=31';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=26';
+} from './surfaces.js?v=29';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -320,7 +320,14 @@ export function buildBuildings(ctx, buildings) {
         : roofSurface === 'thatch' ? 0.78
         : roofSurface === 'broken_roof' ? 0.5 : 1;
       const vary = 0.82 + hash2(b.cx, b.cy, 45) * 0.36;
-      return t.map(c => (c + (lum - c) * desat) * dark * vary);
+      const base = t.map(c => (c + (lum - c) * desat) * dark * vary);
+      // Rot pass: iron rusts, shingle and thatch go to moss and black
+      // rot, more the further the house has gone.
+      const rot = roofSurface === 'roof_tin' ? [0.52, 0.30, 0.19]
+        : roofSurface === 'broken_roof' ? null : [0.24, 0.29, 0.18];
+      if (!rot) return base;
+      const k = roofSurface === 'roof_tin' ? 0.35 + decay.level * 0.45 : 0.15 + decay.level * 0.4;
+      return base.map((c, i) => c + (rot[i] - c) * k);
     })();
     const wallTone = wallTones[Math.floor(hash2(b.cx, b.cy, 46) * wallTones.length)
       % wallTones.length].clone().lerp(new THREE.Color(skin.ground), 0.18);
@@ -328,7 +335,12 @@ export function buildBuildings(ctx, buildings) {
     // diffuse down toward black on shadow sides. Decay greys it.
     const wallTint = tintOf(wallTone, 0.36).map((c, i, a) => {
       const grey = (a[0] + a[1] + a[2]) / 3;
-      return (c + (grey - c) * decay.level * 0.45)
+      // Rot pass: walls are damp through, darker and greener as they
+      // go, pale render and bone stone most of all (it showed clean).
+      const pale = ['salt_white_stone', 'plaster', 'linen_plaster', 'dilapidated_plaster'].includes(wallSurface);
+      const damp = [0.62, 0.66, 0.54][i];
+      const k = (pale ? 0.32 : 0.2) + decay.level * (pale ? 0.3 : 0.26);
+      return (c + (grey - c) * (0.18 + decay.level * 0.45)) * (1 + (damp - 1) * k)
         * (0.88 + hash2(b.cx, b.cy, 47) * 0.24);
     });
     const accentTint = tintOf(new THREE.Color(skin.accent), 0.75);
@@ -1061,7 +1073,22 @@ export function buildBuildings(ctx, buildings) {
           quad2(btB, [out(L1, d1), out(R1, d1), R1, L1], [[0, 0], [0.2, 0], [0.2, 0.05], [0, 0.05]], bT.map(c => c * 1.1));
         }
         // grime/mould patch climbing from the foot or under eave
-        if (hash2(b.cx + i * 7 + s * 3, b.cy, 82) < 0.25 + decay.level * 0.55) {
+        // rot runs down from the eave too: a dark wet band under the
+        // gutter line, streaked as it drains (rot pass)
+        if (hash2(b.cx + i * 3 + s * 5, b.cy, 86) < 0.35 + decay.level * 0.6) {
+          const gb3 = buckets.get('grime_mold_decal');
+          const eTop = Math.min(th0, th1) - 0.08;
+          const drop = 1.0 + hash2(x1, y1, 87) * (1.4 + decay.level * 2.2);
+          const eBot = Math.max(gb + 0.5, eTop - drop);
+          if (eTop - eBot > 0.5)
+            quad(gb3,
+              [[x0 + nx * 0.035, eBot, y0 + ny * 0.035], [x1 + nx * 0.035, eBot, y1 + ny * 0.035],
+               [x1 + nx * 0.035, eTop, y1 + ny * 0.035], [x0 + nx * 0.035, eTop, y0 + ny * 0.035]],
+              [[0, 0.9], [Math.hypot(x1 - x0, y1 - y0) / 2.4, 0.9],
+               [Math.hypot(x1 - x0, y1 - y0) / 2.4, 0.9 + (eTop - eBot) / 1.6], [0, 0.9 + (eTop - eBot) / 1.6]],
+              [0.42, 0.44, 0.36]);
+        }
+        if (hash2(b.cx + i * 7 + s * 3, b.cy, 82) < 0.5 + decay.level * 0.5) {
           const gb2 = buckets.get('grime_mold_decal');
           const gh = 0.9 + hash2(x0, y0, 83) * (1.2 + decay.level * 1.8);
           const inset = 0.12 + hash2(x0, y0, 84) * 0.25;
