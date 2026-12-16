@@ -1,0 +1,76 @@
+{
+ "schemaVersion": 1,
+ "about": "Catalog people with a model in the walk. Each GLB is the poseable candidate from HOLLOW-MARCH-PEOPLE, compressed by tools/import_actors.py.",
+ "actors": [
+  {
+   "id": "anis_bask",
+   "name": "Anis Bask",
+   "role": "Tile painter",
+   "region": "Cinderward",
+   "v": "8b52ebc4a1"
+  },
+  {
+   "id": "cor_rindle",
+   "name": "Cor Rindle",
+   "role": "Glass sweeper",
+   "region": "Cinderward",
+   "v": "90b0137baf"
+  },
+  {
+   "id": "eska_rill",
+   "name": "Eska Rill",
+   "role": "Kiln glazer",
+   "region": "Cinderward",
+   "v": "5cc1f71895"
+  },
+  {
+   "id": "hett_sorn",
+   "name": "Hett Sorn",
+   "role": "Mould splitter",
+   "region": "Cinderward",
+   "v": "7103068b17"
+  },
+  {
+   "id": "inder_clay",
+   "name": "Inder Clay",
+   "role": "Crucible patcher",
+   "region": "Cinderward",
+   "v": "e4769429b7"
+  },
+  {
+   "id": "keir_cobb",
+   "name": "Keir Cobb",
+   "role": "Ember porter",
+   "region": "Cinderward",
+   "v": "6b9c2287c6"
+  },
+  {
+   "id": "nima_cinder",
+   "name": "Nima Cinder",
+   "role": "Cool-room steward",
+   "region": "Cinderward",
+   "v": "91f8108b2a"
+  },
+  {
+   "id": "odo_spur",
+   "name": "Odo Spur",
+   "role": "Rail greaser",
+   "region": "Cinderward",
+   "v": "0f7bc961c7"
+  },
+  {
+   "id": "tova_lye",
+   "name": "Tova Lye",
+   "role": "Soap maker",
+   "region": "Cinderward",
+   "v": "e4caab2a94"
+  },
+  {
+   "id": "zera_wicklow",
+   "name": "Zera Wicklow",
+   "role": "Soot ink mixer",
+   "region": "Cinderward",
+   "v": "3cc0a784bf"
+  }
+ ]
+}

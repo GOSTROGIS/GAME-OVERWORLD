@@ -112,6 +112,17 @@ const existingPoints = [
      `life counts ${JSON.stringify(life.counts)}`);
   life.update(1 / 60, 10, { x: 0, y: 0 }); // must not throw headless
   ok(true, 'life update runs');
+  // Catalog people replace the stand-ins: workers keep their posts, the
+  // rest take street slots, and no robed stand-in is left over.
+  const body = () => ({ traverse(f) { f(this); }, position: { set() {} }, rotation: { y: 0 } });
+  const tpl = () => ({ scene: body(), meta: {} });
+  const actors = new Map([['w1', tpl()], ['p1', tpl()], ['p2', tpl()]]);
+  const cast = L.buildLife(ctx, spawns, {
+    workers: [{ id: 'w1', x: 5, y: 5, face: [6, 6] }],
+    people: [{ id: 'w1' }, { id: 'p1' }, { id: 'p2' }], actors });
+  ok(cast.counts.npcs === 3, `only catalog people walk (${cast.counts.npcs})`);
+  cast.update(1 / 60, 10, { x: 0, y: 0 });
+  ok(true, 'actor pose update runs');
 }
 // Smoke plume contract (audit: faint specks, no plume)
 {

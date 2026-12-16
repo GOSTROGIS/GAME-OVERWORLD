@@ -13,7 +13,7 @@ import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
 import * as B from './builders.js?v=48';
 import { initTextures, updateWater, textureStatus, flickerGlow,
          NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=31';
-import { buildLife } from './life.js?v=18';
+import { buildLife } from './life.js?v=19';
 import { buildSky } from './sky.js?v=1';
 import { createPost } from './post.js?v=3';
 import { buildAmbient } from './ambient.js?v=4';
@@ -27,6 +27,7 @@ import { territoryField } from '../skins.js?v=2';
 import { openingFrame } from './surfaces.js?v=30';
 import { buildDetail } from './detail.js?v=11';
 import { loadQuarters, buildQuarters } from './quarters.js?v=8';
+import { loadActors } from './actors.js?v=1';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
 const $ = id => document.getElementById(id);
@@ -287,9 +288,17 @@ async function boot() {
     return { id: p.worker, x: p.x + fx * off, y: p.y + fy * off, face: [p.x, p.y],
       cloak: WORKER_CLOAK[p.worker] ?? p.cloak ?? MUTED[hashStr(p.worker) % MUTED.length] };
   });
+  // The region's own people from the catalog, with the March's models
+  // where they exist (actors.js). Regions with none keep the stand-ins.
+  let people = [];
+  try {
+    const canon = await (await fetch('data/region-canon.json?v=1')).json();
+    people = canon[cfg.slug]?.people || [];
+  } catch { people = []; }
+  const actors = await loadActors(people.map(p => p.id));
   const life = buildLife(ctx, sections[10],
     { touch, centre: [cfg.spawn.x, cfg.spawn.y], yaw: cfg.spawn.yaw,
-      heroSmoke: ctx.frame?.smoke || null, workers });
+      heroSmoke: ctx.frame?.smoke || null, workers, people, actors });
   scene.add(life.group);
   let propsStatus = { loaded: [], failed: [], placements: 0 };
   let propsGroup = null;

@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { hash2 } from './surfaces.js?v=30';
 import { clothMaterial, glowMaterial, softDiscTexture, softPointsMaterial } from './materials.js?v=31';
 import { softCylinder, lantern, robe, cowl } from './shapes.js?v=1';
+import { spawnActor, poseActor } from './actors.js?v=1';
 
 // Smoke plume contract, pinned by tests: stacked soft sprites
 // rising a full roof-height and more, large and near-opaque at
@@ -112,7 +113,7 @@ export class NpcSim {
 }
 
 export function buildLife(ctx, spawns,
-    { touch = false, centre = [0, 0], yaw = 0, heroSmoke = null, workers = [] } = {}) {
+    { touch = false, centre = [0, 0], yaw = 0, heroSmoke = null, workers = [], people = [], actors = null } = {}) {
   const group = new THREE.Group();
   const sim = new NpcSim(spawns, { cap: touch ? 30 : 44, centre });
   // Opening view guarantee (spawn audit: 0 NPCs, 0 smoke, 1 banner
@@ -148,7 +149,32 @@ export function buildLife(ctx, spawns,
       lantern: false, scale: 0.94 + (i % 4) * 0.04,
     });
   });
+  // The region's catalog people (Dec 2026): where the March has its own
+  // actors, they are the town. Workers keep their stations, the rest
+  // take the street slots nearest the opening view first, and the
+  // stand-in robed figures are dropped. A person whose model failed to
+  // load keeps a robed figure so the slot is not empty.
+  if (actors && actors.size) {
+    const fixed = sim.npcs.filter(n => n.trade === 'worker');
+    const street = sim.npcs.filter(n => n.trade !== 'worker');
+    const roam = people.filter(p => !fixed.some(n => n.id === p.id));
+    sim.npcs.length = 0;
+    sim.npcs.push(...fixed);
+    roam.forEach((p, i) => {
+      const slot = street[i];
+      if (!slot) return;
+      slot.id = p.id; slot.trade = 'person'; slot.lantern = false;
+      sim.npcs.push(slot);
+    });
+  }
   const npcs = sim.npcs;
+  for (const n of npcs) {
+    const tpl = n.id && actors?.get(n.id);
+    if (!tpl) continue;
+    n.actor = spawnActor(tpl);
+    n.scale = 1;
+    group.add(n.actor.obj);
+  }
   const counts = { npcs: npcs.length, banners: 0, birds: 0, emitters: 0,
                    lanterns: 0 };
 
@@ -388,6 +414,15 @@ export function buildLife(ctx, spawns,
       const bob = n.speed > 0 ? Math.abs(Math.sin(n.phase)) * 0.07
         : Math.sin(t * 1.4 + n.phase) * 0.015;
       const ry = -n.heading;
+      if (n.actor) {
+        // the actor's own body: the robed parts fold away under it
+        for (const k of ['cloak', 'head', 'hood', 'armL', 'armR', 'lamp']) setPart(parts[k], i, n.x, g - 50, -n.y, 0, 0.0001);
+        n.walkMix = (n.walkMix ?? 0) + ((n.speed > 0 ? 1 : 0) - (n.walkMix ?? 0)) * Math.min(1, dt * 5);
+        n.actor.obj.position.set(n.x, g + Math.abs(Math.sin(n.phase)) * 0.03 * n.walkMix, -n.y);
+        n.actor.obj.rotation.y = Math.PI + ry;
+        poseActor(n.actor, { walk: n.walkMix, phase: n.phase, t, seed: i * 1.7 });
+        return;
+      }
       setPart(parts.cloak, i, n.x, g + bob, -n.y, ry, n.scale);
       setPart(parts.head, i, n.x, g + bob, -n.y, ry, n.scale);
       setPart(parts.hood, i, n.x, g + bob, -n.y, ry, n.scale);
