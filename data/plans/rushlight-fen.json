@@ -1,0 +1,84 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "post",
+    "steampunk"
+  ],
+  "quarters": [
+    {
+      "faction": "fen_post",
+      "name": "The Sorting House",
+      "radius": 340,
+      "anchors": [
+        {
+          "t": "transport",
+          "k": "pier",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "hydro",
+          "k": "natural:water",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        }
+      ],
+      "hero": "sorting_house",
+      "recipe": [
+        [
+          "rushlight_box",
+          8,
+          "hero",
+          14,
+          22,
+          "hero"
+        ],
+        [
+          "rushlight_box",
+          14,
+          "hero",
+          26,
+          230,
+          "road"
+        ],
+        [
+          "lamp_filling",
+          2,
+          "hero",
+          20,
+          110,
+          "road"
+        ],
+        [
+          "word_sieve",
+          2,
+          "hero",
+          22,
+          120,
+          "road"
+        ],
+        [
+          "seal_table",
+          2,
+          "hero",
+          22,
+          120,
+          "road"
+        ],
+        [
+          "duckboard_stack",
+          3,
+          "hero",
+          25,
+          160,
+          "road"
+        ]
+      ]
+    }
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4
+}

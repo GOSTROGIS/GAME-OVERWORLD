@@ -795,6 +795,15 @@ export const FACTION_STYLE = {
     ridge: ['line_vane'], gable: ['ice_lantern', 'ice_glow'],
     growth: { sedge: [[0.62, 0.66, 0.62], [0.56, 0.60, 0.58], [0.68, 0.70, 0.66]],
       mix: [0.03, 0.03, 0.05, 0.02, 0.08], rings: 0.015 } },
+  // Rushlight Fen: stilt timber black with damp, mud-washed render and
+  // rotten plank, a smoke hood on the ridges and a lit post slot on the
+  // gable. Delta growth: tall reed-green sedge, dock and bramble along
+  // the duckboards, little dry ground.
+  fen_post: { pool: [['rotting_wood', 0.55], ['moss_timber', 0.8], ['dilapidated_plaster', 1.0]],
+    accent: 'tarnished_brass', accentP: 0.05, roof: null,
+    ridge: ['smoke_hood'], gable: ['post_slot', 'post_wick'],
+    growth: { sedge: [[0.44, 0.50, 0.30], [0.38, 0.46, 0.28], [0.52, 0.54, 0.34]],
+      mix: [0.04, 0.16, 0.02, 0.14, 0.08], rings: 0.015 } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

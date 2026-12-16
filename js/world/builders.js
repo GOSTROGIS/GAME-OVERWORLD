@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=35';
+} from './surfaces.js?v=36';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1417,6 +1417,19 @@ const ORNAMENT_KINDS = {
     return [merge([arm, hook, cage]), surfaceMaterial('rust_streak_iron', { vertexColors: false })];
   },
   ice_glow: () => { const g = roundedBox(0.2, 0.3, 0.28, 0.02); g.translate(0, 0.02, 0); return [g, glowMaterial('pale')]; },
+  // Rushlight Post: a tin smoke hood on the ridge where read messages
+  // burn off, and a post slot with a lit rushlight on the gable.
+  smoke_hood: () => {
+    const pipe = softCylinder(0.09, 0.1, 0.55, 10, 0.02); pipe.translate(0, 0.27, 0);
+    const hood = new THREE.ConeGeometry(0.22, 0.2, 12); hood.translate(0, 0.66, 0);
+    return [merge([pipe, hood]), surfaceMaterial('tarnished_brass', { vertexColors: false })];
+  },
+  post_slot: () => {
+    const plate = roundedBox(0.5, 0.36, 0.06, 0.012); plate.translate(0, 0, 0.5);
+    const shelf = roundedBox(0.4, 0.04, 0.2, 0.01); shelf.translate(0, -0.2, 0.4);
+    return [merge([plate, shelf]), surfaceMaterial('rust_streak_iron', { vertexColors: false })];
+  },
+  post_wick: () => { const w = softCylinder(0.02, 0.02, 0.16, 6, 0.005); w.translate(0, -0.1, 0.4); return [w, glowMaterial('ember')]; },
 };
 function buildOrnaments(orn) {
   const g = new THREE.Group();
