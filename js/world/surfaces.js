@@ -941,6 +941,23 @@ export const FACTION_STYLE = {
     ridge: ['stove_cowl'], gable: ['tally_slate', 'tally_marks'],
     growth: { sedge: [[0.38, 0.44, 0.32], [0.34, 0.40, 0.30], [0.42, 0.48, 0.36]],
       mix: [0.03, 0.05, 0.05, 0.10, 0.08], rings: 0.02, deadFireweed: false } },
+  // Hearthmere's three quarters share the delta's wet brick and timber,
+  // told apart by what sits on the ridge and what is nailed to the gable.
+  ember_ledger: { pool: [['brick', 0.55], ['dilapidated_plaster', 0.8], ['timber_planks', 1.0]],
+    accent: 'ember_brick', accentP: 0.08, roof: null,
+    ridge: ['flour_vane'], gable: ['loaf_board', 'palm_print'],
+    growth: { sedge: [[0.44, 0.46, 0.34], [0.40, 0.42, 0.30], [0.48, 0.50, 0.38]],
+      mix: [0.04, 0.06, 0.05, 0.08, 0.06], rings: 0.02, deadFireweed: false } },
+  bell_wardens: { pool: [['worn_stone', 0.45], ['brick', 0.75], ['rotting_wood', 1.0]],
+    accent: 'moss_stone', accentP: 0.1, roof: null,
+    ridge: ['ridge_bell'], gable: ['rope_coil'],
+    growth: { sedge: [[0.36, 0.44, 0.30], [0.32, 0.40, 0.28], [0.40, 0.48, 0.34]],
+      mix: [0.05, 0.05, 0.06, 0.10, 0.07], rings: 0.03, deadFireweed: true } },
+  league_of_remaining_hands: { pool: [['dilapidated_plaster', 0.5], ['timber_planks', 0.8], ['brick', 1.0]],
+    accent: 'kiln_black_brick', accentP: 0.05, roof: null,
+    ridge: ['twin_lamp'], gable: ['glove_plate'],
+    growth: { sedge: [[0.40, 0.44, 0.32], [0.36, 0.40, 0.30], [0.44, 0.48, 0.36]],
+      mix: [0.03, 0.05, 0.05, 0.09, 0.07], rings: 0.02, deadFireweed: false } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

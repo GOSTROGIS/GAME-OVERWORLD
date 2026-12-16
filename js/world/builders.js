@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=51';
+} from './surfaces.js?v=52';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1826,6 +1826,48 @@ const ORNAMENT_KINDS = {
       parts.push(m);
     }
     return [merge(parts), surfaceMaterial('salt_white_stone', { vertexColors: false })];
+  },
+  // The Roll: a sheaf vane on each ridge, a loaf board pressed with a
+  // palm on each gable where the hearth was counted.
+  flour_vane: () => {
+    const p = softCylinder(0.02, 0.02, 0.3, 6, 0.004); p.translate(0, 0.15, 0);
+    const s = new THREE.ConeGeometry(0.08, 0.2, 8); s.rotateZ(Math.PI); s.translate(0, 0.38, 0);
+    return [merge([p, s]), surfaceMaterial('thatch', { vertexColors: false })];
+  },
+  loaf_board: () => {
+    const b = softCylinder(0.16, 0.16, 0.03, 16, 0.005); b.rotateX(Math.PI / 2); b.translate(0, 0, 0.53);
+    return [b, surfaceMaterial('ember_brick', { vertexColors: false })];
+  },
+  palm_print: () => {
+    const parts = [];
+    const palm = roundedBox(0.08, 0.09, 0.01, 0.002); palm.translate(0, -0.02, 0.55); parts.push(palm);
+    for (let k = 0; k < 4; k++) { const f = roundedBox(0.016, 0.06, 0.01, 0.002); f.translate(-0.03 + k * 0.02, 0.05, 0.55); parts.push(f); }
+    return [merge(parts), surfaceMaterial('kiln_black_brick', { vertexColors: false })];
+  },
+  // The Wardens: a small bell on each ridge, a rope coil on each gable.
+  ridge_bell: () => {
+    const p = softCylinder(0.02, 0.02, 0.22, 6, 0.004); p.translate(0, 0.11, 0);
+    const b = new THREE.ConeGeometry(0.09, 0.14, 12, 1, true); b.translate(0, 0.27, 0);
+    return [merge([p, b]), surfaceMaterial('tarnished_brass', { vertexColors: false })];
+  },
+  rope_coil: () => {
+    const r = new THREE.TorusGeometry(0.1, 0.025, 6, 16); r.translate(0, 0, 0.55);
+    return [r, surfaceMaterial('thatch', { vertexColors: false })];
+  },
+  // The Common League: twin lamps on each ridge, a glove plate on each gable.
+  twin_lamp: () => {
+    const parts = [];
+    const bar = roundedBox(0.3, 0.02, 0.03, 0.004); bar.translate(0, 0.2, 0); parts.push(bar);
+    const p = softCylinder(0.02, 0.02, 0.2, 6, 0.004); p.translate(0, 0.1, 0); parts.push(p);
+    for (const x of [-0.12, 0.12]) { const l = roundedBox(0.06, 0.08, 0.06, 0.006); l.translate(x, 0.25, 0); parts.push(l); }
+    return [merge(parts), surfaceMaterial('ember_seam', { vertexColors: false })];
+  },
+  glove_plate: () => {
+    const parts = [];
+    const pl = roundedBox(0.26, 0.2, 0.02, 0.004); pl.translate(0, 0, 0.53); parts.push(pl);
+    const g = roundedBox(0.07, 0.11, 0.02, 0.006); g.translate(-0.05, 0, 0.55); parts.push(g);
+    const h = roundedBox(0.07, 0.11, 0.02, 0.006); h.translate(0.05, 0, 0.55); parts.push(h);
+    return [merge(parts), surfaceMaterial('mud', { vertexColors: false })];
   },
 };
 function buildOrnaments(orn) {

@@ -1,0 +1,385 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "hearth",
+    "steampunk"
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4,
+  "quarters": [
+    {
+      "faction": "ember_ledger",
+      "name": "The Roll Quarter",
+      "radius": 240,
+      "anchors": [
+        {
+          "t": "landuse",
+          "k": "industrial",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "landuse",
+          "k": "retail",
+          "pick": "nearest-spawn"
+        }
+      ],
+      "hero": "roll_granary",
+      "recipe": [
+        [
+          "handprint_seal",
+          6,
+          "hero",
+          14,
+          24,
+          "hero"
+        ],
+        [
+          "handprint_seal",
+          8,
+          "hero",
+          28,
+          210,
+          "road"
+        ],
+        [
+          "mill_scale",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "odile_measure"
+          }
+        ],
+        [
+          "pawn_table",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "gideon_assay"
+          }
+        ],
+        [
+          "oath_stone",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "marta_struck"
+          }
+        ],
+        [
+          "brick_oven",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "alma_tern"
+          }
+        ],
+        [
+          "night_bakery",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "una_dorr"
+          }
+        ],
+        [
+          "seed_chest",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "mira_croft"
+          }
+        ],
+        [
+          "town_pump",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "bess_arn"
+          }
+        ],
+        [
+          "flour_cellar",
+          1,
+          "hero",
+          160,
+          320,
+          "road",
+          {
+            "lair": [
+              "bread_mite_swarm",
+              "pump_leech",
+              "shutter_gnawer"
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "faction": "bell_wardens",
+      "name": "The Seven Towers",
+      "radius": 260,
+      "anchors": [
+        {
+          "t": "civic",
+          "k": "place_of_worship",
+          "point": true,
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "historic",
+          "k": "memorial",
+          "point": true,
+          "pick": "nearest-spawn"
+        }
+      ],
+      "hero": "dusk_belfry",
+      "recipe": [
+        [
+          "dusk_belfry",
+          3,
+          "hero",
+          110,
+          260,
+          "road"
+        ],
+        [
+          "bell_post",
+          6,
+          "hero",
+          14,
+          24,
+          "hero"
+        ],
+        [
+          "bell_post",
+          8,
+          "hero",
+          28,
+          210,
+          "road"
+        ],
+        [
+          "ropewalk",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "hesper_lyne"
+          }
+        ],
+        [
+          "hemp_tub",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "tamsin_wick"
+          }
+        ],
+        [
+          "splice_bench",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "aldo_splice"
+          }
+        ],
+        [
+          "sweep_rack",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "fenn_kiver"
+          }
+        ],
+        [
+          "glazier_frame",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "joss_ell"
+          }
+        ],
+        [
+          "bird_cages",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "leda_pike"
+          }
+        ],
+        [
+          "tile_spill",
+          1,
+          "hero",
+          160,
+          320,
+          "road",
+          {
+            "lair": [
+              "rooftile_lurker",
+              "chimney_kite",
+              "tallow_flutter"
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "faction": "league_of_remaining_hands",
+      "name": "Glove-Table Hall",
+      "radius": 240,
+      "anchors": [
+        {
+          "t": "civic",
+          "k": "townhall",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "civic",
+          "k": "community_centre",
+          "point": true,
+          "pick": "nearest-spawn"
+        }
+      ],
+      "hero": "glove_table_hall",
+      "recipe": [
+        [
+          "double_lantern",
+          6,
+          "hero",
+          14,
+          24,
+          "hero"
+        ],
+        [
+          "double_lantern",
+          8,
+          "hero",
+          28,
+          210,
+          "road"
+        ],
+        [
+          "glove_table",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "rhoswen_glove"
+          }
+        ],
+        [
+          "oil_allotment",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "piet_allot"
+          }
+        ],
+        [
+          "ash_ledger_desk",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "wren_ashcote"
+          }
+        ],
+        [
+          "letter_desk",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "halric_penn"
+          }
+        ],
+        [
+          "rag_cart",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "cato_cress"
+          }
+        ],
+        [
+          "charcoal_sacks",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "noam_flint"
+          }
+        ],
+        [
+          "cold_hearth",
+          1,
+          "hero",
+          160,
+          320,
+          "road",
+          {
+            "lair": [
+              "hearth_draft",
+              "sootpot_brute",
+              "cinder_snout",
+              "tinder_prowler"
+            ]
+          }
+        ]
+      ]
+    }
+  ]
+}

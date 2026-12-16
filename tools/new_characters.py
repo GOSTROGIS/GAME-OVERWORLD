@@ -490,6 +490,61 @@ PEOPLE['ninth_hour'] = [
      'reading from an unrolled appeal at the mast foot'),
 ]
 
+DISTRICTS['ember_ledger'] = ('Hearthmere', 'hearthmere', 'The Hearthmere Roll',
+                            'Every name and every debt of the capital is kept, and loaves are sealed with a handprint. '
+                            'A granary-mill core where the queue runs out of the counter door.')
+DISTRICTS['bell_wardens'] = ('Hearthmere', 'hearthmere', 'Wardens of the Dusk Bell',
+                             'Seven towers pass one note round Hearthmere at dusk. Riggers hold the last rope until '
+                             'a watcher sees every lamp come on.')
+DISTRICTS['league_of_remaining_hands'] = ('Hearthmere', 'hearthmere', 'The Common League',
+                                          'Delegates keep their working gloves on the table so a village can see who '
+                                          'spoke for it. An assembly hall with its long table set out in the street.')
+
+PEOPLE['ember_ledger'] = [
+    ('odile_measure', 'Odile Measure', 'Scale inspector', 'mill_scale',
+     'flour to the elbows, a brass weight on a cord round the neck, a long apron stitched with tally marks, '
+     'spectacles pushed up into grey hair',
+     'Weighs every sack that comes off the mill and will not sign a short one, even for the Roll.',
+     'one hand steadying the beam, watching the pans settle'),
+    ('gideon_assay', 'Gideon Assay', 'Pawn and silver tester', 'pawn_table',
+     'thin and quick, a jeweller\'s loupe on a ribbon, a waistcoat of many small pockets, ink on the fingertips',
+     'Tests the silver that families pledge against flour, and keeps a private list of the pledges never redeemed.',
+     'bent over the table, a coin held to the lamp'),
+    ('marta_struck', 'Marta Struck', 'Oath-taker', 'oath_stone',
+     'broad shoulders, a plain grey shawl, a flour handprint dried on the back of her right hand',
+     'Hears the oaths sworn at the stone, and is the one who strikes a name from the Roll when there is no bread for it.',
+     'standing beside the stone, palm raised for the next oath'),
+]
+PEOPLE['bell_wardens'] = [
+    ('hesper_lyne', 'Hesper Lyne', 'Rigger', 'ropewalk',
+     'lean and weathered, a coil of hemp over one shoulder, rope-burnt palms, a hood tied down against the wind',
+     'Lays the bell ropes on the ropewalk and climbs the third tower every dusk to hold the last pull.',
+     'walking backwards along the ropewalk, twisting the strands'),
+    ('tamsin_wick', 'Tamsin Wick', 'Hemp washer', 'hemp_tub',
+     'sleeves rolled to the shoulder, arms red from cold water, a canvas apron, hair bound in a rag',
+     'Washes the hemp until it stops smelling of the river, and swears the towers ring truer on her rope.',
+     'arms in the tub, wringing a hank of hemp'),
+    ('aldo_splice', 'Aldo Splice', 'Splice tester', 'splice_bench',
+     'old and careful, a marlinspike in his belt, a hand bell at his hip, a lamp-black smudge across one cheek',
+     'Pulls every splice to breaking on the bench before it goes up a tower, and keeps the page cut from the bell book.',
+     'seated at the bench, testing a splice between both fists'),
+]
+PEOPLE['league_of_remaining_hands'] = [
+    ('rhoswen_glove', 'Rhoswen Glove', 'Delegate', 'glove_table',
+     'a travelling coat patched at the elbows, one working glove worn and its pair laid on the table, a village token on a string',
+     'Speaks for three hill villages at the table, and knows the chair has already weighed whether they are worth keeping.',
+     'standing at the table, one gloved hand flat beside the other glove'),
+    ('piet_allot', 'Piet Allot', 'Oil allotter', 'oil_allotment',
+     'stocky, an oil-black leather apron, a dipping measure on a chain, a lantern hook on the belt',
+     'Measures out each settlement\'s lamp oil by the League\'s count, and pours a little extra for the ones furthest out.',
+     'dipping the measure into a barrel'),
+    ('wren_ashcote', 'Wren Ashcote', 'Ash-ledger keeper', 'ash_ledger_desk',
+     'ink-grey sleeves, ash rubbed into the lines of both hands, a quill behind the ear, a shuttered lantern at the desk',
+     'Writes the League\'s minutes in ash so a vote can be blown away, and has kept a second ledger in ink nobody asked for.',
+     'seated at the desk, writing with the lantern half shuttered'),
+]
+
+
 RIG = ("Root, Spine, Head, Thigh.-1, Shin.-1, Foot.-1, Thigh.1, Shin.1, Foot.1, "
        "Arm.-1, Forearm.-1, Hand.-1, Arm.1, Forearm.1, Hand.1")
 
