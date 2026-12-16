@@ -24,3 +24,7 @@ footer{max-width:1200px;margin:auto;padding:1rem 1.2rem 2.5rem;color:var(--muted
 footer a{color:var(--accent)}
 
 .tier-head{grid-column:1/-1;margin:1.2em 0 .2em;color:#c9a227;font-variant:small-caps;letter-spacing:.04em}
+#overall{color:var(--ink);margin:.2rem 0 .6rem}
+.map-filters{display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;margin:0 0 .6rem;color:var(--muted)}
+.map-filters select,.map-filters input{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.2rem .4rem}
+.map-filters .legend i{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;margin:0 .3rem 0 .6rem;vertical-align:-1px}

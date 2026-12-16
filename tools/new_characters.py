@@ -1,0 +1,283 @@
+"""Proposed new residents, and the Codex design brief for each.
+
+The catalog (HOLLOW-MARCH-PEOPLE) has no one living in several of the
+districts this repository has built. Each person here is proposed for one
+of those districts, at one of its workplaces, written in the same shape
+as a catalog entry (id, name, role, look, region, factionId, story) so it
+can be promoted into canon unchanged once it is approved. Each also
+carries a brief for Codex, the character designer, written to the people
+studio's submission rules.
+
+Writes data/new-characters.json and docs/codex-briefs/<id>.md.
+Run: python3 tools/new_characters.py
+"""
+import json
+import pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+DISTRICTS = {
+    'fen_post': ('Rushlight Fen', 'rushlight-fen', 'The Rushlight Post',
+                 'Messages are rolled into rushlights; each word rises in smoke as the wick burns. '
+                 'A stilt postal village over reed channels and duckboard causeways.'),
+    'chain_divers': ('Anchor Field', 'anchor-field', 'The Chain Divers',
+                     'They walk down chains to bring lost cargo up through silt, sailcloth tied round '
+                     'the mouth before a dive. A salvage port of chain towers and silt flats.'),
+    'penny_mourners': ('Cairnmarket', 'cairnmarket', 'The Penny Mourners',
+                       'A penny buys a mourner to the burial fields; a second buys the dead a travelling '
+                       'name. A river market town with a mourning guildhall and cairn stalls.'),
+    'bitter_guard': ('Salt Watch Gate', 'salt-watch', 'The Bitter Guard',
+                     'Travellers open every sack; guards taste a pinch from each load before the winter '
+                     'kitchens. A watch gate on a salt road, a tasting hall, a jail kitchen.'),
+    'glass_witnesses': ('Mirror-Salt Court', 'mirror-salt', 'The Glass Witnesses',
+                        'Polished salt panes ring a disputed site; petitioners swear to a reflection. '
+                        'A pane court and a wedding court on a white salt pan.'),
+    'black_signal': ('Mirror-Salt Court', 'mirror-salt', 'The Black Signal',
+                     'Cyan ribbon brings the touch of a hundred distant hands; fuchsia ribbon carries '
+                     "the audience's commands back. A pane theatre behind the Witnesses' cracked pane."),
+    'charnel_night': ('The Innermost Village', 'innermost-village', 'The Princes of the Living Dark',
+                      'The princes shelter whole villages under the folds of their wings, where bodies '
+                      'daylight would unmake live ordinary lives. Body-architecture under a rib canopy.'),
+    'order_of_the_last_bed': ('Last Bed', 'last-bed', 'The Saints of the Last Bed',
+                              'A patient leaves a fever in the body of a Saint; every empty bed is carried '
+                              'out into the street for the next arrival. Pearl wards and laundry courts.'),
+}
+
+# id, name, role, workplace piece, look, story, pose at work
+PEOPLE = {
+    'fen_post': [
+        ('wick_sallow', 'Wick Sallow', 'Lamp filler', 'lamp_filling',
+         'oilcloth smock black to the elbow, brass funnel on a neck cord, rush pith tucked behind both ears, '
+         'hip waders patched with tar',
+         'Fills a hundred rushlights before dawn and can tell by the smell which message will burn badly.',
+         'bent over the bench, tipping oil from a can into a row of brass cups'),
+        ('hessa_reedle', 'Hessa Reedle', 'Word sifter', 'word_sieve',
+         'shallow mesh tray strapped across the chest like a drum, ash-grey gloves, oilskin hood with ear flaps, '
+         'spectacles smoked dark',
+         'Sieves the ash of burnt messages for words that would not burn, and keeps them in a tin she will not open.',
+         'shaking a mesh tray level at the sieve frame, head tilted to listen'),
+        ('obed_marl', 'Obed Marl', 'Seal inspector', 'seal_table',
+         'long leather apron pocked with wax burns, loupe on a chain, bandolier of wax sticks, rush hat lacquered stiff',
+         'Has never let a broken seal through, and has never been told what any of them said.',
+         'one eye to the loupe, holding a sealed rushlight to the lamp'),
+        ('tamsin_withy', 'Tamsin Withy', 'Duckboard mender', 'duckboard_stack',
+         'cork knee pads, mallet through a rope belt, sleeves rolled and tied, mud to the thigh, '
+         'pockets heavy with iron staples',
+         'Knows every rotten board between the sorting house and the far bank by the sound it makes.',
+         'kneeling on a board, mallet raised, a staple held in the teeth'),
+    ],
+    'chain_divers': [
+        ('gil_hawser', 'Gil Hawser', 'Storm netter', 'storm_net',
+         'oilskin coat to the shins, net needle and twine spool on a lanyard, salt-stiff beard bound with wire, '
+         'one hand wrapped in sailcloth',
+         'Mends the nets that catch what the storms throw back, and keeps one torn net that he will not mend.',
+         'standing at the net frame, needle drawn through a mesh'),
+        ('bryn_sounding', 'Bryn Sounding', 'Freight examiner', 'freight_table',
+         'rubber gloves to the elbow, crowbar through a belt loop, ledger in a tin case, silt dried grey to the knees, '
+         'ring of brass tags at the hip',
+         'Opens what the divers bring up through the silt and writes down who it belonged to, if anyone still answers to it.',
+         'prising a crate lid with the crowbar, ledger open on the table'),
+        ('idris_vane', 'Idris Vane', 'Weather scholar', 'weather_mast',
+         'layered coats under a wax cape, brass barometer on a strap, notebooks bound in twine, '
+         'cloth cap with a weathervane pin, ink-stained fingers',
+         'Reads the wind for the divers; has been right about every storm and wrong about every calm.',
+         'face turned up to the mast, writing without looking at the page'),
+        ('mags_tarrow', 'Mags Tarrow', 'Night ferrier', 'night_skiff',
+         'dark wool jersey under a hooded oilskin, ferry lantern on a pole, oar slung across the back, '
+         'necklace of cork floats',
+         'Rows the divers out to the chains after dark and never asks what they came up with.',
+         'leaning on the skiff, lantern pole planted, waiting'),
+    ],
+    'penny_mourners': [
+        ('mattie_cane', 'Mattie Cane', 'Seat caner', 'caning_bench',
+         'black apron with cane splints in its pocket, short knife at the wrist, mourning band on the sleeve, '
+         'hair pinned under a black kerchief',
+         'Recanes the six stools after every procession; the seats wear through where people grip them.',
+         'seated low, weaving cane across a stool frame on the knees'),
+        ('pell_ashby', 'Pell Ashby', 'Tea bearer', 'tea_cart',
+         'black coat with brass buttons gone green, urn strap across the chest, cups hooked on the belt, '
+         'cloth over one arm',
+         'Pours for the mourners at the burial fields, and always pours one more cup than there are mourners.',
+         'pouring from the urn, one cup held out to no one'),
+        ('ivo_hollin', 'Ivo Hollin', 'Echo tutor', 'echo_horn',
+         'tall and stooped, long grey scarf, brass ear trumpet, coat lining pinned with folded notes',
+         "Teaches hired mourners to weep in the voice of the dead's own family, and keeps the voices in a ledger by street.",
+         'ear trumpet raised to the horn, other hand conducting a student'),
+        ('sabel_thorne', 'Sabel Thorne', 'Veil cutter', 'veil_table',
+         'black lace sleeves, shears on a ribbon, pins along the collar, a half veil of her own, linen dust on the skirt',
+         'Cuts every veil to the measure of the face it hides, and has cut her own four times.',
+         'shears open over black linen, measuring by eye'),
+    ],
+    'bitter_guard': [
+        ('calder_brack', 'Calder Brack', 'Road magistrate', 'magistrate_bench',
+         'grey greatcoat crusted white at the hem, flat-brimmed hat stained with salt, chain of office hung with '
+         'brass tasting spoons, white stubble, cracked lips',
+         "Refused the governor's salt and still sits the bench; every load on the road passes his tongue before the kitchens.",
+         'seated at the bench, a spoon to the lips, eyes on the traveller'),
+        ('ruth_saltash', 'Ruth Saltash', 'Brine cook', 'brine_pan',
+         'salt-crusted leather apron, forearms scarred by burns, long iron rake, kerchief over nose and mouth',
+         'Boils the confiscated brine down for the winter kitchens and can name the well each crust came from.',
+         'raking crust across the pan, leaning back from the steam'),
+        ('ned_kittering', 'Ned Kittering', 'Mess steward', 'mess_stove',
+         'white canvas tunic gone grey with soot, ladle on a chain, ring of store-room keys, padded sleeves',
+         "Trusts no sack the guards have not tasted, and no guard who has not eaten his stew.",
+         'stirring a pot, keys in the other fist'),
+        ('ysmay_furrow', 'Ysmay Furrow', 'Caravan checker', 'caravan_check',
+         'grey watch coat, tasting spoon on a cord, sack knife, bundle of tally sticks, glare goggles, '
+         'scarf white with salt',
+         'Opens every sack on the salt road and has never tasted the same pinch twice.',
+         'slitting a sack at the rail, spoon ready'),
+    ],
+    'glass_witnesses': [
+        ('orla_facet', 'Orla Facet', 'Court stenographer', 'shorthand_desk',
+         'pale salt-linen robe, ink-black fingertips, shorthand slate on a cord, thin glare veil over the eyes',
+         'Takes down what petitioners swear to their reflections, and what the reflections seem to swear back.',
+         'writing fast on the slate, face turned to a pane'),
+        ('teo_burnish', 'Teo Burnish', 'Silversmith', 'silversmith_bench',
+         'leather apron dusted with silver, magnifier visor, roll of burnishing tools, forearms flecked with small burns',
+         'Silvers the backs of the court panes, and will not work on a pane that has already seen a lie.',
+         'burnishing a small mirror under the visor'),
+        ('mina_vow', 'Mina Vow', 'Keeper of wedding mirrors', 'mirror_cabinet',
+         'white gloves, ring of tiny brass keys, salt-white shawl, veiled hat',
+         'Holds each wedding mirror in trust until one of the pair breaks the vow it reflected.',
+         'opening a cabinet door with one gloved hand, the other on her keys'),
+    ],
+    'black_signal': [
+        ('ashe_volley', 'Ashe Volley', 'Conductor', 'conductor_podium',
+         'long black coat with cyan and fuchsia ribbon cuffs, baton of twisted black wire, horn earpiece, gaunt face',
+         'Conducts the hundred distant hands; has never seen one of them, and claims to know each by its touch.',
+         'arms raised on the podium, baton mid-stroke'),
+        ('sorrel_keen', 'Sorrel Keen', 'Cage singer', 'singing_cage',
+         'ragged stage dress, throat wrapped in cyan ribbon, bare feet blacked with ash, hair cropped',
+         'Sings inside the cage so the audience can command the song but never touch the singer.',
+         'standing in the cage, hands on the bars, mid-song'),
+        ('hob_tether', 'Hob Tether', 'Borrowed-hand rigger', 'hand_rig',
+         'harness of cables over a work shirt, gloves stitched with fuchsia thread, spare cloth hands hung at the belt, '
+         'welding goggles pushed up',
+         'Fits the borrowed hands to the rig, and keeps the ones that came back wrong in a box under the stage.',
+         'fitting a cloth hand onto the rig arm'),
+        ('ines_marrow', 'Ines Marrow', 'Keeper of signatures', 'signature_ledger',
+         'high black collar, fine chain from the left wrist to the ledger, pen pushed through the hair, '
+         'ink at the corners of the mouth',
+         'Keeps the ledger of everyone who signed for a seat, and the twenty signatures the Pit was offered.',
+         'turning a page of the chained ledger, pen poised'),
+    ],
+    'charnel_night': [
+        ('ammon_lath', 'Ammon Lath', 'Nursery mason', 'nursery_wall',
+         'grey work smock stiff with lime, trowel worn crescent-thin, knee guards of folded hide, eyes adjusted to the dark',
+         'Builds the walls children grow up behind in the wing-fold, thick enough that no daylight has ever found them.',
+         'pressing mortar into a course of soft stone'),
+        ('veda_spareling', 'Veda Spareling', 'Keeper of spare limbs', 'limb_rack',
+         'long oilcloth coat, wax-cloth bundles slung across the back, labelled tags on twine, gloves of fine kid',
+         'Keeps the spare limbs that daylight-damaged bodies borrow, and writes down whose each one was.',
+         'hanging a wrapped bundle on the rack, reading its tag'),
+        ('crane_osier', 'Crane Osier', 'Reed-paper presser', 'reed_press',
+         'sleeveless felt jerkin, forearms stained green-brown with pulp, reed knife at the hip, shallow mould frame in hand',
+         'Makes the reed paper the treaties are copied onto, soft enough to fold into the dark and not crack.',
+         'leaning on the press bar, pulp dripping'),
+        ('lune_marrowby', 'Lune Marrowby', 'Treaty copyist', 'copy_desk',
+         'heavy dark robe, candle hood shading the face, fingers bound in ink-dark cloth, writing slope worn to a hollow',
+         'Copies the treaties the princes make with the daylight world, and keeps one clause back from every copy.',
+         'bent over the copy desk, writing by touch'),
+    ],
+    'order_of_the_last_bed': [
+        ('bertil_copper', 'Bertil Copper', 'Launderer', 'laundry_copper',
+         'sleeves rolled past the elbow, arms boiled pink, long wooden dolly stick, sackcloth apron, steam-curled hair',
+         'Boils the fever out of the sheets after a Saint has taken it, and swears the water runs warm for a day after.',
+         'working the dolly stick in the copper, leaning into the steam'),
+        ('greta_lisle', 'Greta Lisle', 'Shroud washer', 'shroud_line',
+         'pearl-grey habit, pegs clipped along the hem, basket on the hip, lips moving in a count',
+         'Washes the shrouds the Saints sleep in, and counts the pegs aloud so the line never holds one too many.',
+         'pegging a long shroud to the line'),
+        ('osk_vial', 'Osk Vial', 'Bottle keeper', 'bottle_rack',
+         'apothecary coat with a hundred small pockets, corks in a bag, pearl-glass monocle, sharp-cornered labels',
+         'Keeps the bottles of what each patient left behind, and will not say whether the bottles stay sealed.',
+         'holding a bottle up to the light, label pinched between two fingers'),
+    ],
+}
+
+RIG = ("Root, Spine, Head, Thigh.-1, Shin.-1, Foot.-1, Thigh.1, Shin.1, Foot.1, "
+       "Arm.-1, Forearm.-1, Hand.-1, Arm.1, Forearm.1, Hand.1")
+
+
+def brief(c, faction_name, region, about):
+    return f"""# {c['name']}: Codex design brief
+
+Status: proposed for {faction_name}, not yet canon. Promote it into
+HOLLOW-MARCH-PEOPLE `canon.json` only once the brief is approved.
+
+## Who they are
+
+- **Role:** {c['role']}, {faction_name}, {region}
+- **Works at:** the `{c['workplace']}` workplace in the faction's quarter
+- **Look:** {c['look']}
+- **Story:** {c['story']}
+- **At work:** {c['pose']}
+
+{faction_name}: {about}
+
+## Prompt for Codex
+
+Design and sculpt {c['name']}, the {c['role'].lower()} of {faction_name} in The Hollow
+March. Build from this description: {c['look']}. {c['story']}
+
+1. Paint a concept first: full figure, front, in the March's painted style, a
+   rotting industrial-era world (iron, oilcloth, rust, damp timber, lamp smoke).
+   Not medieval. No armour, crowns or fantasy trim, and no modern logos or
+   lettering. Then paint the rear view.
+2. The silhouette must read at 30 m in grey light. Give them one shape that is
+   theirs alone, taken from the look above (the tool, the hat or the load they
+   carry), and keep it in proportion to a working adult about 1.7 m tall.
+3. Build the model on the people studio's actor rig with these joints, named
+   exactly, so the walk can pose it: {RIG}. Rest pose: standing, arms
+   relaxed at the sides. Hands and the main tool must be separate enough to
+   pose.
+4. Keep it lean enough for a crowd: textures at 1024 px, one material set. The
+   overworld compresses the model with meshopt and WebP on import.
+5. Pose evidence: render one combat pose and one at-work pose ({c['pose']}).
+6. Deliver to HOLLOW-MARCH-PEOPLE `submissions/{c['id']}/`: `model.glb`,
+   `front.webp`, `side.webp`, `rear.webp` and `combat.webp` (square, at least
+   480 px, four distinct views), and `review.json` with `decision: "publish"`,
+   the concept's `portraitSha256`, and specific `silhouette` and `rear`
+   notes. Then run `pose-check.mjs` against HOLLOW-MARCH with the `Head`
+   joint and `python3 studio.py submit {c['id']}`, as the studio README says.
+
+## Catalog entry (for canon.json once approved)
+
+```json
+{json.dumps({k: c[k] for k in ('id', 'name', 'role', 'look', 'region', 'variant', 'factionId', 'story')}, indent=2)}
+```
+"""
+
+
+def main():
+    canon_ids = set()
+    people_canon = pathlib.Path('/home/claude/hollow-march-people/canon.json')
+    if people_canon.exists():
+        canon_ids = {c['id'] for c in json.loads(people_canon.read_text())}
+    out, docs = [], ROOT / 'docs/codex-briefs'
+    docs.mkdir(parents=True, exist_ok=True)
+    seen = set()
+    for fid, rows in PEOPLE.items():
+        region, slug, faction_name, about = DISTRICTS[fid]
+        for cid, name, role, workplace, look, story, pose in rows:
+            assert cid not in canon_ids and cid not in seen, f'{cid} collides with an existing id'
+            seen.add(cid)
+            c = {'id': cid, 'name': name, 'role': role, 'look': look, 'region': region,
+                 'variant': 0, 'factionId': fid, 'story': story, 'faction': fid,
+                 'walkRegion': slug, 'workplace': workplace, 'pose': pose,
+                 'status': 'proposed', 'brief': f'docs/codex-briefs/{cid}.md'}
+            out.append(c)
+            (docs / f'{cid}.md').write_text(brief(c, faction_name, region, about))
+    data = {'schemaVersion': 1,
+            'about': 'Proposed residents for districts the catalog does not yet people, with a Codex design brief '
+                     'each. Not canon until approved and promoted into HOLLOW-MARCH-PEOPLE. Generated by '
+                     'tools/new_characters.py.',
+            'districts': {fid: {'region': d[0], 'walkRegion': d[1], 'faction': d[2]} for fid, d in DISTRICTS.items()},
+            'characters': out}
+    (ROOT / 'data/new-characters.json').write_text(json.dumps(data, indent=1) + '\n')
+    print(f'{len(out)} proposed residents across {len(PEOPLE)} districts')
+
+
+if __name__ == '__main__':
+    main()

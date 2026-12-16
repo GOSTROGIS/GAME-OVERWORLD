@@ -1,0 +1,13 @@
+#people{max-width:1200px;margin:auto;padding:0 1.2rem 2rem}
+.district h2{margin:1.6rem 0 .4rem;border-bottom:1px solid var(--line);padding-bottom:.3rem}
+.district .about{color:var(--muted);margin:.2rem 0 .8rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:.9rem}
+.person{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.9rem 1rem}
+.person h3{margin:0 0 .2rem}
+.person .meta{color:var(--muted);font-size:.9rem}
+.person .status{display:inline-block;font-size:.75rem;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:0 .5rem;margin-left:.3rem}
+.person details{margin-top:.5rem}
+.person summary{cursor:pointer;color:var(--accent)}
+.person pre{white-space:pre-wrap;font-size:.82rem;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.6rem;max-height:22rem;overflow:auto}
+#filter{width:100%;max-width:420px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.4rem .6rem;margin-top:.6rem}
+.district a{color:var(--accent)}

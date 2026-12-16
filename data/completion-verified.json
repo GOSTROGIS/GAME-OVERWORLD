@@ -1,0 +1,5 @@
+{
+ "about": "Hand-kept record of what has been checked in the walk. roofPass: regions whose rooftops were rendered from above and checked after the December 2026 roof pass. verified: districts (faction ids) whose quarter was rendered and checked in the walk. tools/completion.py reads this.",
+ "roofPass": ["cairnmarket", "cinderward"],
+ "verified": ["cinder_compact", "brass_ward", "ninth_hour", "cinder_vigil", "charnel_night", "order_of_the_last_bed", "reed_sisters", "drowned_pilots", "exact_word", "white_wells", "rime_watch", "fen_post", "chain_divers", "penny_mourners", "bitter_guard", "glass_witnesses", "black_signal"]
+}

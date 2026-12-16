@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Hollow March — Overworld Atlas</title>
 <meta name="description" content="The Hollow March.">
-<link rel="stylesheet" href="css/atlas.css">
+<link rel="stylesheet" href="css/atlas.css?v=2">
 </head>
 <body>
 <header>
@@ -21,6 +21,7 @@
     <a href="region.html?r=sluice-chapel">Sluice Chapel</a>
     <a href="region.html?r=dunmire-ferry">Dunmire Ferry</a>
     <a href="https://gostrogis.github.io/HOLLOW-MARCH/fight/">Sill Yard</a>
+    <a href="characters.html">Proposed residents</a>
     <a href="https://gostrogis.github.io/HOLLOW-MARCH/peoples/">The peoples</a>
     <a href="https://github.com/GOSTROGIS/HOLLOW-MARCH">Hollow March repo</a>
     <a href="https://github.com/GOSTROGIS/HOLLOW-MARCH-PEOPLE">People</a>
@@ -34,6 +35,18 @@
   <section id="map-section">
     <h2>World graph</h2>
     <p id="map-note">The roads between them are the game.</p>
+    <p id="overall"></p>
+    <div class="map-filters">
+      <label>Show
+        <select id="status-filter" aria-label="Filter districts by completion">
+          <option value="all">all districts</option>
+          <option value="par">up to par</option>
+          <option value="in-progress">in progress</option>
+          <option value="untouched">untouched</option>
+        </select></label>
+      <label>At least <input id="min-filter" type="range" min="0" max="100" step="5" value="0" aria-label="Minimum completion"> <output id="min-out">0%</output></label>
+      <span class="legend"><i style="background:#6b6458"></i>untouched <i style="background:rgb(170,90,45)"></i>in progress <i style="background:#c9a227"></i>up to par</span>
+    </div>
     <canvas id="map" width="1200" height="560" aria-label="Overworld map"></canvas>
     <div id="detail" hidden></div>
   </section>
@@ -52,6 +65,6 @@
 <footer>
   <p>© OpenStreetMap contributors (ODbL) · <a href="data/world.json">sources</a></p>
 </footer>
-<script src="js/atlas.js?v=3"></script>
+<script src="js/atlas.js?v=7"></script>
 </body>
 </html>

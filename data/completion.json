@@ -1,0 +1,733 @@
+{
+ "schemaVersion": 1,
+ "about": "District completion, scored by tools/completion.py from the repository. Weights: quarter 25, style 15, workplaces 10, residents 20, lairs 10, roofs 10, verified 10. Par is 80.",
+ "overall": 44.2,
+ "par": 80,
+ "weights": {
+  "quarter": 25,
+  "style": 15,
+  "workplaces": 10,
+  "residents": 20,
+  "lairs": 10,
+  "roofs": 10,
+  "verified": 10
+ },
+ "districts": [
+  {
+   "id": "ember_ledger_home",
+   "faction": "ember_ledger",
+   "name": "Hearthmere \u2014 Roll Quarter",
+   "region": null,
+   "walkable": false,
+   "parts": {},
+   "todo": [],
+   "percent": 0,
+   "status": "untouched"
+  },
+  {
+   "id": "bell_wardens_home",
+   "faction": "bell_wardens",
+   "name": "Hearthmere \u2014 Seven Towers",
+   "region": null,
+   "walkable": false,
+   "parts": {},
+   "todo": [],
+   "percent": 0,
+   "status": "untouched"
+  },
+  {
+   "id": "reed_sisters_home",
+   "faction": "reed_sisters",
+   "name": "Dunmire Ferry",
+   "region": "dunmire-ferry",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 1.0,
+    "residents": 1.0,
+    "lairs": 1.0,
+    "roofs": 0.0,
+    "verified": 1.0
+   },
+   "todo": [
+    "roofs"
+   ],
+   "percent": 90,
+   "status": "par"
+  },
+  {
+   "id": "cinder_compact_home",
+   "faction": "cinder_compact",
+   "name": "Cinderward \u2014 Kiln Rows",
+   "region": "cinderward",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 1.0,
+    "residents": 1.0,
+    "lairs": 1.0,
+    "roofs": 1.0,
+    "verified": 1.0
+   },
+   "todo": [],
+   "percent": 100,
+   "status": "par"
+  },
+  {
+   "id": "exact_word_home",
+   "faction": "exact_word",
+   "name": "Hollow Abbey",
+   "region": "hollow-abbey",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 1.0,
+    "residents": 1.0,
+    "lairs": 1.0,
+    "roofs": 0.0,
+    "verified": 1.0
+   },
+   "todo": [
+    "roofs"
+   ],
+   "percent": 90,
+   "status": "par"
+  },
+  {
+   "id": "unwritten_roads_home",
+   "faction": "unwritten_roads",
+   "name": "Far Mile Depot",
+   "region": "far-mile",
+   "walkable": true,
+   "parts": {
+    "quarter": 0.0,
+    "style": 0,
+    "workplaces": 0.0,
+    "residents": 1.0,
+    "lairs": 0.0,
+    "roofs": 0.0,
+    "verified": 0.0
+   },
+   "todo": [
+    "quarter",
+    "style",
+    "workplaces",
+    "lairs",
+    "roofs",
+    "verified"
+   ],
+   "percent": 20,
+   "status": "untouched"
+  },
+  {
+   "id": "grave_tithe_home",
+   "faction": "grave_tithe",
+   "name": "The Unclaimed Fields",
+   "region": "unclaimed-fields",
+   "walkable": true,
+   "parts": {
+    "quarter": 0.0,
+    "style": 0,
+    "workplaces": 0.0,
+    "residents": 0.0,
+    "lairs": 0.0,
+    "roofs": 0.0,
+    "verified": 0.0
+   },
+   "todo": [
+    "quarter",
+    "style",
+    "workplaces",
+    "residents",
+    "lairs",
+    "roofs",
+    "verified"
+   ],
+   "percent": 0,
+   "status": "untouched"
+  },
+  {
+   "id": "lucent_synod_home",
+   "faction": "lucent_synod",
+   "name": "Pale Measure \u2014 Cathedral Terraces",
+   "region": "pale-measure",
+   "walkable": true,
+   "parts": {
+    "quarter": 0.0,
+    "style": 0,
+    "workplaces": 0.0,
+    "residents": 0.0,
+    "lairs": 0.0,
+    "roofs": 0.0,
+    "verified": 0.0
+   },
+   "todo": [
+    "quarter",
+    "style",
+    "workplaces",
+    "residents",
+    "lairs",
+    "roofs",
+    "verified"
+   ],
+   "percent": 0,
+   "status": "untouched"
+  },
+  {
+   "id": "charnel_night_home",
+   "faction": "charnel_night",
+   "name": "The Innermost Village",
+   "region": "innermost-village",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 1.0,
+    "residents": 0.5,
+    "lairs": 1.0,
+    "roofs": 0.0,
+    "verified": 1.0
+   },
+   "todo": [
+    "residents",
+    "roofs"
+   ],
+   "percent": 80,
+   "status": "par"
+  },
+  {
+   "id": "league_of_remaining_hands_home",
+   "faction": "league_of_remaining_hands",
+   "name": "Hearthmere \u2014 Glove-Table Hall",
+   "region": null,
+   "walkable": false,
+   "parts": {},
+   "todo": [],
+   "percent": 0,
+   "status": "untouched"
+  },
+  {
+   "id": "order_of_the_last_bed_home",
+   "faction": "order_of_the_last_bed",
+   "name": "Last Bed Hospice (procession)",
+   "region": "last-bed",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 1.0,
+    "residents": 0.5,
+    "lairs": 1.0,
+    "roofs": 0.0,
+    "verified": 1.0
+   },
+   "todo": [
+    "residents",
+    "roofs"
+   ],
+   "percent": 80,
+   "status": "par"
+  },
+  {
+   "id": "the_afterward_home",
+   "faction": "the_afterward",
+   "name": "Washhouse Row",
+   "region": "washhouse-row",
+   "walkable": true,
+   "parts": {
+    "quarter": 0.0,
+    "style": 0,
+    "workplaces": 0.0,
+    "residents": 1.0,
+    "lairs": 0.0,
+    "roofs": 0.0,
+    "verified": 0.0
+   },
+   "todo": [
+    "quarter",
+    "style",
+    "workplaces",
+    "lairs",
+    "roofs",
+    "verified"
+   ],
+   "percent": 20,
+   "status": "untouched"
+  },
+  {
+   "id": "ninth_hour_home",
+   "faction": "ninth_hour",
+   "name": "Smothered Kiln \u2014 The Pit",
+   "region": "smothered-kiln",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 0.0,
+    "residents": 0.0,
+    "lairs": 1.0,
+    "roofs": 0.0,
+    "verified": 1.0
+   },
+   "todo": [
+    "workplaces",
+    "residents",
+    "roofs"
+   ],
+   "percent": 60,
+   "status": "in-progress"
+  },
+  {
+   "id": "pelt_court_home",
+   "faction": "pelt_court",
+   "name": "Court Common (circuit)",
+   "region": "court-common",
+   "walkable": true,
+   "parts": {
+    "quarter": 0.0,
+    "style": 0,
+    "workplaces": 0.0,
+    "residents": 1.0,
+    "lairs": 0.0,
+    "roofs": 0.0,
+    "verified": 0.0
+   },
+   "todo": [
+    "quarter",
+    "style",
+    "workplaces",
+    "lairs",
+    "roofs",
+    "verified"
+   ],
+   "percent": 20,
+   "status": "untouched"
+  },
+  {
+   "id": "root_choir_home",
+   "faction": "root_choir",
+   "name": "Rootshade",
+   "region": null,
+   "walkable": false,
+   "parts": {},
+   "todo": [],
+   "percent": 0,
+   "status": "untouched"
+  },
+  {
+   "id": "mile_widows_home",
+   "faction": "mile_widows",
+   "name": "Ninth Mile Inn",
+   "region": "ninth-mile",
+   "walkable": true,
+   "parts": {
+    "quarter": 0.0,
+    "style": 0,
+    "workplaces": 0.0,
+    "residents": 0.0,
+    "lairs": 0.0,
+    "roofs": 0.0,
+    "verified": 0.0
+   },
+   "todo": [
+    "quarter",
+    "style",
+    "workplaces",
+    "residents",
+    "lairs",
+    "roofs",
+    "verified"
+   ],
+   "percent": 0,
+   "status": "untouched"
+  },
+  {
+   "id": "drowned_pilots_home",
+   "faction": "drowned_pilots",
+   "name": "Gloamharbor",
+   "region": "gloamharbor",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 1.0,
+    "residents": 1.0,
+    "lairs": 1.0,
+    "roofs": 0.0,
+    "verified": 1.0
+   },
+   "todo": [
+    "roofs"
+   ],
+   "percent": 90,
+   "status": "par"
+  },
+  {
+   "id": "rime_watch_home",
+   "faction": "rime_watch",
+   "name": "Rime Lantern Coast",
+   "region": "rime-lantern",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 1.0,
+    "residents": 1.0,
+    "lairs": 1.0,
+    "roofs": 0.0,
+    "verified": 1.0
+   },
+   "todo": [
+    "roofs"
+   ],
+   "percent": 90,
+   "status": "par"
+  },
+  {
+   "id": "white_wells_home",
+   "faction": "white_wells",
+   "name": "White Wells",
+   "region": "white-wells",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 1.0,
+    "residents": 1.0,
+    "lairs": 1.0,
+    "roofs": 0.0,
+    "verified": 1.0
+   },
+   "todo": [
+    "roofs"
+   ],
+   "percent": 90,
+   "status": "par"
+  },
+  {
+   "id": "tide_mothers_home",
+   "faction": "tide_mothers",
+   "name": "Ebb Strand",
+   "region": "ebb-strand",
+   "walkable": true,
+   "parts": {
+    "quarter": 0.0,
+    "style": 0,
+    "workplaces": 0.0,
+    "residents": 0.0,
+    "lairs": 0.0,
+    "roofs": 0.0,
+    "verified": 0.0
+   },
+   "todo": [
+    "quarter",
+    "style",
+    "workplaces",
+    "residents",
+    "lairs",
+    "roofs",
+    "verified"
+   ],
+   "percent": 0,
+   "status": "untouched"
+  },
+  {
+   "id": "brine_caravan_home",
+   "faction": "brine_caravan",
+   "name": "Blind Serai (caravan route)",
+   "region": "blind-serai",
+   "walkable": true,
+   "parts": {
+    "quarter": 0.0,
+    "style": 0,
+    "workplaces": 0.0,
+    "residents": 0.0,
+    "lairs": 0.0,
+    "roofs": 0.0,
+    "verified": 0.0
+   },
+   "todo": [
+    "quarter",
+    "style",
+    "workplaces",
+    "residents",
+    "lairs",
+    "roofs",
+    "verified"
+   ],
+   "percent": 0,
+   "status": "untouched"
+  },
+  {
+   "id": "glass_witnesses_home",
+   "faction": "glass_witnesses",
+   "name": "Mirror-Salt Court",
+   "region": "mirror-salt",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 1.0,
+    "residents": 0.5,
+    "lairs": 1.0,
+    "roofs": 0.0,
+    "verified": 1.0
+   },
+   "todo": [
+    "residents",
+    "roofs"
+   ],
+   "percent": 80,
+   "status": "par"
+  },
+  {
+   "id": "fen_post_home",
+   "faction": "fen_post",
+   "name": "Rushlight Fen",
+   "region": "rushlight-fen",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 1.0,
+    "residents": 0.5,
+    "lairs": 1.0,
+    "roofs": 0.0,
+    "verified": 1.0
+   },
+   "todo": [
+    "residents",
+    "roofs"
+   ],
+   "percent": 80,
+   "status": "par"
+  },
+  {
+   "id": "penny_mourners_home",
+   "faction": "penny_mourners",
+   "name": "Cairnmarket",
+   "region": "cairnmarket",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 1.0,
+    "residents": 0.5,
+    "lairs": 1.0,
+    "roofs": 1.0,
+    "verified": 1.0
+   },
+   "todo": [
+    "residents"
+   ],
+   "percent": 90,
+   "status": "par"
+  },
+  {
+   "id": "bitter_guard_home",
+   "faction": "bitter_guard",
+   "name": "Salt Watch Gate",
+   "region": "salt-watch",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 1.0,
+    "residents": 0.5,
+    "lairs": 1.0,
+    "roofs": 0.0,
+    "verified": 1.0
+   },
+   "todo": [
+    "residents",
+    "roofs"
+   ],
+   "percent": 80,
+   "status": "par"
+  },
+  {
+   "id": "ash_porters_home",
+   "faction": "ash_porters",
+   "name": "Ember Gate",
+   "region": null,
+   "walkable": false,
+   "parts": {},
+   "todo": [],
+   "percent": 0,
+   "status": "untouched"
+  },
+  {
+   "id": "lock_brethren_home",
+   "faction": "lock_brethren",
+   "name": "Sluice Chapel",
+   "region": "sluice-chapel",
+   "walkable": true,
+   "parts": {
+    "quarter": 0.0,
+    "style": 0,
+    "workplaces": 0.0,
+    "residents": 0.0,
+    "lairs": 0.0,
+    "roofs": 0.0,
+    "verified": 0.0
+   },
+   "todo": [
+    "quarter",
+    "style",
+    "workplaces",
+    "residents",
+    "lairs",
+    "roofs",
+    "verified"
+   ],
+   "percent": 0,
+   "status": "untouched"
+  },
+  {
+   "id": "pale_assize_home",
+   "faction": "pale_assize",
+   "name": "Pale Measure \u2014 Weigh House",
+   "region": "pale-measure",
+   "walkable": true,
+   "parts": {
+    "quarter": 0.0,
+    "style": 0,
+    "workplaces": 0.0,
+    "residents": 0.0,
+    "lairs": 0.0,
+    "roofs": 0.0,
+    "verified": 0.0
+   },
+   "todo": [
+    "quarter",
+    "style",
+    "workplaces",
+    "residents",
+    "lairs",
+    "roofs",
+    "verified"
+   ],
+   "percent": 0,
+   "status": "untouched"
+  },
+  {
+   "id": "chain_divers_home",
+   "faction": "chain_divers",
+   "name": "Anchor Field",
+   "region": "anchor-field",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 1.0,
+    "residents": 0.5,
+    "lairs": 1.0,
+    "roofs": 0.0,
+    "verified": 1.0
+   },
+   "todo": [
+    "residents",
+    "roofs"
+   ],
+   "percent": 80,
+   "status": "par"
+  },
+  {
+   "id": "cinder_vigil_home",
+   "faction": "cinder_vigil",
+   "name": "Smothered Kiln \u2014 Vigil Dormitory",
+   "region": "smothered-kiln",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 0.0,
+    "residents": 0.0,
+    "lairs": 1.0,
+    "roofs": 0.0,
+    "verified": 1.0
+   },
+   "todo": [
+    "workplaces",
+    "residents",
+    "roofs"
+   ],
+   "percent": 60,
+   "status": "in-progress"
+  },
+  {
+   "id": "noon_exiles_home",
+   "faction": "noon_exiles",
+   "name": "White Meridian",
+   "region": "white-meridian",
+   "walkable": true,
+   "parts": {
+    "quarter": 0.0,
+    "style": 0,
+    "workplaces": 0.0,
+    "residents": 0.0,
+    "lairs": 0.0,
+    "roofs": 0.0,
+    "verified": 0.0
+   },
+   "todo": [
+    "quarter",
+    "style",
+    "workplaces",
+    "residents",
+    "lairs",
+    "roofs",
+    "verified"
+   ],
+   "percent": 0,
+   "status": "untouched"
+  },
+  {
+   "id": "brass_ward_home",
+   "faction": "brass_ward",
+   "name": "Cinderward \u2014 Rivet Hospice",
+   "region": "cinderward",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 0.0,
+    "residents": 1.0,
+    "lairs": 0.0,
+    "roofs": 1.0,
+    "verified": 1.0
+   },
+   "todo": [
+    "workplaces",
+    "lairs"
+   ],
+   "percent": 80,
+   "status": "par"
+  },
+  {
+   "id": "black_signal_home",
+   "faction": "black_signal",
+   "name": "Mirror-Salt Theatre",
+   "region": "mirror-salt",
+   "walkable": true,
+   "parts": {
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 1.0,
+    "residents": 0.5,
+    "lairs": 1.0,
+    "roofs": 0.0,
+    "verified": 1.0
+   },
+   "todo": [
+    "residents",
+    "roofs"
+   ],
+   "percent": 80,
+   "status": "par"
+  }
+ ]
+}
