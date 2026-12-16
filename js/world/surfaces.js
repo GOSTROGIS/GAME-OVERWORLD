@@ -198,12 +198,16 @@ export function decayProfile(cx, cy) {
   // stone last of all. One roll drives both, roof thresholds
   // strictly ahead of wall thresholds, so roofState >= wallState
   // for every building — never an intact roof over ruined stone.
-  const roofState = roll > 0.52 ? 'collapsed'
-    : roll > 0.16 ? 'ruined'
-    : roll > 0.03 ? 'weathered' : 'sound';
-  const wallState = roll > 0.88 ? 'collapsed'
+  // Rebalanced Dec 2026: 84% broken roofs made every roofline a
+  // fail point. Ordering kept (each roof threshold below its wall
+  // threshold): roofs collapsed 20%, ruined 25%, weathered 43%,
+  // sound 12%.
+  const roofState = roll > 0.80 ? 'collapsed'
     : roll > 0.55 ? 'ruined'
-    : roll > 0.20 ? 'weathered' : 'sound';
+    : roll > 0.12 ? 'weathered' : 'sound';
+  const wallState = roll > 0.93 ? 'collapsed'
+    : roll > 0.78 ? 'ruined'
+    : roll > 0.30 ? 'weathered' : 'sound';
   const state = wallState;
   return {
     level, state, roofState, wallState,
@@ -724,7 +728,7 @@ export function pickRoofSurface({ cx, cy, area = 100, roofHex = 0x4a3826, decay:
   const decay = decayIn || decayProfile(cx, cy);
   const brokenP = decay.roofState === 'collapsed' ? 0.97
     : decay.roofState === 'ruined' ? 0.88
-    : decay.roofState === 'weathered' ? 0.58 : 0.10;
+    : decay.roofState === 'weathered' ? 0.22 : 0.03;
   if (hash2(cx, cy, 57) < brokenP) return 'broken_roof';
   const r = ((roofHex >> 16) & 255) / 255, g = ((roofHex >> 8) & 255) / 255,
         b = (roofHex & 255) / 255;

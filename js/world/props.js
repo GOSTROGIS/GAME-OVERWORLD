@@ -11,8 +11,8 @@
 // keep their reskinned base colour.
 
 import * as THREE from 'three';
-import { hash2, SURFACES } from './surfaces.js?v=18';
-import { propSurfaceMaterial } from './materials.js?v=23';
+import { hash2, SURFACES } from './surfaces.js?v=19';
+import { propSurfaceMaterial } from './materials.js?v=24';
 
 export const ASSETS_BASE = 'https://gostrogis.github.io/HOLLOW-MARCH-ASSETS/';
 

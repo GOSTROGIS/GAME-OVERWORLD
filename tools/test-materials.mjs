@@ -87,7 +87,8 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
       if (r === 'broken_roof') broken++;
     }
     ok(tin > 10, `pale roof tin exists (${tin}/400)`);
-    ok(broken > tin, `broken roofs outnumber intact tin (${broken} vs ${tin})`);
+    // Rebalanced Dec 2026: intact roofs are the majority now.
+    ok(broken > 100 && tin > broken * 0.8, `pale roofs mix tin and broken (${broken} vs ${tin})`);
   }
   ok(['roof_shingle', 'thatch', 'broken_roof'].includes(
     S.pickRoofSurface({ cx: 5, cy: 5, roofHex: 0x4a3826 })), 'dark roof shingle/thatch');
@@ -108,15 +109,17 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
       ok(d.level >= 0.12 && d.level <= 1 && d.sag > 0 && d.jitter > 0, 'decay ranges');
       ok(d.state === S.decayProfile(i * 17.3, i * -11.1).state, 'decay stable');
     }
-    ok(states.collapsed > 40 && states.collapsed < 140, `collapsed share ${states.collapsed}`);
-    ok(states.ruined > 150 && states.sound < 110, 'despair majority, sound rare');
+    // Rebalanced Dec 2026: broken roofs a minority, walls still worse
+    // than sound on the whole.
+    ok(states.collapsed > 15 && states.collapsed < 70, `collapsed share ${states.collapsed}`);
+    ok(states.ruined > 50 && states.sound < 200, 'weathered majority, ruin common, sound uncommon');
     let broken = 0, ruinedWalls = 0;
     for (let i = 0; i < 530; i++) {
       if (S.pickRoofSurface({ cx: i * 17.3, cy: i * -11.1, area: 100, roofHex: 0x4a3826 }) === 'broken_roof') broken++;
       const w = S.pickWallSurface({ cx: i * 17.3, cy: i * -11.1, motif: 'cairn stone, penny gold' });
       if (['rotting_wood', 'dilapidated_plaster', 'ruined_stone'].includes(w)) ruinedWalls++;
     }
-    ok(broken > 380 && broken < 500, `broken roofs majority, roofs fail first ${broken}/530`);
+    ok(broken > 160 && broken < 320, `broken roofs a large minority ${broken}/530`);
     ok(ruinedWalls > 140 && ruinedWalls < broken, `walls crumble after roofs ${ruinedWalls}/530`);
   }
   // opening cone: nearest spawn buildings forced roof-gone,
@@ -499,21 +502,14 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   ok(under, 'charred underlay present');
   for (const c of under.geometry.attributes.color.array)
     ok(c <= 0.06, 'underlay charred near-black, never red ribbon');
-  const glow = meshes.find(m => m.userData.surface === 'glow:blood');
-  ok(glow && glow.geometry.attributes.position.count >= 20,
-     'emissive gap-glow bucketed (sigils now rare by design)');
+  // Dec 2026: no glow planes or red lights inside roof gaps.
   const lights = town2.children.filter(m => !m.geometry);
-  ok(lights.length >= 1 && lights.length <= 3
-     && lights[0].color.r > 0.9 && lights[0].intensity >= 20,
-     `red gap lights ${lights.length}`);
-  const horn = meshes.find(m => m.userData.surface.includes('#horn'));
-  ok(horn, 'horn finials present');
-  const hy = horn.geometry.attributes.position.array
-    .filter((_, i) => i % 3 === 1);
-  ok(Math.max(...hy) - Math.min(...hy) > 1.2,
-     `horn span ${(Math.max(...hy) - Math.min(...hy)).toFixed(2)} m tall`);
-  const ht = horn.geometry.attributes.color.array;
-  ok(Math.max(...ht) <= 0.11, 'horns near-black silhouette');
+  ok(lights.length === 0, `no red gap lights (${lights.length})`);
+  // Roof pass (Dec 2026): no horn finials, ridge caps and barge
+  // boards instead.
+  ok(!meshes.some(m => m.userData.surface.includes('#horn')), 'no horn finials on roofs');
+  ok(meshes.some(m => m.userData.surface.endsWith('#ridge')), 'ridge caps present');
+  ok(meshes.some(m => m.userData.surface === 'timber_beam#barge'), 'barge boards on gables');
 }
 
 // Opening frame by construction (audit: sigils/horns/smoke/fog

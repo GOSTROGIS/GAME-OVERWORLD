@@ -21,12 +21,12 @@ import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, clothMaterial,
   softDiscTexture, wireMaterial,
-} from './materials.js?v=23';
+} from './materials.js?v=24';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay,
-} from './surfaces.js?v=18';
+} from './surfaces.js?v=19';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -195,7 +195,7 @@ export function buildTerrain(ctx, bounds, n, drop = 0) {
 // everything still buckets by surface inside the chunk.
 export function buildBuildings(ctx, buildings) {
   if (!buildings.length) return null;
-  const forcedDecay = openingDecay(buildings, ctx.spawn, 8,
+  const forcedDecay = openingDecay(buildings, ctx.spawn, 3,
     ctx.frame?.hero?.key || null);
   const buckets = new Buckets();
   const glowLights = []; // red light spilling from forced roof gaps
@@ -337,10 +337,14 @@ export function buildBuildings(ctx, buildings) {
         ? (r < 0.55 ? b.height * (0.30 + r * 0.75) : b.height * r * 0.20)
         : decay.wallState === 'ruined' ? b.height * r * 0.16
         : decay.wallState === 'weathered' ? b.height * r * 0.06 : b.height * r * 0.01;
+      // A standing pitched roof bears on its walls: no ragged drop
+      // under it, or the roof floats over a gap (audited). Only a
+      // collapsed roof lets the walls under it break down.
+      const roofHolds = !plan.flat && decay.roofState !== 'collapsed';
       return {
         x: p[0] + leanX + (hash2(p[0], p[1], 60) - 0.5) * decay.jitter,
         y: p[1] + leanY + (hash2(p[0], p[1], 61) - 0.5) * decay.jitter,
-        h: Math.max(b.ground + 1.6, eave - drop),
+        h: roofHolds ? eave + 0.05 : Math.max(b.ground + 1.6, eave - drop),
       };
     });
     const roofQuad = (corners, uvs, tint) => {
@@ -472,7 +476,9 @@ export function buildBuildings(ctx, buildings) {
           const at = (a, f) => pt(a, bMid + (bEave - bMid) * f,
             eave + rise * (1 - f) - dropAt(a) * (1 - f * 0.5)
             - (caved ? (0.9 + decay.roofLevel * 1.1) * f * f : 0)
-            + (hash2(a * 3, side * 7 + f * 13, 70) - 0.5) * decay.jitter * 0.7);
+            // jitter fades to zero at the ridge (f = 0): both slopes
+            // share one ridge line instead of splitting open
+            + (hash2(a * 3, side * 7 + f * 13, 70) - 0.5) * decay.jitter * 0.7 * f);
           // Charred interior ONLY under missing/caved sections.
           // A full-slope underlay tinted dull red audited as
           // flat red ribbons clipping through walls: the plane
@@ -488,30 +494,8 @@ export function buildBuildings(ctx, buildings) {
             if (side < 0) quad(under, c, uv, underTint);
             else quad(under, [c[1], c[0], c[3], c[2]],
                       [uv[1], uv[0], uv[3], uv[2]], underTint);
-            // Emissive blood-glow deep inside the gap, inset
-            // from the segment edges and 1.5 m below the slope
-            // plane, so it reads as light within the ruin
-            // framed by rafters — not a surface coating.
-            if (decay.forced && side === facingSide) {
-              const gb = buckets.get('glow:blood');
-              // Large and shallow: inset deep/small audited
-              // as thin red slits. Fill the gap, 0.7 m under
-              // the slope plane, facing the street.
-              const inset = (a1 - a0) * 0.05;
-              const g = [at(a0 + inset, 0.94), at(a1 - inset, 0.94),
-                         at(a1 - inset, 0.06), at(a0 + inset, 0.06)]
-                .map(p => [p[0], p[1] - 0.7, p[2]]);
-              const guv = [[0, 0], [1, 0], [1, 1], [0, 1]];
-              if (side < 0) quad(gb, g, guv, [1, 1, 1]);
-              else quad(gb, [g[1], g[0], g[3], g[2]],
-                        [guv[1], guv[0], guv[3], guv[2]], [1, 1, 1]);
-              if (s === Math.floor(segs / 2)) {
-                const lp = at((a0 + a1) / 2, 0.5);
-                glowLights.push({ x: lp[0], y: lp[1] - 0.6, z: -lp[2],
-                  d: ctx.spawn ? Math.hypot(b.cx - ctx.spawn.x,
-                                            b.cy - ctx.spawn.y) : 0 });
-              }
-            }
+            // No emissive glow in roof gaps (Dec 2026): red planes
+            // read as neon slashes. A broken roof opens onto dark.
           }
           // Rafters spanning each missing section: bare timbers
           // ridge-to-eave across the gap, some snapped short.
@@ -523,17 +507,21 @@ export function buildBuildings(ctx, buildings) {
               const snapped = hash2(ra * 5, b.cy + side, 138) < 0.3;
               const fEnd = snapped ? fTop + (fBot - fTop) * 0.55 : fBot;
               const hi = at(ra, fTop), lo = at(ra, fEnd);
-              const w2 = 0.09;
+              // A real beam: top face and both cheeks, so it has
+              // thickness from every street angle.
+              const w2 = 0.08, dep = 0.16;
               const dirA = [ux * w2, 0, uy * w2];
-              const corners = [
-                [lo[0] - dirA[0], lo[1] - 0.10, lo[2] - dirA[2]],
-                [lo[0] + dirA[0], lo[1] - 0.10, lo[2] + dirA[2]],
-                [hi[0] + dirA[0], hi[1] - 0.10, hi[2] + dirA[2]],
-                [hi[0] - dirA[0], hi[1] - 0.10, hi[2] - dirA[2]]];
-              quad(rb2, side < 0 ? corners
-                     : [corners[1], corners[0], corners[3], corners[2]],
-                   [[0, 0], [0.1, 0], [0.1, 1.6], [0, 1.6]],
-                   [0.30, 0.24, 0.18]);
+              const L0 = [lo[0] - dirA[0], lo[1] - 0.04, lo[2] - dirA[2]];
+              const L1 = [lo[0] + dirA[0], lo[1] - 0.04, lo[2] + dirA[2]];
+              const H1 = [hi[0] + dirA[0], hi[1] - 0.04, hi[2] + dirA[2]];
+              const H0 = [hi[0] - dirA[0], hi[1] - 0.04, hi[2] - dirA[2]];
+              const dn = p => [p[0], p[1] - dep, p[2]];
+              const ruv = [[0, 0], [0.1, 0], [0.1, 1.6], [0, 1.6]];
+              const rt = [0.30, 0.24, 0.18], rs = [0.2, 0.16, 0.12];
+              for (const f of [[L0, L1, H1, H0], [dn(L0), L0, H0, dn(H0)], [L1, dn(L1), dn(H1), H1]]) {
+                quad(rb2, f, ruv, f[0] === L0 && f[1] === L1 ? rt : rs);
+                quad(rb2, [f[1], f[0], f[3], f[2]], ruv, f[0] === L0 && f[1] === L1 ? rt : rs);
+              }
             }
           }
           for (let row = 0; row < rows; row++) {
@@ -569,6 +557,84 @@ export function buildBuildings(ctx, buildings) {
             roofQuad([f1, f0, eave0, eave1],
                  [[u1, vEave + drop / roofTile], [u0, vEave + drop / roofTile],
                   [u0, vEave], [u1, vEave]], fasciaTint);
+        }
+      }
+      // ---- roof detail layers (Dec 2026) ----
+      const ridgeDrop = a => {
+        const f = (a - aMin) / Math.max(1, plan.length);
+        let d = decay.sag * Math.sin(Math.PI * Math.min(1, Math.max(0, f)));
+        if (decay.roofState === 'collapsed') {
+          const past = decay.breakSide > 0 ? f - decay.breakAt : decay.breakAt - f;
+          if (past > 0) d += Math.min(rise * 0.95, past * rise * 2.2);
+        }
+        return d;
+      };
+      const ridgeHole = sIdx => (cave && sIdx >= cave.s0 && sIdx <= cave.s1)
+        || patches.some(p => p.r0 === 0 && sIdx >= p.s0 && sIdx <= p.s1);
+      // Ridge cap: a rounded run of capping tiles, five facets of a
+      // half-round, darker than the field. Broken where the ridge is.
+      if (roofSurface !== 'thatch') {
+        const capB = buckets.get(roofSurface === 'roof_tin' ? 'rust_metal#ridge' : 'roof_shingle#ridge');
+        const capTint = roofTint.map(c => c * 0.62);
+        const rc = roofSurface === 'roof_tin' ? 0.12 : 0.17;
+        for (let sI = 0; sI < segs; sI++) {
+          if (ridgeHole(sI)) continue;
+          const a0 = aMin - over + (plan.length + 2 * over) * sI / segs;
+          const a1 = aMin - over + (plan.length + 2 * over) * (sI + 1) / segs;
+          const arc = k => { const t = Math.PI * k / 5; return [Math.cos(t) * rc, Math.sin(t) * rc * 0.85]; };
+          for (let k = 0; k < 5; k++) {
+            const [b0, y0] = arc(k), [b1, y1] = arc(k + 1);
+            const P = (a, bb, yy) => pt(a, bMid + bb, eave + rise - ridgeDrop(a) + yy);
+            quad(capB, [P(a0, b0, y0), P(a1, b0, y0), P(a1, b1, y1), P(a0, b1, y1)],
+              [[a0 / 0.6, k * 0.2], [a1 / 0.6, k * 0.2], [a1 / 0.6, k * 0.2 + 0.2], [a0 / 0.6, k * 0.2 + 0.2]],
+              capTint.map(c => c * (0.85 + 0.3 * Math.sin(Math.PI * (k + 0.5) / 5))));
+          }
+        }
+      }
+      // Barge boards: thick timber along both rakes of each gable,
+      // standing proud of the wall, so a gable end has an edge and a
+      // shadow line instead of a paper-thin triangle.
+      const bargeB = buckets.get('timber_beam#barge');
+      const bargeTint = roofTint.map(c => c * 0.7);
+      for (const end of [aMin - over * 0.6, aMax + over * 0.6]) {
+        const out = end < (aMin + aMax) / 2 ? -1 : 1;
+        for (const sideB of [-1, 1]) {
+          const bE = sideB < 0 ? bMin - over : bMax + over;
+          const yTop = eave + rise - ridgeDrop(end), yLow = eave - ridgeDrop(end) * 0.5;
+          const lo = pt(end, bE, yLow), hi = pt(end, bMid, yTop);
+          const t = 0.07 * out, dpt = 0.26;
+          const face = [[lo[0] + ux * t, lo[1] - dpt, lo[2] + uy * t], [hi[0] + ux * t, hi[1] - dpt, hi[2] + uy * t],
+                        [hi[0] + ux * t, hi[1] + 0.06, hi[2] + uy * t], [lo[0] + ux * t, lo[1] + 0.06, lo[2] + uy * t]];
+          const L = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+          const buv = [[0, 0], [L / 2, 0], [L / 2, 0.15], [0, 0.15]];
+          quad(bargeB, face, buv, bargeTint);
+          quad(bargeB, [face[1], face[0], face[3], face[2]], [buv[1], buv[0], buv[3], buv[2]], bargeTint);
+        }
+      }
+      // Gutters on roofs that still hold: a half-round iron trough
+      // under the fascia, sagging between brackets, sometimes torn
+      // loose at one end and hanging.
+      if (decay.roofState === 'sound' || decay.roofState === 'weathered') {
+        const gutB = buckets.get('rust_metal#gutter');
+        const gutTint = [0.34, 0.28, 0.24];
+        for (const sideG of [-1, 1]) {
+          if (hash2(b.cx + sideG, b.cy, 151) < 0.35) continue;
+          const bE = sideG < 0 ? bMin - over - 0.06 : bMax + over + 0.06;
+          const torn = hash2(b.cx, b.cy + sideG, 152) < 0.25;
+          const n = Math.max(2, Math.ceil((plan.length + over) / 2));
+          for (let i = 0; i < n; i++) {
+            const fa = i / n, fb = (i + 1) / n;
+            const A0 = aMin - over * 0.5 + (plan.length + over) * fa, A1 = aMin - over * 0.5 + (plan.length + over) * fb;
+            const y = f => eave - ridgeDrop(aMin + plan.length * f) * 0.5 - 0.3
+              - Math.sin(Math.PI * ((f * n) % 1)) * 0.05 - (torn ? Math.max(0, f - 0.6) * 1.8 : 0);
+            for (let k = 0; k < 3; k++) {
+              const t0 = Math.PI * k / 3, t1 = Math.PI * (k + 1) / 3, r = 0.09;
+              const P = (a, f, t) => pt(a, bE + sideG * (Math.cos(t) * r), y(f) - Math.sin(t) * r);
+              const gq = [P(A0, fa, t0), P(A1, fb, t0), P(A1, fb, t1), P(A0, fa, t1)];
+              quad(gutB, gq, [[0, 0], [1, 0], [1, 0.1], [0, 0.1]], gutTint);
+              quad(gutB, [gq[1], gq[0], gq[3], gq[2]], [[1, 0], [0, 0], [0, 0.1], [1, 0.1]], gutTint);
+            }
+          }
         }
       }
       // gable ends in the wall surface, at the footprint ends;
@@ -629,49 +695,9 @@ export function buildBuildings(ctx, buildings) {
       const edge = Math.hypot(q[0] - p[0], q[1] - p[1]);
       if (!longest || edge > longest.edge) longest = { i, edge, p, q };
     }
-    // Horned ridge finials: curved dark timbers at the gable
-    // apexes on a share of houses — silhouettes against the sky.
-    // Scaled to read from the street (~1.7 m tall, 3 m span,
-    // near-black) and built as crossed double-wound planes:
-    // the first pass was 0.07 m single-sided strips, audited
-    // as absent.
-    if (!plan.flat && (decay.forced || hash2(b.cx, b.cy, 142) < 0.34)) {
-      const hb = buckets.get('dead_bark#horn');
-      const quadBoth = (corners, tint) => {
-        const uv = [[0, 0], [0.1, 0], [0.1, 0.3], [0, 0.3]];
-        quad(hb, corners, uv, tint);
-        quad(hb, [corners[3], corners[2], corners[1], corners[0]],
-             [uv[3], uv[2], uv[1], uv[0]], tint);
-      };
-      for (const end of [plan.aMin, plan.aMax]) {
-        const apex = [plan.ux * end + plan.vx * ((plan.bMin + plan.bMax) / 2),
-                      eave + rise - decay.sag * 0.4,
-                      plan.uy * end + plan.vy * ((plan.bMin + plan.bMax) / 2)];
-        for (const hs of [-1, 1]) {
-          let px = apex[0], py = apex[1], pz = apex[2];
-          for (let segI = 0; segI < 3; segI++) {
-            const nx2 = px + plan.vx * hs * 0.5, nz2 = pz + plan.vy * hs * 0.5;
-            const ny2 = py + 0.62 - segI * 0.1;
-            const w2 = 0.17 - segI * 0.04;
-            const tint = [0.10, 0.09, 0.09];
-            // plane across the ridge (v direction) ...
-            quadBoth(
-              [[px - plan.ux * w2, py, pz - plan.uy * w2],
-               [px + plan.ux * w2, py, pz + plan.uy * w2],
-               [nx2 + plan.ux * w2, ny2, nz2 + plan.uy * w2],
-               [nx2 - plan.ux * w2, ny2, nz2 - plan.uy * w2]], tint);
-            // ... and along it (u direction), so no street
-            // angle sees the horn edge-on.
-            quadBoth(
-              [[px - plan.vx * w2, py, pz - plan.vy * w2],
-               [px + plan.vx * w2, py, pz + plan.vy * w2],
-               [nx2 + plan.vx * w2, ny2, nz2 + plan.vy * w2],
-               [nx2 - plan.vx * w2, ny2, nz2 - plan.vy * w2]], tint);
-            px = nx2; py = ny2; pz = nz2;
-          }
-        }
-      }
-    }
+    // Horned ridge finials removed (Dec 2026): read as weird spikes
+    // on every roofline. Ridge caps and barge boards carry the
+    // silhouette now.
     // Occult sigil scratched glowing on some walls (violet for
     // demonic kits, ember-red elsewhere): a small diamond mark.
     // Restraint pass: one mark in ~25 buildings, never forced onto

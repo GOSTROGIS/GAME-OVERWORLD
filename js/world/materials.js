@@ -21,7 +21,7 @@
 // per-building materials to leak or recompile.
 
 import * as THREE from 'three';
-import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=18';
+import { TEX_BASE, SURFACES, parseTextureIndex } from './surfaces.js?v=19';
 
 const tiling = {};                 // live tilingMetres per surface
 for (const [name, s] of Object.entries(SURFACES)) tiling[name] = s.tiling;
@@ -160,6 +160,17 @@ export function antiTile(mat, key = '') {
         sampledDiffuseColor.rgb *= 1.0 - atStreak * 0.30;
         sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,
           sampledDiffuseColor.rgb * vec3(0.62, 0.70, 0.52), atStreak * 0.45);
+        // Moss and lichen on whatever faces the sky (roof slopes,
+        // ledges, cap stones), found from screen derivatives.
+        vec3 atNrm = normalize(cross(dFdx(vAtWorld), dFdy(vAtWorld)));
+        float atUp = smoothstep(0.45, 0.8, abs(atNrm.y));
+        float atMossN = atN(vAtWorld.xz * 0.55) * 0.6 + atN(vAtWorld.xz * 2.3 + 3.1) * 0.4;
+        float atMoss = atUp * smoothstep(0.52, 0.78, atMossN);
+        sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,
+          sampledDiffuseColor.rgb * vec3(0.52, 0.66, 0.34), atMoss * 0.7);
+        float atLichen = atUp * smoothstep(0.80, 0.90, atN(vAtWorld.xz * 6.0 + 9.0));
+        sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,
+          vec3(0.62, 0.60, 0.44) * dot(sampledDiffuseColor.rgb, vec3(0.6)) * 1.8, atLichen * 0.5);
         diffuseColor *= sampledDiffuseColor;
       #endif`);
   };
