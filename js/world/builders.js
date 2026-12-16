@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=42';
+} from './surfaces.js?v=43';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1673,6 +1673,39 @@ const ORNAMENT_KINDS = {
     const b = softCylinder(0.09, 0.09, 0.03, 14, 0.008); b.rotateX(Math.PI / 2); b.translate(0.11, 0, 0.5);
     const bridge = roundedBox(0.1, 0.02, 0.02, 0.005); bridge.translate(0, 0.02, 0.5);
     return [merge([a, b, bridge]), surfaceMaterial('blackened_metal', { vertexColors: false })];
+  },
+  // Synod of the First Light: an incomplete brass halo stands on each
+  // ridge, its gap turned to the sky, and each gable holds a disc of
+  // smoked glass with a thin slit of kept dawn behind it.
+  halo_arc: () => {
+    const r = new THREE.TorusGeometry(0.24, 0.024, 6, 22, Math.PI * 1.55);
+    r.rotateZ(Math.PI * 0.5 + Math.PI * 0.225); r.translate(0, 0.36, 0);
+    const s = softCylinder(0.02, 0.025, 0.14, 6, 0.005); s.translate(0, 0.07, 0);
+    return [merge([r, s]), surfaceMaterial('tarnished_brass', { vertexColors: false })];
+  },
+  smoked_pane: () => {
+    const f = softCylinder(0.2, 0.2, 0.05, 18, 0.01); f.rotateX(Math.PI / 2); f.translate(0, 0, 0.5);
+    return [f, surfaceMaterial('tarnished_brass', { vertexColors: false })];
+  },
+  smoked_pane_glass: () => { const g = new THREE.CircleGeometry(0.16, 18); g.translate(0, 0, 0.528); return [g, glowMaterial('darkGlass')]; },
+  dawn_slit: () => { const g = new THREE.PlaneGeometry(0.03, 0.24); g.translate(0, 0, 0.532); return [g, glowMaterial('bell')]; },
+  // Assize of Weights: a brass balance stands on each ridge, and a stack
+  // of standard ounces sits on a bracket under each gable.
+  balance_beam: () => {
+    const post = softCylinder(0.02, 0.026, 0.42, 6, 0.005); post.translate(0, 0.21, 0);
+    const beam = roundedBox(0.52, 0.025, 0.025, 0.006); beam.translate(0, 0.42, 0);
+    const a = softCylinder(0.08, 0.06, 0.03, 12, 0.006); a.translate(-0.25, 0.3, 0);
+    const b = softCylinder(0.08, 0.06, 0.03, 12, 0.006); b.translate(0.25, 0.3, 0);
+    const ca = softCylinder(0.006, 0.006, 0.12, 4, 0.002); ca.translate(-0.25, 0.36, 0);
+    const cb = softCylinder(0.006, 0.006, 0.12, 4, 0.002); cb.translate(0.25, 0.36, 0);
+    return [merge([post, beam, a, b, ca, cb]), surfaceMaterial('tarnished_brass', { vertexColors: false })];
+  },
+  brass_ounces: () => {
+    const shelf = roundedBox(0.36, 0.03, 0.12, 0.006); shelf.translate(0, -0.2, 0.52);
+    const w = [[0.07, 0.08, -0.1], [0.055, 0.065, 0.02], [0.04, 0.05, 0.12]].map(([r, h, x]) => {
+      const c = softCylinder(r, r, h, 12, 0.008); c.translate(x, -0.185 + h / 2, 0.52); return c;
+    });
+    return [merge([shelf, ...w]), surfaceMaterial('tarnished_brass', { vertexColors: false })];
   },
 };
 function buildOrnaments(orn) {

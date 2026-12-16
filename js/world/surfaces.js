@@ -860,6 +860,23 @@ export const FACTION_STYLE = {
     ridge: ['ridge_gourd'], gable: ['smoked_lenses'],
     growth: { sedge: [[0.74, 0.70, 0.58], [0.68, 0.64, 0.52], [0.78, 0.72, 0.60]],
       mix: [0.02, 0.04, 0.10, 0.03, 0.05], rings: 0.01, deadFireweed: true } },
+  // Pale Measure, the Synod's terraces: white stone and bleached render
+  // with brass trim, an incomplete halo on each ridge and a smoked-glass
+  // disc with its slit of dawn on each gable. Bleached ground: pale
+  // sedge, barley gone to seed along the terrace walls.
+  lucent_synod: { pool: [['salt_white_stone', 0.5], ['dilapidated_plaster', 0.85], ['worn_stone', 1.0]],
+    accent: 'tarnished_brass', accentP: 0.07, roof: null,
+    ridge: ['halo_arc'], gable: ['smoked_pane', 'smoked_pane_glass', 'dawn_slit'],
+    growth: { sedge: [[0.80, 0.76, 0.60], [0.74, 0.70, 0.56], [0.84, 0.80, 0.64]],
+      mix: [0.03, 0.05, 0.04, 0.02, 0.06], rings: 0.01, deadFireweed: false } },
+  // Pale Measure, the Weigh House: worn white stone and plaster, a brass
+  // balance on each ridge and a stack of standard ounces under each
+  // gable. Trodden court ground: short pale sedge, little in flower.
+  pale_assize: { pool: [['salt_white_stone', 0.4], ['worn_stone', 0.8], ['dilapidated_plaster', 1.0]],
+    accent: 'tarnished_brass', accentP: 0.06, roof: null,
+    ridge: ['balance_beam'], gable: ['brass_ounces'],
+    growth: { sedge: [[0.76, 0.72, 0.58], [0.70, 0.66, 0.54], [0.80, 0.76, 0.62]],
+      mix: [0.02, 0.04, 0.05, 0.02, 0.04], rings: 0.008, deadFireweed: true } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

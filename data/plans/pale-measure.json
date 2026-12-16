@@ -1,0 +1,243 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "light",
+    "steampunk"
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4,
+  "quarters": [
+    {
+      "faction": "lucent_synod",
+      "name": "The Cathedral Terraces",
+      "radius": 300,
+      "anchors": [
+        {
+          "t": "civic",
+          "k": "place_of_worship",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "civic",
+          "k": "townhall",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        }
+      ],
+      "hero": "dawn_furnace",
+      "recipe": [
+        [
+          "broken_halo",
+          6,
+          "hero",
+          16,
+          24,
+          "hero"
+        ],
+        [
+          "broken_halo",
+          8,
+          "hero",
+          28,
+          200,
+          "road"
+        ],
+        [
+          "offering_table",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "seraphel_orr"
+          }
+        ],
+        [
+          "offering_table",
+          1,
+          "hero",
+          20,
+          140,
+          "road"
+        ],
+        [
+          "erasure_lectern",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "dorcas_lume"
+          }
+        ],
+        [
+          "consent_registry",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "absalom_grey"
+          }
+        ],
+        [
+          "finch_aviary",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "pip_halloran"
+          }
+        ],
+        [
+          "finch_aviary",
+          1,
+          "hero",
+          20,
+          140,
+          "road"
+        ],
+        [
+          "coal_barrow",
+          3,
+          "hero",
+          12,
+          90,
+          "road"
+        ]
+      ]
+    },
+    {
+      "faction": "pale_assize",
+      "name": "The Weigh House",
+      "radius": 300,
+      "anchors": [
+        {
+          "t": "historic",
+          "k": "museum",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "civic",
+          "k": "courthouse",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": -90
+        }
+      ],
+      "hero": "weigh_house",
+      "recipe": [
+        [
+          "balance_post",
+          6,
+          "hero",
+          16,
+          24,
+          "hero"
+        ],
+        [
+          "balance_post",
+          8,
+          "hero",
+          28,
+          200,
+          "road"
+        ],
+        [
+          "justice_seat",
+          1,
+          "hero",
+          18,
+          90,
+          "road",
+          {
+            "worker": "ursella_finch"
+          }
+        ],
+        [
+          "bread_bench",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "tobias_crumb"
+          }
+        ],
+        [
+          "bread_bench",
+          1,
+          "hero",
+          20,
+          140,
+          "road"
+        ],
+        [
+          "ounce_forge",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "nell_assay"
+          }
+        ],
+        [
+          "evidence_rack",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "quill_hartwright"
+          }
+        ],
+        [
+          "evidence_rack",
+          1,
+          "hero",
+          20,
+          140,
+          "road"
+        ],
+        [
+          "pint_measure",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "bram_tapster"
+          }
+        ],
+        [
+          "yard_standard",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "edda_yarrow"
+          }
+        ]
+      ]
+    }
+  ]
+}

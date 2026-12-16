@@ -233,6 +233,63 @@ PEOPLE['brine_caravan'] = [
      'holding a lens in tongs over the shed mouth'),
 ]
 
+DISTRICTS['lucent_synod'] = ('Pale Measure', 'pale-measure', 'The Synod of the First Light',
+                             'The Synod keeps a sliver of dawn behind smoked glass, and pilgrims still bring barley to '
+                             'see whether the seed will take. White stone terraces, black glass, incomplete brass halos.')
+DISTRICTS['pale_assize'] = ('Pale Measure', 'pale-measure', 'The Assize of Weights',
+                            "A brass balance takes testimony in one pan and the speaker's seal in the other. A white "
+                            'weigh house with a columned porch, evidence boxes and standard ounces.')
+
+PEOPLE['lucent_synod'] = [
+    ('seraphel_orr', 'Seraphel Orr', 'Arch-Lumen, steward of the captive dawn', 'offering_table',
+     'tall and stooped, white-gold cassock gone grey at the hem, an incomplete brass halo worn on a collar frame, '
+     'smoked spectacles, barley dust on both sleeves',
+     'Inspects every sheaf the pilgrims bring, and has quietly stopped the sowing so no one learns the seed no longer takes.',
+     'turning a barley head over in both hands above the inspection table'),
+    ('dorcas_lume', 'Dorcas Lume', 'Erasure clerk', 'erasure_lectern',
+     'white linen sleeves tied back, a brass scraping knife on a chain, cheeks pale from lamp work, '
+     'black ink worn into the fingertips',
+     'Scrapes names out of the register when the liturgy burns a memory, and keeps the shavings in an envelope.',
+     'bent over the lectern, scraping a line from the black book'),
+    ('absalom_grey', 'Absalom Grey', 'Keeper of the consent registry', 'consent_registry',
+     'long grey coat with a hundred small brass tags pinned down the front, ring of drawer keys at the belt, '
+     'close-cropped white hair',
+     'Holds the consent of every pilgrim who let the light take something, and knows which drawers are empty.',
+     'drawing out a registry drawer, reading a slip held up to the light'),
+    ('pip_halloran', 'Pip Halloran', 'Finch tuner', 'finch_aviary',
+     'small and quick, brass tuning fork behind one ear, waistcoat with seed in every pocket, '
+     'feather-down on the shoulders',
+     'Tunes the finches to sing at the exact pitch of dawn, and has one that sings a note no one has heard before.',
+     'one hand on the aviary bars, tuning fork raised to the cage'),
+]
+PEOPLE['pale_assize'] = [
+    ('ursella_finch', 'Ursella Finch', 'Presiding justice of the balance', 'justice_seat',
+     'heavy black robe with a brass-chain collar of standard ounces, white bands at the throat, '
+     'grey hair pinned flat, a seal ring on each thumb',
+     'Taught Maud Trefoil the law of the balance, and has never once let a sentence weigh lighter than its seal.',
+     'seated high on the dais, one hand resting on the small balance'),
+    ('tobias_crumb', 'Tobias Crumb', 'Crumb bailiff and bread judge', 'bread_bench',
+     'floured apron over a bailiff\'s coat, brass crumb tongs on a cord, round spectacles, a ledger under one arm',
+     'Weighs every loaf brought before the court to the crumb, and fines the baker for each crumb short.',
+     'leaning over the bench, lifting a loaf onto the little balance'),
+    ('nell_assay', 'Nell Assay', 'Ounce maker', 'ounce_forge',
+     'leather apron scorched brown, sleeves rolled, brass filings in her eyebrows, a hammer and calipers at the belt',
+     'Casts the standard ounces the whole Assize is weighed against, and files each one until the balance agrees.',
+     'filing a brass ounce at the rack beside the forge'),
+    ('quill_hartwright', 'Quill Hartwright', 'Evidence keeper', 'evidence_rack',
+     'narrow black coat, a bundle of tagged box keys, cotton gloves, a pencil behind each ear',
+     'Keeps the evidence boxes, and knows which one holds the stolen seal that was balanced to the grain.',
+     'reaching up to slide an evidence box from the rack'),
+    ('bram_tapster', 'Bram Tapster', 'Pint justice', 'pint_measure',
+     'barrel-chested, stained leather jerkin, a row of brass pint measures hung across the chest on a strap',
+     'Settles disputes over short pints by measuring them before the parties, then drinks the evidence.',
+     'pouring from the barrel tap into a brass pint measure'),
+    ('edda_yarrow', 'Edda Yarrow', 'Royal-yard examiner', 'yard_standard',
+     'pale wool coat, knotted measuring cord wound round one arm, iron rule slung on the back like a staff',
+     'Checks every merchant yard against the royal standard, and marks the cheats with a notch on their rods.',
+     'laying a merchant\'s rod along the iron standard'),
+]
+
 RIG = ("Root, Spine, Head, Thigh.-1, Shin.-1, Foot.-1, Thigh.1, Shin.1, Foot.1, "
        "Arm.-1, Forearm.-1, Hand.-1, Arm.1, Forearm.1, Hand.1")
 
