@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=32';
+} from './surfaces.js?v=33';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1374,6 +1374,19 @@ const ORNAMENT_KINDS = {
       const t = roundedBox(0.1, 0.14, 0.02, 0.005); t.translate(-0.27 + c * 0.18, 0.12 - r * 0.24, 0.46); tags.push(t);
     }
     return [merge([board, ...tags]), surfaceMaterial('rust_streak_iron', { vertexColors: false })];
+  },
+  // Abbey of the Last Clause: an iron open book on the ridge, and on
+  // the gable a pair of shutters closed over the binding sentence.
+  clause_book: () => {
+    const leaf = s => { const g = roundedBox(0.42, 0.04, 0.55, 0.01); g.rotateZ(s * 0.5); g.translate(s * 0.18, 0.12, 0); return g; };
+    const spine = softCylinder(0.035, 0.035, 0.58, 8, 0.01); spine.rotateX(Math.PI / 2); spine.translate(0, 0.02, 0);
+    const stem = softCylinder(0.03, 0.04, 0.2, 8, 0.01); stem.translate(0, -0.08, 0);
+    return [merge([leaf(1), leaf(-1), spine, stem]), surfaceMaterial('rust_streak_iron', { vertexColors: false })];
+  },
+  clause_shutter: () => {
+    const shutter = s => { const g = roundedBox(0.36, 0.7, 0.04, 0.01); g.translate(s * 0.19, 0, 0.5); return g; };
+    const arm = roundedBox(0.06, 0.06, 0.5, 0.015); arm.translate(0, 0.38, 0.27);
+    return [merge([shutter(1), shutter(-1), arm]), surfaceMaterial('gold_trim_wood', { vertexColors: false })];
   },
 };
 function buildOrnaments(orn) {

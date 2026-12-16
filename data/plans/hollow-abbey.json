@@ -1,0 +1,209 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "abbey",
+    "steampunk"
+  ],
+  "quarters": [
+    {
+      "faction": "exact_word",
+      "name": "The Shuttered Cloister",
+      "radius": 340,
+      "anchors": [
+        {
+          "t": "civic",
+          "k": "place_of_worship",
+          "point": true,
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "recreation",
+          "k": "garden",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "landuse",
+          "k": "grass",
+          "pick": "nearest-spawn"
+        }
+      ],
+      "hero": "rain_chapel",
+      "recipe": [
+        [
+          "shuttered_sentence",
+          8,
+          "hero",
+          16,
+          24,
+          "hero"
+        ],
+        [
+          "shuttered_sentence",
+          10,
+          "hero",
+          28,
+          210,
+          "road"
+        ],
+        [
+          "page_rack",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "dell_oriel"
+          }
+        ],
+        [
+          "candle_box",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "runa_folden"
+          }
+        ],
+        [
+          "organ_pipes",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "ivo_nesset"
+          }
+        ],
+        [
+          "herb_bed",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "gwena_moss"
+          }
+        ],
+        [
+          "joiner_bench",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "pal_aster"
+          }
+        ],
+        [
+          "slate_sort",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "sel_ard"
+          }
+        ],
+        [
+          "darn_frame",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "taney_bell"
+          }
+        ],
+        [
+          "illuminator_desk",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "rem_vell"
+          }
+        ],
+        [
+          "bell_rope_frame",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "ysol_knot"
+          }
+        ],
+        [
+          "name_slab",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "dara_quin"
+          }
+        ],
+        [
+          "folio_heap",
+          1,
+          "hero",
+          150,
+          320,
+          "hero",
+          {
+            "lair": [
+              "margin_nibbler",
+              "vellum_spinner",
+              "folio_stalker",
+              "chantry_threadworm"
+            ]
+          }
+        ],
+        [
+          "crypt_vent",
+          1,
+          "hero",
+          150,
+          320,
+          "hero",
+          {
+            "lair": [
+              "chapel_echo",
+              "organ_pipe_viper",
+              "cloister_burrower"
+            ]
+          }
+        ],
+        [
+          "crypt_vent",
+          1,
+          "hero",
+          130,
+          320,
+          "hero",
+          {
+            "lair": [
+              "vault_waxwing",
+              "bell_dust_bat",
+              "pew_rail_ram"
+            ]
+          }
+        ]
+      ]
+    }
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4
+}

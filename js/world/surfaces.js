@@ -768,6 +768,15 @@ export const FACTION_STYLE = {
     ridge: ['pilot_mast', 'pilot_glow'], gable: ['tag_board'],
     growth: { sedge: [[0.60, 0.62, 0.52], [0.52, 0.56, 0.48], [0.66, 0.66, 0.56]],
       mix: [0.04, 0.12, 0.10, 0.05, 0.04], rings: 0.02 } },
+  // Hollow Abbey: mill-age brick and slumped stone, cracked render on
+  // the outbuildings, an iron open book on the ridges and the gable
+  // shutters closed over the sentence. Hill orchard growth: tall gold
+  // sedge, thistle and bramble along the walls, fungus under trees.
+  exact_word: { pool: [['brick', 0.45], ['ruined_stone', 0.8], ['dilapidated_plaster', 1.0]],
+    accent: 'gold_trim_wood', accentP: 0.06, roof: null,
+    ridge: ['clause_book'], gable: ['clause_shutter'],
+    growth: { sedge: [[0.66, 0.62, 0.42], [0.58, 0.58, 0.40], [0.72, 0.66, 0.46]],
+      mix: [0.08, 0.06, 0.12, 0.12, 0.06], rings: 0.02 } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {
