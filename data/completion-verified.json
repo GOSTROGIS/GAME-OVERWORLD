@@ -22,7 +22,8 @@
   "ebb-strand",
   "far-mile",
   "ninth-mile",
-  "court-common"
+  "court-common",
+  "unclaimed-fields"
  ],
  "verified": [
   "bitter_guard",
@@ -50,6 +51,7 @@
   "tide_mothers",
   "unwritten_roads",
   "mile_widows",
-  "pelt_court"
+  "pelt_court",
+  "grave_tithe"
  ]
 }

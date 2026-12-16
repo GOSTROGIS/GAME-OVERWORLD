@@ -76,6 +76,11 @@
    "region": "Ninth Mile Inn",
    "walkRegion": "ninth-mile",
    "faction": "The Widows of the Ninth Mile"
+  },
+  "grave_tithe": {
+   "region": "Unclaimed Fields",
+   "walkRegion": "unclaimed-fields",
+   "faction": "The Grave Tithe"
   }
  },
  "characters": [
@@ -1150,6 +1155,102 @@
    "pose": "lifting a key from its hook, lantern raised",
    "status": "proposed",
    "brief": "docs/codex-briefs/silas_bolt.md"
+  },
+  {
+   "id": "sera_dusk",
+   "name": "Sera Dusk",
+   "role": "Marshal of the letter cart",
+   "look": "tall and spare, a long grey campaign coat with the badges cut off, a black letter box chained to her belt, gloves of worn kid, hair cropped under a field cap",
+   "region": "Unclaimed Fields",
+   "variant": 0,
+   "factionId": "grave_tithe",
+   "story": "Brings the cart in from every field, and has never once opened a letter she did not have to.",
+   "faction": "grave_tithe",
+   "walkRegion": "unclaimed-fields",
+   "workplace": "letter_cart",
+   "pose": "standing at the cart tail, one hand on the locked letter box",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/sera_dusk.md"
+  },
+  {
+   "id": "ned_wimble",
+   "name": "Ned Wimble",
+   "role": "Sheet quartermaster",
+   "look": "round shoulders, a quartermaster's ledger and pencil, a stack of folded sheets always on one arm, sleeve garters, boots blacked",
+   "region": "Unclaimed Fields",
+   "variant": 0,
+   "factionId": "grave_tithe",
+   "story": "Counts the sheets out and back, and notes every one that comes back with a name written on it.",
+   "faction": "grave_tithe",
+   "walkRegion": "unclaimed-fields",
+   "workplace": "sheet_rack",
+   "pose": "counting sheets off the rack against his ledger",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/ned_wimble.md"
+  },
+  {
+   "id": "maren_lowe",
+   "name": "Maren Lowe",
+   "role": "Face washer",
+   "look": "quiet and steady, a white wrap over the hair, rolled sleeves, a basin cloth over the shoulder",
+   "region": "Unclaimed Fields",
+   "variant": 0,
+   "factionId": "grave_tithe",
+   "story": "Washes each face so it can be recognised, and keeps a little sketch of the ones that never are.",
+   "faction": "grave_tithe",
+   "walkRegion": "unclaimed-fields",
+   "workplace": "wash_table",
+   "pose": "bent over the table, wringing a cloth above the basin",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/maren_lowe.md"
+  },
+  {
+   "id": "obadiah_nail",
+   "name": "Obadiah Nail",
+   "role": "Coffin dresser",
+   "look": "black apron, a mouthful of tacks, a roll of black cloth on a strap, a hammer worn smooth",
+   "region": "Unclaimed Fields",
+   "variant": 0,
+   "factionId": "grave_tithe",
+   "story": "Dresses every coffin in black cloth, and lines the unclaimed ones with the best of it.",
+   "faction": "grave_tithe",
+   "walkRegion": "unclaimed-fields",
+   "workplace": "coffin_trestle",
+   "pose": "tacking black cloth along a coffin lid",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/obadiah_nail.md"
+  },
+  {
+   "id": "pim_cassock",
+   "name": "Pim Cassock",
+   "role": "Footprint caster",
+   "look": "young and earnest, plaster-white hands, a satchel of casts, knees muddy from kneeling in the field",
+   "region": "Unclaimed Fields",
+   "variant": 0,
+   "factionId": "grave_tithe",
+   "story": "Casts the last footprints on the field, so a mother can lay her hand where her son last stood.",
+   "faction": "grave_tithe",
+   "walkRegion": "unclaimed-fields",
+   "workplace": "cast_tray",
+   "pose": "kneeling at the tray, pouring plaster into a print",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/pim_cassock.md"
+  },
+  {
+   "id": "ivo_reckon",
+   "name": "Ivo Reckon",
+   "role": "Memory assessor",
+   "look": "thin and grey, half-moon spectacles, ink-stained cuffs, a pen behind each ear, a ring on a cord round the neck",
+   "region": "Unclaimed Fields",
+   "variant": 0,
+   "factionId": "grave_tithe",
+   "story": "Reads the unsent letters for what the dead owed and were owed, and keeps the Compact's ring until it is claimed.",
+   "faction": "grave_tithe",
+   "walkRegion": "unclaimed-fields",
+   "workplace": "memory_desk",
+   "pose": "reading a letter by the desk lamp, pen poised over a ledger",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/ivo_reckon.md"
   }
  ]
 }

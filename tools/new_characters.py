@@ -411,6 +411,39 @@ PEOPLE['mile_widows'] = [
      'lifting a key from its hook, lantern raised'),
 ]
 
+DISTRICTS['grave_tithe'] = ('Unclaimed Fields', 'unclaimed-fields', 'The Grave Tithe',
+                            'A company cart carries two things from a battlefield, the unclaimed dead and a box of '
+                            'letters the dead never sent. Cart sheds, a stone letter archive, biers under sheets.')
+
+PEOPLE['grave_tithe'] = [
+    ('sera_dusk', 'Sera Dusk', 'Marshal of the letter cart', 'letter_cart',
+     'tall and spare, a long grey campaign coat with the badges cut off, a black letter box chained to her belt, '
+     'gloves of worn kid, hair cropped under a field cap',
+     'Brings the cart in from every field, and has never once opened a letter she did not have to.',
+     'standing at the cart tail, one hand on the locked letter box'),
+    ('ned_wimble', 'Ned Wimble', 'Sheet quartermaster', 'sheet_rack',
+     'round shoulders, a quartermaster\'s ledger and pencil, a stack of folded sheets always on one arm, '
+     'sleeve garters, boots blacked',
+     'Counts the sheets out and back, and notes every one that comes back with a name written on it.',
+     'counting sheets off the rack against his ledger'),
+    ('maren_lowe', 'Maren Lowe', 'Face washer', 'wash_table',
+     'quiet and steady, a white wrap over the hair, rolled sleeves, a basin cloth over the shoulder',
+     'Washes each face so it can be recognised, and keeps a little sketch of the ones that never are.',
+     'bent over the table, wringing a cloth above the basin'),
+    ('obadiah_nail', 'Obadiah Nail', 'Coffin dresser', 'coffin_trestle',
+     'black apron, a mouthful of tacks, a roll of black cloth on a strap, a hammer worn smooth',
+     'Dresses every coffin in black cloth, and lines the unclaimed ones with the best of it.',
+     'tacking black cloth along a coffin lid'),
+    ('pim_cassock', 'Pim Cassock', 'Footprint caster', 'cast_tray',
+     'young and earnest, plaster-white hands, a satchel of casts, knees muddy from kneeling in the field',
+     'Casts the last footprints on the field, so a mother can lay her hand where her son last stood.',
+     'kneeling at the tray, pouring plaster into a print'),
+    ('ivo_reckon', 'Ivo Reckon', 'Memory assessor', 'memory_desk',
+     'thin and grey, half-moon spectacles, ink-stained cuffs, a pen behind each ear, a ring on a cord round the neck',
+     'Reads the unsent letters for what the dead owed and were owed, and keeps the Compact\'s ring until it is claimed.',
+     'reading a letter by the desk lamp, pen poised over a ledger'),
+]
+
 RIG = ("Root, Spine, Head, Thigh.-1, Shin.-1, Foot.-1, Thigh.1, Shin.1, Foot.1, "
        "Arm.-1, Forearm.-1, Hand.-1, Arm.1, Forearm.1, Hand.1")
 

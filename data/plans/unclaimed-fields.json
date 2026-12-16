@@ -1,0 +1,129 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "tithe",
+    "steampunk"
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4,
+  "quarters": [
+    {
+      "faction": "grave_tithe",
+      "name": "The Letter Archive",
+      "radius": 300,
+      "anchors": [
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        },
+        {
+          "t": "historic",
+          "k": "ruins",
+          "pick": "nearest-spawn"
+        }
+      ],
+      "hero": "letter_archive",
+      "recipe": [
+        [
+          "letter_post",
+          6,
+          "hero",
+          16,
+          24,
+          "hero"
+        ],
+        [
+          "letter_post",
+          8,
+          "hero",
+          28,
+          220,
+          "road"
+        ],
+        [
+          "letter_cart",
+          1,
+          "hero",
+          18,
+          90,
+          "road",
+          {
+            "worker": "sera_dusk"
+          }
+        ],
+        [
+          "sheet_rack",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "ned_wimble"
+          }
+        ],
+        [
+          "wash_table",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "maren_lowe"
+          }
+        ],
+        [
+          "coffin_trestle",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "obadiah_nail"
+          }
+        ],
+        [
+          "coffin_trestle",
+          1,
+          "hero",
+          20,
+          150,
+          "road"
+        ],
+        [
+          "cast_tray",
+          1,
+          "hero",
+          30,
+          200,
+          "road",
+          {
+            "worker": "pim_cassock"
+          }
+        ],
+        [
+          "memory_desk",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "ivo_reckon"
+          }
+        ],
+        [
+          "sheet_rack",
+          1,
+          "hero",
+          20,
+          150,
+          "road"
+        ]
+      ]
+    }
+  ]
+}

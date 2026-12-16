@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=49';
+} from './surfaces.js?v=50';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1794,6 +1794,18 @@ const ORNAMENT_KINDS = {
     const b = new THREE.TorusGeometry(0.13, 0.03, 6, 16); b.translate(0.02, -0.14, 0.58);
     const peg = softCylinder(0.02, 0.02, 0.12, 6, 0.004); peg.rotateX(Math.PI / 2); peg.translate(0, 0.04, 0.54);
     return [merge([a, b, peg]), surfaceMaterial('cable_bundle', { vertexColors: false })];
+  },
+  // Grave Tithe: an unsent letter, folded and sealed, nailed to a stake
+  // on each ridge, and a plain ring hung on a hook on each gable.
+  sealed_letter: () => {
+    const st = softCylinder(0.016, 0.02, 0.34, 6, 0.004); st.translate(0, 0.17, 0);
+    const l = roundedBox(0.22, 0.15, 0.015, 0.003); l.rotateZ(0.12); l.translate(0, 0.32, 0.02);
+    return [merge([st, l]), surfaceMaterial('linen_plaster', { vertexColors: false })];
+  },
+  ring_hook: () => {
+    const hook = roundedBox(0.03, 0.03, 0.12, 0.005); hook.translate(0, 0, 0.55);
+    const r = new THREE.TorusGeometry(0.06, 0.012, 6, 16); r.translate(0, -0.07, 0.6);
+    return [merge([hook, r]), surfaceMaterial('tarnished_brass', { vertexColors: false })];
   },
 };
 function buildOrnaments(orn) {
