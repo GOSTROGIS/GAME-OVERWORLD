@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { surfaceMaterial, softDiscTexture, addSway as sway } from './materials.js?v=26';
 import { hash2, patchNoise } from './surfaces.js?v=19';
+import { roundedBox, softCylinder, welded } from './shapes.js?v=1';
 
 const NEAR_R = 64, MID_R = 160, CELL = 4, MID_CELL = 8;
 const ROAD_HALF = { motorway: 4.5, trunk: 4, primary: 3.5, secondary: 3,
@@ -24,7 +25,10 @@ const ROAD_HALF = { motorway: 4.5, trunk: 4, primary: 3.5, secondary: 3,
   track: 1.3, path: 0.85 };
 
 // kind -> [geometry factory, material factory, capacity]
-function jittered(geo, amt, seed) {
+function jittered(geo0, amt, seed) {
+  // Weld first: every corner moves as one, so the rock stays closed
+  // and shades smooth instead of splitting into flat gem facets.
+  const geo = welded(geo0);
   const p = geo.getAttribute('position');
   if (!p) return geo;
   for (let i = 0; i < p.count; i++) {
@@ -32,24 +36,28 @@ function jittered(geo, amt, seed) {
     const h = hash2(Math.round(x * 97) + seed, Math.round(z * 89) - seed, 7);
     const s = 1 + (h - 0.5) * amt;
     p.array[i * 3] = x * s; p.array[i * 3 + 2] = z * (2 - s);
-    p.array[i * 3 + 1] = y * (1 + (hash2(i, seed, 8) - 0.5) * amt * 0.6);
+    p.array[i * 3 + 1] = y * (1 + (hash2(Math.round(x * 83) - seed, Math.round(y * 79) + seed, 8) - 0.5) * amt * 0.6);
   }
   geo.computeVertexNormals();
   return geo;
 }
 const std = (color, opts = {}) => new THREE.MeshStandardMaterial({
-  color, roughness: 1, flatShading: true, envMapIntensity: 0.3, ...opts });
+  color, roughness: 1, flatShading: false, envMapIntensity: 0.3, ...opts });
 const flatDisc = () => {
   const g = new THREE.CircleGeometry(0.5, 9);
   g.rotateX(-Math.PI / 2);
   return g;
 };
+// Footprint radius per unit scale of the solid kinds (KINDS geometry).
+// Flat decals and grass are absent: they follow the ground at their centre.
+const FOOTPRINT = { pebble: 0.1, stone: 0.34, boulder: 1.0, log: 0.5, stump: 0.38,
+  bush: 0.55, clutter: 0.35 };
 const KINDS = {
-  pebble: [() => jittered(new THREE.OctahedronGeometry(0.10, 0), 0.7, 11),
+  pebble: [() => jittered(new THREE.IcosahedronGeometry(0.10, 1), 0.5, 11),
     () => surfaceMaterial('ruined_stone', { vertexColors: false, ao: false }), 7200],
-  stone: [() => jittered(new THREE.IcosahedronGeometry(0.34, 0), 0.8, 23),
+  stone: [() => jittered(new THREE.IcosahedronGeometry(0.34, 2), 0.45, 23),
     () => surfaceMaterial('ruined_stone', { vertexColors: false, ao: false }), 1000],
-  boulder: [() => jittered(new THREE.IcosahedronGeometry(1, 0), 0.65, 37),
+  boulder: [() => jittered(new THREE.IcosahedronGeometry(1, 2), 0.42, 37),
     () => surfaceMaterial('moss_stone', { vertexColors: false, ao: false }), 300],
   twig: [() => new THREE.CylinderGeometry(0.016, 0.03, 1, 4).rotateZ(Math.PI / 2),
     () => surfaceMaterial('dead_bark', { vertexColors: false, ao: false }), 1700],
@@ -57,17 +65,17 @@ const KINDS = {
     () => sway(std(0xffffff), 0.10), 5600],
   fern: [() => new THREE.ConeGeometry(0.42, 0.6, 6).translate(0, 0.26, 0),
     () => sway(std(0xffffff), 0.07), 1800],
-  bush: [() => jittered(new THREE.IcosahedronGeometry(0.55, 0), 0.55, 41)
+  bush: [() => jittered(new THREE.IcosahedronGeometry(0.55, 2), 0.4, 41)
       .scale(1, 0.72, 1).translate(0, 0.34, 0),
     () => sway(std(0xffffff), 0.035), 1500],
   sapTrunk: [() => new THREE.CylinderGeometry(0.05, 0.09, 1.6, 5).translate(0, 0.8, 0),
     () => surfaceMaterial('bark', { vertexColors: false, ao: false }), 560],
   sapCanopy: [() => new THREE.ConeGeometry(0.75, 2.6, 6).translate(0, 2.6, 0),
     () => sway(std(0xffffff), 0.05), 560],
-  log: [() => new THREE.CylinderGeometry(0.19, 0.24, 1, 6)
+  log: [() => softCylinder(0.24, 0.19, 1, 12, 0.05)
       .rotateZ(Math.PI / 2).translate(0, 0.17, 0),
     () => surfaceMaterial('rotting_wood', { vertexColors: false, ao: false }), 360],
-  stump: [() => new THREE.CylinderGeometry(0.30, 0.38, 0.55, 7).translate(0, 0.26, 0),
+  stump: [() => softCylinder(0.38, 0.30, 0.55, 14, 0.06).translate(0, 0.26, 0),
     () => surfaceMaterial('dead_bark', { vertexColors: false, ao: false }), 360],
   mushroom: [() => new THREE.ConeGeometry(0.11, 0.16, 6).translate(0, 0.13, 0),
     () => std(0xffffff, { roughness: 0.7 }), 760],
@@ -81,21 +89,21 @@ const KINDS = {
   crack: [() => new THREE.PlaneGeometry(1, 0.07).rotateX(-Math.PI / 2),
     () => std(0x14100c, { polygonOffset: true,
       polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 950],
-  curb: [() => new THREE.BoxGeometry(0.85, 0.20, 0.30).translate(0, 0.08, 0),
+  curb: [() => roundedBox(0.85, 0.20, 0.30, 0.04).translate(0, 0.08, 0),
     () => surfaceMaterial('worn_stone', { vertexColors: false, ao: false }), 1700],
-  stepping: [() => new THREE.CylinderGeometry(0.42, 0.5, 0.13, 7),
+  stepping: [() => softCylinder(0.5, 0.42, 0.13, 14, 0.04),
     () => surfaceMaterial('worn_stone', { vertexColors: false, ao: false }), 760],
-  fencePost: [() => new THREE.BoxGeometry(0.11, 1.05, 0.11).translate(0, 0.5, 0),
+  fencePost: [() => roundedBox(0.11, 1.05, 0.11, 0.025).translate(0, 0.5, 0),
     () => surfaceMaterial('rotting_wood', { vertexColors: false, ao: false }), 950],
-  fenceRail: [() => new THREE.BoxGeometry(1, 0.09, 0.05),
+  fenceRail: [() => roundedBox(1, 0.09, 0.05, 0.015),
     () => surfaceMaterial('rotting_wood', { vertexColors: false, ao: false }), 950],
-  signPost: [() => new THREE.CylinderGeometry(0.05, 0.07, 2.3, 5).translate(0, 1.15, 0),
+  signPost: [() => softCylinder(0.07, 0.05, 2.3, 10, 0.015).translate(0, 1.15, 0),
     () => surfaceMaterial('timber_beam', { vertexColors: false, ao: false }), 130],
-  signBoard: [() => new THREE.BoxGeometry(0.95, 0.26, 0.05),
+  signBoard: [() => roundedBox(0.95, 0.26, 0.05, 0.018),
     () => surfaceMaterial('timber_planks', { vertexColors: false, ao: false }), 260],
-  drain: [() => new THREE.BoxGeometry(0.8, 0.06, 0.5),
+  drain: [() => roundedBox(0.8, 0.06, 0.5, 0.02),
     () => std(0x10131a, { roughness: 0.55, metalness: 0.45 }), 320],
-  clutter: [() => new THREE.CylinderGeometry(0.30, 0.34, 0.85, 7).translate(0, 0.42, 0),
+  clutter: [() => softCylinder(0.34, 0.30, 0.85, 16, 0.05).translate(0, 0.42, 0),
     () => surfaceMaterial('rotting_wood', { vertexColors: false, ao: false }), 560],
   shaft: [() => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0),
     () => new THREE.MeshBasicMaterial({ map: softDiscTexture(),
@@ -259,7 +267,19 @@ export function buildDetail(ctx, sections, { touch = false } = {}) {
     const forest = trees.n >= 3, edge = trees.n >= 1;
     const patch = patchNoise(px, py);
     const push = (kind, x, y, o = {}) => {
-      const h = ctx.heightAt(x, y);
+      let h = ctx.heightAt(x, y);
+      // Gravity: a solid piece rests on the lowest ground under its
+      // footprint, so on a slope its downhill side touches the earth
+      // instead of hanging in the air (the uphill side sinks in, as a
+      // real stone or log beds into a bank).
+      const foot = FOOTPRINT[kind];
+      if (foot) {
+        const rad = foot * Math.max(o.sx ?? o.s ?? 1, o.sz ?? o.s ?? 1) * 0.85;
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2;
+          h = Math.min(h, ctx.heightAt(x + Math.cos(a) * rad, y + Math.sin(a) * rad));
+        }
+      }
       if (h < ctx.waterLevel - 0.35 && kind !== 'pebble') return;
       lists[kind].push({ x, y, h: h + (o.lift ?? 0), yaw: o.yaw ?? r() * 6.283,
         sx: o.sx ?? o.s ?? 1, sy: o.sy ?? o.s ?? 1, sz: o.sz ?? o.s ?? 1,

@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaceMaterial, fallbackTiling } from './materials.js?v=26';
 import { settle, checkPlacements, footprint } from './clash.js?v=1';
+import { roundedBox, softCylinder } from './shapes.js?v=1';
 
 const DEG = Math.PI / 180;
 
@@ -56,16 +57,17 @@ export function partGeometry(part) {
   const [sx, sy, sz] = part.size;
   let g;
   switch (part.shape) {
-    case 'box': g = new THREE.BoxGeometry(sx, sy, sz); break;
-    case 'cyl': g = new THREE.CylinderGeometry(sx / 2, sx / 2, sy, 16); g.scale(1, 1, sz / sx); break;
-    case 'cylx': g = new THREE.CylinderGeometry(sy / 2, sy / 2, sx, 16); g.rotateZ(Math.PI / 2); g.scale(1, 1, sz / sy); break;
-    case 'cylz': g = new THREE.CylinderGeometry(sx / 2, sx / 2, sz, 16); g.rotateX(Math.PI / 2); g.scale(1, sy / sx, 1); break;
-    case 'cone': g = new THREE.ConeGeometry(sx / 2, sy, 16, 1, true); g.scale(1, 1, sz / sx); break;
-    case 'dome': g = new THREE.SphereGeometry(sx / 2, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    // Worn, rounded edges on every kit part (no hard 90° corners).
+    case 'box': g = roundedBox(sx, sy, sz); break;
+    case 'cyl': g = softCylinder(sx / 2, sx / 2, sy, 28); g.scale(1, 1, sz / sx); break;
+    case 'cylx': g = softCylinder(sy / 2, sy / 2, sx, 28); g.rotateZ(Math.PI / 2); g.scale(1, 1, sz / sy); break;
+    case 'cylz': g = softCylinder(sx / 2, sx / 2, sz, 28); g.rotateX(Math.PI / 2); g.scale(1, sy / sx, 1); break;
+    case 'cone': g = new THREE.ConeGeometry(sx / 2, sy, 28, 2, true); g.scale(1, 1, sz / sx); break;
+    case 'dome': g = new THREE.SphereGeometry(sx / 2, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2);
       g.scale(1, sy / (sx / 2), sz / sx); break;
     case 'banner': g = new THREE.PlaneGeometry(sx, sy); g.rotateY(Math.PI); break;
     // ring: flat torus, size = [outer diameter, tube thickness, depth diameter]
-    case 'ring': g = new THREE.TorusGeometry((sx - sy) / 2, sy / 2, 10, 40); g.rotateX(Math.PI / 2);
+    case 'ring': g = new THREE.TorusGeometry((sx - sy) / 2, sy / 2, 12, 48); g.rotateX(Math.PI / 2);
       g.scale(1, 1, sz / sx); break;
     default: throw new Error('unknown shape ' + part.shape);
   }

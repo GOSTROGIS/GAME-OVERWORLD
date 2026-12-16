@@ -10,13 +10,14 @@ import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
-import * as B from './builders.js?v=34';
+import * as B from './builders.js?v=37';
 import { initTextures, updateWater, textureStatus, flickerGlow,
          NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=26';
-import { buildLife } from './life.js?v=16';
+import { buildLife } from './life.js?v=17';
 import { buildSky } from './sky.js?v=1';
 import { createPost } from './post.js?v=2';
 import { buildAmbient } from './ambient.js?v=4';
+import { robe, cowl, lantern } from './shapes.js?v=1';
 import { buildWayside } from './wayside.js?v=5';
 import { planProps, loadProps } from './props.js?v=5';
 import { footprint as footprintOf } from './clash.js?v=1';
@@ -24,8 +25,8 @@ import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
 import { openingFrame } from './surfaces.js?v=19';
-import { buildDetail } from './detail.js?v=3';
-import { loadQuarters, buildQuarters } from './quarters.js?v=2';
+import { buildDetail } from './detail.js?v=5';
+import { loadQuarters, buildQuarters } from './quarters.js?v=3';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
 const $ = id => document.getElementById(id);
@@ -459,16 +460,16 @@ async function boot() {
   playerEntity.add({ type: 'PlayerController', player });
   const figure = new THREE.Group();
   {
-    const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.5, 8),
+    const cloak = new THREE.Mesh(robe(),
       new THREE.MeshStandardMaterial({ color: 0x4c3a2c, roughness: 0.95 }));
-    cloak.position.y = 0.75; cloak.castShadow = true;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 8),
+    cloak.castShadow = true;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14),
       new THREE.MeshStandardMaterial({ color: 0xc9a37e, roughness: 0.8 }));
     head.position.y = 1.62; head.castShadow = true;
-    const hood = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.55, 8),
+    const hood = new THREE.Mesh(cowl(),
       new THREE.MeshStandardMaterial({ color: 0x5e4632, roughness: 0.95 }));
-    hood.position.y = 1.78;
-    const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.13),
+    hood.position.z = 0.035;
+    const lamp = new THREE.Mesh(lantern(0.1).glass,
       new THREE.MeshBasicMaterial({ color: 0xffc46b }));
     lamp.position.set(0.45, 1.05, -0.35);
     const glow = new THREE.PointLight(0xff9a4d, 5, 15, 1.8);

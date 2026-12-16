@@ -380,7 +380,7 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
     [{ t: 'power', p: [0, 0] }, { t: 'telecom', p: [100, 0] }]);
   ok(util.children.length >= 5, 'utilities spans + shrines + mast');
   const lamps = B.buildLanterns(ctx, [{ kind: 'trade', p: [5, 5] }]);
-  ok(lamps.children.length === 2, 'lantern post + lamp');
+  ok(lamps.children.length === 3, 'lantern post, glass globe and iron cage');
   ok(B.buildBuildings(ctx, []) === null && B.buildRoads(ctx, []) === null,
      'empty systems stay null');
   // winding: baked footprints arrive CW and CCW; roof slopes must

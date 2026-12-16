@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { hash2 } from './surfaces.js?v=19';
 import { clothMaterial, glowMaterial, softDiscTexture, softPointsMaterial } from './materials.js?v=26';
+import { softCylinder, lantern, robe, cowl } from './shapes.js?v=1';
 
 // Smoke plume contract, pinned by tests: stacked soft sprites
 // rising a full roof-height and more, large and near-opaque at
@@ -141,15 +142,14 @@ export function buildLife(ctx, spawns,
   // ---- instanced bodies: cloak, head, hood, arms, lantern ----
   const parts = {};
   if (npcs.length) {
-    const cloakGeo = new THREE.ConeGeometry(0.42, 1.5, 8);
-    cloakGeo.translate(0, 0.75, 0);
-    const headGeo = new THREE.SphereGeometry(0.21, 10, 8);
+    const cloakGeo = robe();
+    const headGeo = new THREE.SphereGeometry(0.2, 20, 14);
     headGeo.translate(0, 1.62, 0);
-    const hoodGeo = new THREE.ConeGeometry(0.3, 0.55, 8);
-    hoodGeo.translate(0, 1.78, 0);
-    const armGeo = new THREE.CylinderGeometry(0.09, 0.11, 0.78, 5);
+    const hoodGeo = cowl();
+    hoodGeo.translate(0, 0, 0.035);
+    const armGeo = softCylinder(0.11, 0.085, 0.78, 12, 0.04);
     armGeo.translate(0, -0.34, 0);
-    const lampGeo = new THREE.OctahedronGeometry(0.13);
+    const lampGeo = lantern(0.1).glass;
     const clothMat = new THREE.MeshStandardMaterial({
       color: 0xffffff, roughness: 0.96, envMapIntensity: 0.3 });
     const skinMat = new THREE.MeshStandardMaterial({
@@ -336,23 +336,26 @@ export function buildLife(ctx, spawns,
     const spots = [];
     for (const d of [8, 18, 28, 40])
       for (const lat of [-4.4, 4.4]) spots.push(ahead(d, lat));
-    const postGeo = new THREE.CylinderGeometry(0.07, 0.1, 3.1, 5);
+    const postGeo = softCylinder(0.1, 0.065, 3.1, 12, 0.03);
     postGeo.translate(0, 1.55, 0);
-    const lampGeo = new THREE.OctahedronGeometry(0.3);
-    lampGeo.translate(0, 3.25, 0);
+    const head = lantern(0.22);
+    const lampGeo = head.glass.translate(0, 3.3, 0);
+    const frameGeo = head.frame.translate(0, 3.3, 0);
     const posts = new THREE.InstancedMesh(postGeo,
       new THREE.MeshStandardMaterial({ color: 0x3a2c1e, roughness: 1 }),
       spots.length);
     const lamps = new THREE.InstancedMesh(lampGeo,
       glowMaterial('rushlight'), spots.length);
+    const frames = new THREE.InstancedMesh(frameGeo,
+      new THREE.MeshStandardMaterial({ color: 0x2e2620, roughness: 0.7, metalness: 0.5 }), spots.length);
     const m = new THREE.Matrix4();
     spots.forEach(([x, y], i) => {
       const g = Math.max(ctx.heightAt(x, y), ctx.waterLevel + 0.2);
       m.makeTranslation(x, g, -y);
-      posts.setMatrixAt(i, m); lamps.setMatrixAt(i, m);
+      posts.setMatrixAt(i, m); lamps.setMatrixAt(i, m); frames.setMatrixAt(i, m);
     });
-    posts.frustumCulled = lamps.frustumCulled = false;
-    group.add(posts, lamps);
+    posts.frustumCulled = lamps.frustumCulled = frames.frustumCulled = false;
+    group.add(posts, lamps, frames);
     counts.lanterns = spots.length;
   }
 

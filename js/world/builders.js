@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import earcut from 'earcut';
 import { pointInPolygon } from './collision.js';
+import { roundedBox, softCylinder, lantern, lathe } from './shapes.js?v=1';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, glowPaneMaterial, clothMaterial,
@@ -382,24 +383,50 @@ export function buildBuildings(ctx, buildings) {
       for (let t = 0; t < tris.length; t += 3)
         rb.idx.push(roofStart + tris[t], roofStart + tris[t + 1],
                     roofStart + tris[t + 2]);
-      // rooftop clutter: vent boxes and pipe stubs in kit metal
-      const clutter = hash2(b.cx, b.cy, 62) < 0.6 ? 1 + Math.floor(hash2(b.cx, b.cy, 63) * 3) : 0;
+      // Height of the drawn cap at a plan point (barycentric over the
+      // same earcut triangles), or null off the cap. Anything set on
+      // the roof stands on this, never on a guessed level.
+      const capAt = (x, y) => {
+        for (let t = 0; t < tris.length; t += 3) {
+          const A = pts[tris[t]], B = pts[tris[t + 1]], C = pts[tris[t + 2]];
+          const d = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]);
+          if (Math.abs(d) < 1e-9) continue;
+          const l1 = ((B[1] - C[1]) * (x - C[0]) + (C[0] - B[0]) * (y - C[1])) / d;
+          const l2 = ((C[1] - A[1]) * (x - C[0]) + (A[0] - C[0]) * (y - C[1])) / d;
+          const l3 = 1 - l1 - l2;
+          if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue;
+          return l1 * topAt[tris[t]].h + l2 * topAt[tris[t + 1]].h + l3 * topAt[tris[t + 2]].h;
+        }
+        return null;
+      };
+      // rooftop clutter: vent boxes and pipe stubs in kit metal, only
+      // on a cap that still bears weight, wholly over the cap, resting
+      // on its lowest point under the piece
+      const clutter = decay.roofState !== 'collapsed' && hash2(b.cx, b.cy, 62) < 0.6
+        ? 1 + Math.floor(hash2(b.cx, b.cy, 63) * 3) : 0;
       const cb = buckets.get(kit === 'rusty-ferrous' ? 'riveted_plate'
         : kit === 'demonic-cyberpunk' ? 'blackened_metal' : 'rust_streak_iron');
       for (let i = 0; i < clutter; i++) {
         const px = b.cx + (hash2(b.cx + i, b.cy, 64) - 0.5) * Math.sqrt(area) * 0.7;
         const py = b.cy + (hash2(b.cx, b.cy + i, 65) - 0.5) * Math.sqrt(area) * 0.7;
         const w = 0.7 + hash2(px, py, 66) * 1.3, hh = 0.6 + hash2(px, py, 67) * 1.1;
-        chunk(cb, px, py, top - 0.1, w, hh, hash2(px, py, 68) * 3,
+        let seat = capAt(px, py);
+        for (let k = 0; k < 6 && seat !== null; k++) {
+          const a = k / 6 * Math.PI * 2, hk = capAt(px + Math.cos(a) * w, py + Math.sin(a) * w);
+          seat = hk === null ? null : Math.min(seat, hk);
+        }
+        if (seat === null) continue;
+        chunk(cb, px, py, seat - 0.06, w, hh, hash2(px, py, 68) * 3,
               [0.62, 0.58, 0.55], fallbackTiling('rust_streak_iron'));
       }
       // Sawtooth north-light roofs on big halls (Dec 2026): rows of
       // glazed uprights under sloped tin. The way real mills roof a
       // wide span, and it breaks the box silhouette.
+      const capLo = Math.min(...topAt.map(t => t.h)), capHi = Math.max(...topAt.map(t => t.h));
       if (plan.ux !== undefined && area > 380 && plan.rect > 0.78
-          && decay.roofState !== 'collapsed') {
+          && decay.roofState !== 'collapsed' && capHi - capLo < 0.12) {
         const P = (a, bb, h) => [plan.ux * a + plan.vx * bb, h, plan.uy * a + plan.vy * bb];
-        const roofY = Math.min(...topAt.map(t => t.h)) - 0.02;
+        const roofY = capHi - 0.02;
         const toothW = 5.5, toothH = 2.0;
         const tinB = buckets.get('roof_tin#saw'), glassD = buckets.get('glow:darkGlass'),
               glassL = buckets.get('glow:window'), frameB = buckets.get('rust_metal#saw');
@@ -557,25 +584,41 @@ export function buildBuildings(ctx, buildings) {
             if (p.side !== side || s < p.s0 || s > p.s1) continue;
             const rb2 = buckets.get('rotting_wood#rafter');
             const fTop = p.r0 / rows, fBot = (p.r1 + 1) / rows;
+            // A timber: top face and both cheeks, so it has thickness
+            // from every street angle. side = horizontal unit across it.
+            const beam = (A, B, side, w2, dep, tint) => {
+              const sx = side[0] * w2, sz = side[2] * w2;
+              const L0 = [A[0] - sx, A[1] - 0.04, A[2] - sz], L1 = [A[0] + sx, A[1] - 0.04, A[2] + sz];
+              const H1 = [B[0] + sx, B[1] - 0.04, B[2] + sz], H0 = [B[0] - sx, B[1] - 0.04, B[2] - sz];
+              const dn = q => [q[0], q[1] - dep, q[2]];
+              const len = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]);
+              const ruv = [[0, 0], [0.1, 0], [0.1, len / 2], [0, len / 2]];
+              const rs = tint.map(c => c * 0.66);
+              for (const f of [[L0, L1, H1, H0], [dn(L0), L0, H0, dn(H0)], [L1, dn(L1), dn(H1), H1]]) {
+                const t = f[0] === L0 && f[1] === L1 ? tint : rs;
+                quad(rb2, f, ruv, t);
+                quad(rb2, [f[1], f[0], f[3], f[2]], ruv, t);
+              }
+            };
+            const rt = [0.30, 0.24, 0.18];
+            // The frame the rafters hang from: a purlin (or the ridge
+            // beam) along the top of the gap and a plate along its foot,
+            // so every timber is carried at both ends. Without them the
+            // rafters stood in the air like a comb of spines.
+            const across = [vx, 0, vy];
+            beam(at(a0, fTop), at(a1, fTop), across, 0.11, 0.2, rt);
+            beam(at(a0, fBot), at(a1, fBot), across, 0.1, 0.18, rt);
             for (let ra = a0 + 0.45; ra < a1; ra += 0.9) {
               const snapped = hash2(ra * 5, b.cy + side, 138) < 0.3;
-              const fEnd = snapped ? fTop + (fBot - fTop) * 0.55 : fBot;
-              const hi = at(ra, fTop), lo = at(ra, fEnd);
-              // A real beam: top face and both cheeks, so it has
-              // thickness from every street angle.
-              const w2 = 0.08, dep = 0.16;
-              const dirA = [ux * w2, 0, uy * w2];
-              const L0 = [lo[0] - dirA[0], lo[1] - 0.04, lo[2] - dirA[2]];
-              const L1 = [lo[0] + dirA[0], lo[1] - 0.04, lo[2] + dirA[2]];
-              const H1 = [hi[0] + dirA[0], hi[1] - 0.04, hi[2] + dirA[2]];
-              const H0 = [hi[0] - dirA[0], hi[1] - 0.04, hi[2] - dirA[2]];
-              const dn = p => [p[0], p[1] - dep, p[2]];
-              const ruv = [[0, 0], [0.1, 0], [0.1, 1.6], [0, 1.6]];
-              const rt = [0.30, 0.24, 0.18], rs = [0.2, 0.16, 0.12];
-              for (const f of [[L0, L1, H1, H0], [dn(L0), L0, H0, dn(H0)], [L1, dn(L1), dn(H1), H1]]) {
-                quad(rb2, f, ruv, f[0] === L0 && f[1] === L1 ? rt : rs);
-                quad(rb2, [f[1], f[0], f[3], f[2]], ruv, f[0] === L0 && f[1] === L1 ? rt : rs);
+              const hi = at(ra, fTop);
+              let lo = at(ra, fBot);
+              // A snapped rafter keeps its top joint and its broken end
+              // hangs down into the room under its own weight.
+              if (snapped) {
+                const mid = at(ra, fTop + (fBot - fTop) * 0.5);
+                lo = [mid[0], mid[1] - 0.9, mid[2]];
               }
+              beam(lo, hi, [ux, 0, uy], 0.08, 0.16, rt);
             }
           }
           for (let row = 0; row < rows; row++) {
@@ -1052,6 +1095,19 @@ export function buildBuildings(ctx, buildings) {
         [[ax + nx * 2.3, lo, ay + ny * 2.3], [bx2 + nx * 2.3, lo, by2 + ny * 2.3],
          [bx2 + nx * 0.1, hi, by2 + ny * 0.1], [ax + nx * 0.1, hi, ay + ny * 0.1]],
         [[0, 0], [2, 0], [2, 0.8], [0, 0.8]], roofTint.map(c => c * 1.15));
+      // Two posts carry the low edge to the ground (it hung in the air).
+      const pb = buckets.get('rotting_wood#debris');
+      for (const [px0, py0] of [[ax + nx * 2.15, ay + ny * 2.15], [bx2 + nx * 2.15, by2 + ny * 2.15]]) {
+        const g0 = restHeight(ctx, px0, py0, 0.12);
+        const s0 = 0.08, ex = (q[0] - p[0]) / edge * s0, ey = (q[1] - p[1]) / edge * s0;
+        const c4 = [[px0 - ex - nx * s0, py0 - ey - ny * s0], [px0 + ex - nx * s0, py0 + ey - ny * s0],
+                    [px0 + ex + nx * s0, py0 + ey + ny * s0], [px0 - ex + nx * s0, py0 - ey + ny * s0]];
+        for (let k = 0; k < 4; k++) {
+          const A = c4[k], B = c4[(k + 1) % 4];
+          quad(pb, [[A[0], g0, A[1]], [B[0], g0, B[1]], [B[0], lo + 0.02, B[1]], [A[0], lo + 0.02, A[1]]],
+            [[0, 0], [0.12, 0], [0.12, (lo - g0) / 2], [0, (lo - g0) / 2]], [0.5, 0.42, 0.34]);
+        }
+      }
     }
     // Cairn at a corner: stacked stones, the Penny Mourners' mark
     if (kit === 'cairn-penny' && hash2(b.cx, b.cy, 92) < 0.34) {
@@ -2087,14 +2143,16 @@ export function buildUtilities(ctx, lines, points) {
   // Wire-shrines: pole + crossarm + two lit insulators.
   const poles = [...(byKind.pole || []),
                  ...points.filter(p => p.t === 'power' && !p.k)];
-  const poleGeo = scaleUv(new THREE.CylinderGeometry(0.14, 0.2, 8.6, 5),
-    1.1 / fallbackTiling('timber_beam'), 8.6 / fallbackTiling('timber_beam'));
+  const poleGeo = scaleUv(softCylinder(0.2, 0.14, 8.6, 12, 0.05),
+    1 / fallbackTiling('timber_beam'), 1 / fallbackTiling('timber_beam'));
   poleGeo.translate(0, 4.3, 0);
   addInstanced(poleGeo, beam, poles, p => at(p));
-  const armGeo = new THREE.BoxGeometry(2.2, 0.14, 0.14);
+  const armGeo = roundedBox(2.2, 0.14, 0.14, 0.035);
   armGeo.translate(0, 8.05, 0);
   addInstanced(armGeo, deadBeam, poles, p => at(p));
-  const insGeo = new THREE.OctahedronGeometry(0.13);
+  // glass insulators: ribbed bells, not gems
+  const insGeo = lathe([[0, 0.1], [0.05, 0.1], [0.07, 0.05], [0.12, 0.02], [0.09, -0.01],
+    [0.12, -0.04], [0.1, -0.08], [0.04, -0.09], [0, -0.09]], 16);
   const insulators = poles.flatMap(p => [p, p]);
   addInstanced(insGeo, glowMaterial('bell'), insulators, (p, i) => {
     const a = at(p, 8.28), side = i % 2 ? 0.95 : -0.95;
@@ -2105,86 +2163,86 @@ export function buildUtilities(ctx, lines, points) {
   // Signal masts: blackened lattice taper, cross bars, beacon.
   const masts = [...(byKind.mast || []),
                  ...points.filter(p => p.t === 'telecom' && !p.k)];
-  const mastGeo = scaleUv(new THREE.CylinderGeometry(0.22, 1.15, 24, 6),
-    4 / fallbackTiling('blackened_metal'), 24 / fallbackTiling('blackened_metal'));
+  const mastGeo = scaleUv(softCylinder(1.15, 0.22, 24, 16, 0.08),
+    1 / fallbackTiling('blackened_metal'), 1 / fallbackTiling('blackened_metal'));
   mastGeo.translate(0, 12, 0);
   addInstanced(mastGeo, surfaceMaterial('blackened_metal', { vertexColors: false }),
     masts, p => at(p));
-  const barGeo = new THREE.BoxGeometry(3.4, 0.16, 0.16);
+  const barGeo = roundedBox(3.4, 0.16, 0.16, 0.04);
   addInstanced(barGeo, surfaceMaterial('cable_bundle', { vertexColors: false }),
     masts.flatMap(p => [p, p, p]), (p, i) => at(p, 17 + (i % 3) * 3));
-  const beaconGeo = new THREE.OctahedronGeometry(0.42);
+  const beaconGeo = lantern(0.34).glass;
   addInstanced(beaconGeo, glowMaterial('signal'), masts, p => at(p, 24.5));
   // Cabinets: riveted boxes with a violet seam of light.
-  const cabGeo = new THREE.BoxGeometry(1.25, 1.5, 0.55);
+  const cabGeo = roundedBox(1.25, 1.5, 0.55, 0.06);
   cabGeo.translate(0, 0.75, 0);
   addInstanced(cabGeo, surfaceMaterial('riveted_plate', { vertexColors: false }),
     byKind.cabinet, p => at(p));
-  const seamGeo = new THREE.BoxGeometry(1.28, 0.07, 0.58);
+  const seamGeo = roundedBox(1.27, 0.06, 0.57, 0.02);
   seamGeo.translate(0, 1.32, 0);
   addInstanced(seamGeo, glowMaterial('signal'), byKind.cabinet, p => at(p));
 
   // Ember vents: short rusted stacks with a glowing mouth.
-  const ventGeo = scaleUv(new THREE.CylinderGeometry(0.24, 0.34, 1.5, 6),
-    1.8 / fallbackTiling('rusted_pipe'), 1.5 / fallbackTiling('rusted_pipe'));
+  const ventGeo = scaleUv(softCylinder(0.34, 0.24, 1.5, 16, 0.05),
+    1 / fallbackTiling('rusted_pipe'), 1 / fallbackTiling('rusted_pipe'));
   ventGeo.translate(0, 0.75, 0);
   addInstanced(ventGeo, surfaceMaterial('rusted_pipe', { vertexColors: false }),
     byKind.vent, p => at(p));
-  const mouthGeo = new THREE.OctahedronGeometry(0.3);
-  mouthGeo.scale(1, 0.45, 1);
+  const mouthGeo = softCylinder(0.22, 0.2, 0.06, 16, 0.02);
   addInstanced(mouthGeo, glowMaterial('ember'), byKind.vent, p => at(p, 1.52));
   // Valve wheels: tarnished brass discs on the main.
-  const valveGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.1, 10);
+  const valveGeo = new THREE.TorusGeometry(0.38, 0.045, 8, 28); valveGeo.rotateX(Math.PI / 2);
   addInstanced(valveGeo, surfaceMaterial('tarnished_brass', { vertexColors: false }),
     byKind.valve, p => ({ ...at(p, 0.75), rx: Math.PI / 2.4 }));
-  const valvePostGeo = new THREE.CylinderGeometry(0.09, 0.11, 0.75, 5);
+  const valvePostGeo = softCylinder(0.11, 0.09, 0.75, 12, 0.02);
   valvePostGeo.translate(0, 0.37, 0);
   addInstanced(valvePostGeo, surfaceMaterial('heavy_rust', { vertexColors: false }),
     byKind.valve, p => at(p));
 
   // Standpipes and red sentries.
-  const standGeo = new THREE.CylinderGeometry(0.11, 0.14, 1.25, 6);
+  const standGeo = softCylinder(0.14, 0.11, 1.25, 14, 0.03);
   standGeo.translate(0, 0.62, 0);
   addInstanced(standGeo, surfaceMaterial('tarnished_brass', { vertexColors: false }),
     byKind.standpipe, p => at(p));
-  const spoutGeo = new THREE.BoxGeometry(0.55, 0.1, 0.1);
+  const spoutGeo = softCylinder(0.05, 0.05, 0.55, 10, 0.015); spoutGeo.rotateZ(Math.PI / 2);
   spoutGeo.translate(0.24, 1.12, 0);
   addInstanced(spoutGeo, surfaceMaterial('tarnished_brass', { vertexColors: false }),
     byKind.standpipe, p => at(p));
-  const hydGeo = new THREE.CylinderGeometry(0.2, 0.26, 0.85, 7);
+  const hydGeo = softCylinder(0.26, 0.2, 0.85, 16, 0.05);
   hydGeo.translate(0, 0.42, 0);
   addInstanced(hydGeo, surfaceMaterial('rust_streak_iron', { vertexColors: false }),
     byKind.hydrant, p => ({ ...at(p), color: 0xb0402e }));
-  const hydCapGeo = new THREE.OctahedronGeometry(0.2);
+  const hydCapGeo = lathe([[0, 0.17], [0.06, 0.16], [0.16, 0.1], [0.21, 0.02], [0.2, -0.04], [0, -0.04]], 16);
   addInstanced(hydCapGeo, surfaceMaterial('heavy_rust', { vertexColors: false }),
     byKind.hydrant, p => at(p, 0.92));
 
   // Iron mouths: flat rings in the street.
-  const mouthRingGeo = new THREE.CylinderGeometry(0.62, 0.68, 0.14, 10);
+  const mouthRingGeo = softCylinder(0.68, 0.62, 0.14, 24, 0.04);
   mouthRingGeo.translate(0, 0.07, 0);
   addInstanced(mouthRingGeo, surfaceMaterial('blackened_metal', { vertexColors: false }),
     byKind.manhole, p => at(p));
-  const mouthDarkGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.16, 10);
+  const mouthDarkGeo = softCylinder(0.48, 0.48, 0.16, 24, 0.02);
   mouthDarkGeo.translate(0, 0.08, 0);
   addInstanced(mouthDarkGeo, glowMaterial('darkGlass'), byKind.manhole, p => at(p));
 
   // Rushlights: lamp posts with flickering heads and caps.
-  const lampPostGeo = scaleUv(new THREE.CylinderGeometry(0.07, 0.1, 3.4, 5),
-    0.5 / fallbackTiling('timber_beam'), 3.4 / fallbackTiling('timber_beam'));
+  const lampPostGeo = scaleUv(softCylinder(0.1, 0.065, 3.4, 12, 0.03),
+    1 / fallbackTiling('timber_beam'), 1 / fallbackTiling('timber_beam'));
   lampPostGeo.translate(0, 1.7, 0);
   addInstanced(lampPostGeo, beam, byKind.lamp, p => at(p));
-  const lampHeadGeo = new THREE.OctahedronGeometry(0.27);
-  addInstanced(lampHeadGeo, glowMaterial('rushlight'), byKind.lamp, p => at(p, 3.55));
-  const lampCapGeo = new THREE.ConeGeometry(0.42, 0.34, 6);
-  addInstanced(lampCapGeo, surfaceMaterial('heavy_rust', { vertexColors: false }),
-    byKind.lamp, p => at(p, 3.92));
+  // A glass globe in a cast-iron cage under a domed cap (it was an
+  // octahedron "gem" with a six-sided cone hat).
+  const lampHead = lantern(0.2);
+  addInstanced(lampHead.glass, glowMaterial('rushlight'), byKind.lamp, p => at(p, 3.68));
+  addInstanced(lampHead.frame, surfaceMaterial('heavy_rust', { vertexColors: false }),
+    byKind.lamp, p => at(p, 3.68));
 
   // Any other typed point (substation, tank, works): a kit-metal
   // block so real funnel points are never invisible.
   const known = new Set(['pole', 'mast', 'cabinet', 'vent', 'valve',
     'standpipe', 'hydrant', 'manhole', 'lamp']);
   const rest = points.filter(p => !known.has(p.k) && p.k);
-  const blockGeo = new THREE.BoxGeometry(2.4, 2.0, 2.4);
+  const blockGeo = roundedBox(2.4, 2.0, 2.4, 0.14);
   blockGeo.translate(0, 1.0, 0);
   addInstanced(blockGeo, surfaceMaterial('riveted_plate', { vertexColors: false }),
     rest, p => at(p));
@@ -2197,24 +2255,26 @@ export function buildLanterns(ctx, spawns) {
   const trades = spawns.filter(s => s.kind === 'trade' || s.kind === 'civic');
   if (!trades.length) return null;
   const group = new THREE.Group();
-  const postGeo = scaleUv(new THREE.CylinderGeometry(0.07, 0.09, 2.6, 5),
-    (2 * Math.PI * 0.08) / fallbackTiling('timber_beam'),
-    2.6 / fallbackTiling('timber_beam'));
+  const postGeo = scaleUv(softCylinder(0.09, 0.065, 2.6, 12, 0.025),
+    1 / fallbackTiling('timber_beam'), 1 / fallbackTiling('timber_beam'));
   postGeo.translate(0, 1.3, 0);
-  const lampGeo = new THREE.OctahedronGeometry(0.24);
-  lampGeo.translate(0, 2.75, 0);
+  const head = lantern(0.17);
+  const lampGeo = head.glass.translate(0, 2.88, 0);
+  const frameGeo = head.frame.translate(0, 2.88, 0);
   const posts = new THREE.InstancedMesh(postGeo,
     surfaceMaterial('timber_beam', { vertexColors: false }), trades.length);
   const lamps = new THREE.InstancedMesh(lampGeo, lanternMaterial(), trades.length);
+  const frames = new THREE.InstancedMesh(frameGeo,
+    surfaceMaterial('heavy_rust', { vertexColors: false }), trades.length);
   const m = new THREE.Matrix4();
   trades.forEach((s, i) => {
     const g = Math.max(ctx.heightAt(s.p[0], s.p[1]), ctx.waterLevel + 0.2);
     s.ground = g;
     m.makeTranslation(s.p[0], g, -s.p[1]);
-    posts.setMatrixAt(i, m); lamps.setMatrixAt(i, m);
+    posts.setMatrixAt(i, m); lamps.setMatrixAt(i, m); frames.setMatrixAt(i, m);
   });
-  posts.frustumCulled = lamps.frustumCulled = false;
-  group.add(posts, lamps);
+  posts.frustumCulled = lamps.frustumCulled = frames.frustumCulled = false;
+  group.add(posts, lamps, frames);
   return group;
 }
 

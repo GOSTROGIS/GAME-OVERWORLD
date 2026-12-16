@@ -118,6 +118,7 @@ export class OctahedronGeometry extends BufferGeometry { constructor() { super()
 export class SphereGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
 export class BoxGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
 export class IcosahedronGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
+export class TorusGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
 export class CircleGeometry extends BufferGeometry { constructor() { super(); Object.assign(this, primitiveGeo()); } }
 export class PlaneGeometry extends BufferGeometry {
   constructor(w = 1, h = 1, sx = 1, sy = 1) {
