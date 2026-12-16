@@ -138,7 +138,8 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
       ok(d.roofState === 'collapsed' || d.roofState === 'ruined',
         'opening roof collapsed/ruined');
       ok(d.wallState !== 'collapsed', 'opening wall not collapsed (stone stands)');
-      ok(d.forced && d.sag > 0.9, 'opening sag pronounced');
+      // Roof pass (Dec 2026): opening sag is a visible bow, not a 1 m wave.
+      ok(d.forced && d.sag > 0.35 && d.sag < 1.0, 'opening sag visible but not a wave');
     }
     const collapsed = [...forced.values()]
       .filter(d => d.roofState === 'collapsed').length;

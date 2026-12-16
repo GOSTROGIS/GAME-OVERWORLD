@@ -228,7 +228,9 @@ export function decayProfile(cx, cy) {
     level, state, roofState, wallState,
     roofLevel: Math.min(1, level * 1.3 + 0.18),
     wallLevel: Math.max(0, level - 0.22),
-    sag: (roofState === 'sound' ? 0.12 : 0.42 + level * 1.1)
+    // Roof pass: a gentle bow, not a wave (1.5 m dips read as broken
+    // geometry, not as an old roof).
+    sag: (roofState === 'sound' ? 0.08 : 0.18 + level * 0.42)
       * (0.6 + hash2(cx, cy, 52) * 0.8),          // metres of ridge dip
     jitter: 0.08 + level * 0.42,                  // ragged-edge metres
     lean: (hash2(cx, cy, 53) - 0.5) * Math.max(0, level - 0.2) * 1.4,
@@ -274,7 +276,7 @@ export function openingDecay(buildings, spawn, count = 8, heroKey = null) {
       roofState: rank < 5 ? 'collapsed' : 'ruined',
       wallState: rank < 2 ? 'ruined' : 'weathered',
       state: rank < 2 ? 'ruined' : 'weathered',
-      sag: 0.9 + base.sag, jitter: Math.max(base.jitter, 0.45),
+      sag: 0.35 + base.sag, jitter: Math.max(base.jitter, 0.45),
       holeChance: 0.9,
     });
   });

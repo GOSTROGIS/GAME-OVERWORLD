@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=40';
+} from './surfaces.js?v=41';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -329,6 +329,7 @@ export function buildBuildings(ctx, buildings) {
       const k = roofSurface === 'roof_tin' ? 0.35 + decay.level * 0.45 : 0.15 + decay.level * 0.4;
       return base.map((c, i) => c + (rot[i] - c) * k);
     })();
+    const lipTint0 = roofTint.map(c => c * 0.62);
     const wallTone = wallTones[Math.floor(hash2(b.cx, b.cy, 46) * wallTones.length)
       % wallTones.length].clone().lerp(new THREE.Color(skin.ground), 0.18);
     // Light tint only: at 0.5 strength the tint multiplied the
@@ -500,11 +501,170 @@ export function buildBuildings(ctx, buildings) {
           }
         }
       }
+    } else if (plan.rect < 0.9) {
+      // Fitted gable (Dec 2026 roof pass). An L, a notched or a skewed
+      // footprint used to get the gable of its bounding box: the slopes
+      // hung over yards with no wall under them, gable triangles stood
+      // in the air and the walls stopped short of the roof. Here the roof
+      // is the footprint itself, cut along the ridge line and lifted
+      // onto the two slope planes, so it sits exactly on the wall tops
+      // all the way round. Every footprint wall is then carried up to
+      // the roof line, which closes the gables whatever their shape.
+      const { ux, uy, vx, vy, bMin, bMax } = plan;
+      const bMid = (bMin + bMax) / 2, half = Math.max(0.5, (bMax - bMin) / 2);
+      const over = roofSurface === 'thatch' ? 0.45 : 0.32;
+      const ab = (x, y) => [x * ux + y * uy, x * vx + y * vy];
+      const slopeH = bb => eave + rise * (1 - Math.abs(bb - bMid) / half);
+      // the wall-top ring, in plan, as the walls actually stand
+      const ring = topAt.map(t => [t.x, t.y]);
+      // roof outline: the ring pushed out by the overhang (mitred)
+      const nR = ring.length;
+      const outline = ring.map((p, i) => {
+        const a = ring[(i - 1 + nR) % nR], c = ring[(i + 1) % nR];
+        const e1 = [p[0] - a[0], p[1] - a[1]], e2 = [c[0] - p[0], c[1] - p[1]];
+        const l1 = Math.hypot(...e1) || 1, l2 = Math.hypot(...e2) || 1;
+        const n1 = [e1[1] / l1, -e1[0] / l1], n2 = [e2[1] / l2, -e2[0] / l2];
+        let mx = n1[0] + n2[0], my = n1[1] + n2[1];
+        const ml = Math.hypot(mx, my) || 1; mx /= ml; my /= ml;
+        const k = Math.min(2.2, 1 / Math.max(0.45, mx * n2[0] + my * n2[1]));
+        return [p[0] + mx * over * k, p[1] + my * over * k];
+      });
+      // clip a ring to one side of the ridge line (b <= bMid or b >= bMid)
+      const clipHalf = (poly, sgn) => {
+        const out = [];
+        for (let i = 0; i < poly.length; i++) {
+          const P = poly[i], Q = poly[(i + 1) % poly.length];
+          const bp = ab(...P)[1] - bMid, bq = ab(...Q)[1] - bMid;
+          const inP = bp * sgn <= 1e-9, inQ = bq * sgn <= 1e-9;
+          if (inP) out.push(P);
+          if (inP !== inQ) {
+            const t = bp / (bp - bq);
+            out.push([P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t]);
+          }
+        }
+        return out;
+      };
+      const roofTileV = roofTile;
+      const ridgeSegs = [];
+      for (const sgn of [-1, 1]) {
+        const poly = clipHalf(outline, sgn);
+        if (poly.length < 3) continue;
+        const flat2 = []; poly.forEach(p => flat2.push(p[0], p[1]));
+        const tris = earcut(flat2);
+        const v0 = rb.vi;
+        for (const p of poly) {
+          const [aa, bb] = ab(...p);
+          const h = slopeH(bb);
+          rb.pos.push(p[0], h, -p[1]);
+          // course banding: darker toward the eave, so the slope reads
+          const f = Math.min(1, Math.abs(bb - bMid) / half);
+          const t = roofTint.map((c, i) => c + (lipTint0[i] - c) * f * 0.55);
+          rb.col.push(t[0], t[1], t[2]);
+          const v = Math.abs(bb - bMid) * Math.hypot(half, rise) / half / roofTileV;
+          if (roofSurface === 'roof_tin') rb.uv.push(v, aa / roofTileV);
+          else rb.uv.push(aa / roofTileV, v);
+        }
+        rb.vi += poly.length;
+        // earcut follows the ring's winding; the slope must face up
+        for (let t = 0; t < tris.length; t += 3) {
+          const A = poly[tris[t]], B = poly[tris[t + 1]], C = poly[tris[t + 2]];
+          const cr = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]);
+          if (cr >= 0) rb.idx.push(v0 + tris[t], v0 + tris[t + 1], v0 + tris[t + 2]);
+          else rb.idx.push(v0 + tris[t], v0 + tris[t + 2], v0 + tris[t + 1]);
+        }
+        // the clip edges that lie on the ridge line are ridge runs
+        if (sgn < 0) for (let i = 0; i < poly.length; i++) {
+          const P = poly[i], Q = poly[(i + 1) % poly.length];
+          if (Math.abs(ab(...P)[1] - bMid) < 1e-6 && Math.abs(ab(...Q)[1] - bMid) < 1e-6
+              && Math.hypot(Q[0] - P[0], Q[1] - P[1]) > 0.3) ridgeSegs.push([P, Q]);
+        }
+      }
+      // fascia: the roof's edge, a dark band hung under the outline
+      const fasRaw = roofTint.map(c => c * 0.55);
+      const fasLum = 0.2126 * fasRaw[0] + 0.7152 * fasRaw[1] + 0.0722 * fasRaw[2];
+      const fasT = fasRaw.map(c => c + Math.max(0, 0.34 - fasLum));
+      for (let i = 0; i < outline.length; i++) {
+        const P = outline[i], Q = outline[(i + 1) % outline.length];
+        const hP = slopeH(ab(...P)[1]), hQ = slopeH(ab(...Q)[1]);
+        const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
+        quad(rb, [[P[0], hP - 0.2, P[1]], [Q[0], hQ - 0.2, Q[1]], [Q[0], hQ, Q[1]], [P[0], hP, P[1]]],
+             [[0, 0], [L / roofTileV, 0], [L / roofTileV, 0.06], [0, 0.06]], fasT);
+      }
+      // walls carried up to the roof line: on an eave side the strip is
+      // nil, on a gable side it is the gable, whatever its shape
+      for (let i = 0; i < nR; i++) {
+        const P = ring[i], Q = ring[(i + 1) % nR];
+        const bP = ab(...P)[1], bQ = ab(...Q)[1];
+        const pieces = [];
+        if ((bP - bMid) * (bQ - bMid) < 0) {
+          const t = (bMid - bP) / (bQ - bP);
+          const M = [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t];
+          pieces.push([P, M], [M, Q]);
+        } else pieces.push([P, Q]);
+        for (const [A, B] of pieces) {
+          const hA = slopeH(ab(...A)[1]), hB = slopeH(ab(...B)[1]);
+          if (hA - eave < 0.05 && hB - eave < 0.05) continue;
+          const L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+          if (L < 0.05) continue;
+          const y0 = eave + 0.05;
+          quad(wb, [[A[0], y0 - 0.1, A[1]], [B[0], y0 - 0.1, B[1]], [B[0], hB, B[1]], [A[0], hA, A[1]]],
+               [[0, (y0 - b.ground) / wallTile], [L / wallTile, (y0 - b.ground) / wallTile],
+                [L / wallTile, (hB - b.ground) / wallTile], [0, (hA - b.ground) / wallTile]], wallTint);
+        }
+      }
+      // ridge cap along each ridge run
+      if (roofSurface !== 'thatch') {
+        const capB = buckets.get(roofSurface === 'roof_tin' ? 'rust_metal#ridge' : 'roof_shingle#ridge');
+        const capTint = roofTint.map(c => c * 0.62);
+        const rc = roofSurface === 'roof_tin' ? 0.12 : 0.17;
+        for (const [P, Q] of ridgeSegs) {
+          const arc = k => { const t = Math.PI * k / 5; return [Math.cos(t) * rc, Math.sin(t) * rc * 0.85]; };
+          for (let k = 0; k < 5; k++) {
+            const [b0, y0] = arc(k), [b1, y1] = arc(k + 1);
+            const off = (pp, bb, yy) => [pp[0] + vx * bb, eave + rise + yy, pp[1] + vy * bb];
+            quad(capB, [off(P, b0, y0), off(Q, b0, y0), off(Q, b1, y1), off(P, b1, y1)],
+              [[0, k * 0.2], [1, k * 0.2], [1, k * 0.2 + 0.2], [0, k * 0.2 + 0.2]],
+              capTint.map(c => c * (0.85 + 0.3 * Math.sin(Math.PI * (k + 0.5) / 5))));
+          }
+        }
+      }
+      // faction charms on the longest ridge run, and on the tallest gable
+      const roofSoundF = decay.roofState === 'sound' || decay.roofState === 'weathered';
+      const longRidge = ridgeSegs.reduce((m, r) => {
+        const l = Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]);
+        return !m || l > m.l ? { r, l } : m;
+      }, null);
+      if (style?.ridge && roofSoundF && longRidge && longRidge.l > 4) {
+        const [P, Q] = longRidge.r;
+        for (const k of style.ridge)
+          orn.push([k, (P[0] + Q[0]) / 2, eave + rise - 0.04, (P[1] + Q[1]) / 2, Math.atan2(-ux, uy)]);
+      }
+      if (style?.gable && decay.roofState !== 'collapsed' && decay.wallState !== 'collapsed'
+          && decay.wallState !== 'ruined' && eave - b.ground > 3.8) {
+        let bestG = null;
+        for (let i = 0; i < nR; i++) {
+          const P = ring[i], Q = ring[(i + 1) % nR];
+          const bP = ab(...P)[1], bQ = ab(...Q)[1];
+          if ((bP - bMid) * (bQ - bMid) >= 0) continue;
+          const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
+          if (!bestG || L > bestG.L) bestG = { P, Q, L };
+        }
+        if (bestG) {
+          const { P, Q, L } = bestG;
+          const t = (bMid - ab(...P)[1]) / (ab(...Q)[1] - ab(...P)[1]);
+          const nx = (Q[1] - P[1]) / L, ny = -(Q[0] - P[0]) / L;
+          const cx = P[0] + (Q[0] - P[0]) * t + nx * 0.5, cy = P[1] + (Q[1] - P[1]) * t + ny * 0.5;
+          const yaw = Math.atan2(-nx, ny);
+          for (const k of style.gable) orn.push([k, cx, eave - 1.05, cy, yaw]);
+        }
+      }
     } else {
       const { ux, uy, vx, vy, aMin, aMax, bMin, bMax } = plan;
       const bMid = (bMin + bMax) / 2, over = 0.5;
-      const pt = (a, b, yUp) => [ux * a + vx * b + leanX * 0.7, yUp,
-                                  uy * a + vy * b + leanY * 0.7];
+      // Full lean, the same the wall tops take: at 0.7 the roof slid
+      // off a leaning house by a third of its lean and left a gap.
+      const pt = (a, b, yUp) => [ux * a + vx * b + leanX, yUp,
+                                  uy * a + vy * b + leanY];
       const slopeLen = Math.hypot(plan.width / 2 + over, rise);
       // Fascia sometimes wears the faction accent (penny gold trim
       // in Cairnmarket, brass/rivet or obsidian in kit country).
@@ -588,21 +748,21 @@ export function buildBuildings(ctx, buildings) {
           const dropAt = a => {
             const f = (a - aMin) / Math.max(1, plan.length);
             let d = decay.sag * Math.sin(Math.PI * Math.min(1, Math.max(0, f)));
-            if (decay.roofState === 'collapsed') {
-              const past = decay.breakSide > 0 ? f - decay.breakAt
-                : decay.breakAt - f;
-              if (past > 0) d += Math.min(rise * 0.95, past * rise * 2.2);
-            }
+            // Roof pass: no slumped end. The folded half-roof read as a
+            // torn sheet, not a collapse; damage is shown by the missing
+            // sections and their bare rafters instead.
             return d;
           };
           const caved = cave && cave.side === side
             && s >= cave.s0 && s <= cave.s1;
           const at = (a, f) => pt(a, bMid + (bEave - bMid) * f,
-            eave + rise * (1 - f) - dropAt(a) * (1 - f * 0.5)
-            - (caved ? (0.9 + decay.roofLevel * 1.1) * f * f : 0)
+            // The walls carry the eave: sag bows the ridge and fades to
+            // nothing at the plate, so the eave never sinks into a wall.
+            eave + rise * (1 - f) - dropAt(a) * (1 - f)
+            - (caved ? 0.35 * f * f : 0)
             // jitter fades to zero at the ridge (f = 0): both slopes
             // share one ridge line instead of splitting open
-            + (hash2(a * 3, side * 7 + f * 13, 70) - 0.5) * decay.jitter * 0.7 * f);
+            + (hash2(a * 3, side * 7 + f * 13, 70) - 0.5) * decay.jitter * 0.22 * f);
           // Charred interior ONLY under missing/caved sections.
           // A full-slope underlay tinted dull red audited as
           // flat red ribbons clipping through walls: the plane
@@ -679,8 +839,8 @@ export function buildBuildings(ctx, buildings) {
                    [[u1, vLo], [u0, vLo], [u0, vHi], [u1, vHi]],
                    [lipTint, lipTint, roofTint, roofTint]);
           }
-          const eave0 = pt(a0, bEave, eave - dropAt(a0) * 0.5);
-          const eave1 = pt(a1, bEave, eave - dropAt(a1) * 0.5);
+          const eave0 = pt(a0, bEave, eave);
+          const eave1 = pt(a1, bEave, eave);
           // fascia: the eave's thickness, read from street level;
           // collapsed spans lose it in patches
           if (caved || inPatch(side, s, rows - 1)) continue;
@@ -703,10 +863,6 @@ export function buildBuildings(ctx, buildings) {
       const ridgeDrop = a => {
         const f = (a - aMin) / Math.max(1, plan.length);
         let d = decay.sag * Math.sin(Math.PI * Math.min(1, Math.max(0, f)));
-        if (decay.roofState === 'collapsed') {
-          const past = decay.breakSide > 0 ? f - decay.breakAt : decay.breakAt - f;
-          if (past > 0) d += Math.min(rise * 0.95, past * rise * 2.2);
-        }
         return d;
       };
       const ridgeHole = sIdx => (cave && sIdx >= cave.s0 && sIdx <= cave.s1)
@@ -789,7 +945,7 @@ export function buildBuildings(ctx, buildings) {
         for (const sideB of [-1, 1]) {
           if (patches.some(p => p.side === sideB && sEnd >= p.s0 && sEnd <= p.s1)) continue;
           const bE = sideB < 0 ? bMin - over : bMax + over;
-          const yTop = eave + rise - ridgeDrop(end), yLow = eave - ridgeDrop(end) * 0.5;
+          const yTop = eave + rise - ridgeDrop(end), yLow = eave;
           const lo = pt(end, bE, yLow), hi = pt(end, bMid, yTop);
           const t = 0.07 * out, dpt = 0.26;
           const face = [[lo[0] + ux * t, lo[1] - dpt, lo[2] + uy * t], [hi[0] + ux * t, hi[1] - dpt, hi[2] + uy * t],
@@ -814,7 +970,7 @@ export function buildBuildings(ctx, buildings) {
           for (let i = 0; i < n; i++) {
             const fa = i / n, fb = (i + 1) / n;
             const A0 = aMin - over * 0.5 + (plan.length + over) * fa, A1 = aMin - over * 0.5 + (plan.length + over) * fb;
-            const y = f => eave - ridgeDrop(aMin + plan.length * f) * 0.5 - 0.3
+            const y = f => eave - 0.3
               - Math.sin(Math.PI * ((f * n) % 1)) * 0.05 - (torn ? Math.max(0, f - 0.6) * 1.8 : 0);
             for (let k = 0; k < 3; k++) {
               const t0 = Math.PI * k / 3, t1 = Math.PI * (k + 1) / 3, r = 0.09;
@@ -833,7 +989,9 @@ export function buildBuildings(ctx, buildings) {
         const bitten = decay.roofState === 'collapsed'
           && ((decay.breakSide > 0 && endF > decay.breakAt)
               || (decay.breakSide < 0 && endF < decay.breakAt));
-        const apexH = eave + rise * (bitten ? 0.35 : 1) - decay.sag * 0.4;
+        // The apex is the slope's own ridge height at this end, so the
+        // gable closes on the roof with no slot between them.
+        const apexH = eave + rise - ridgeDrop(end) - (bitten ? 0 : 0);
         const c0 = pt(end, bMin, eave), c1 = pt(end, bMax, eave);
         const apex = pt(end, bMid, apexH);
         const order = end === aMin ? [c1, c0, apex] : [c0, c1, apex];
@@ -855,7 +1013,7 @@ export function buildBuildings(ctx, buildings) {
         const w2 = 0.34;
         const aC = useMin ? aMin + w2 + 0.05 : aMax - w2 - 0.05;
         const snapped = hash2(b.cx, b.cy, 80) < decay.level * 0.5;
-        const ridgeAtEnd = eave + rise - decay.sag * 0.4;
+        const ridgeAtEnd = eave + rise - ridgeDrop(useMin ? aMin : aMax);
         const cTop = snapped ? eave + rise * 0.55 : ridgeAtEnd + 1.15;
         const cBase = b.ground - 0.3; // seated below grade
         const cb = buckets.get(decay.level > 0.55 ? 'ruined_stone#chimney' : 'brick#chimney');
