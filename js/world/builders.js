@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=36';
+} from './surfaces.js?v=37';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1430,6 +1430,24 @@ const ORNAMENT_KINDS = {
     return [merge([plate, shelf]), surfaceMaterial('rust_streak_iron', { vertexColors: false })];
   },
   post_wick: () => { const w = softCylinder(0.02, 0.02, 0.16, 6, 0.005); w.translate(0, -0.1, 0.4); return [w, glowMaterial('ember')]; },
+  // Chain Divers: a short run of chain links hung from the ridge, and a
+  // small riveted anchor plate on the gable.
+  chain_drop: () => {
+    const links = [];
+    for (let k = 0; k < 4; k++) {
+      const l = new THREE.TorusGeometry(0.07, 0.022, 5, 10);
+      if (k % 2) l.rotateY(Math.PI / 2);
+      l.translate(0, 0.08 - k * 0.11, 0);
+      links.push(l);
+    }
+    return [merge(links), surfaceMaterial('heavy_rust', { vertexColors: false })];
+  },
+  anchor_plate: () => {
+    const plate = roundedBox(0.42, 0.42, 0.05, 0.02); plate.translate(0, 0, 0.5);
+    const shank = roundedBox(0.05, 0.3, 0.05, 0.01); shank.translate(0, 0, 0.54);
+    const arms = roundedBox(0.26, 0.05, 0.05, 0.01); arms.translate(0, -0.12, 0.54);
+    return [merge([plate, shank, arms]), surfaceMaterial('rust_streak_iron', { vertexColors: false })];
+  },
 };
 function buildOrnaments(orn) {
   const g = new THREE.Group();

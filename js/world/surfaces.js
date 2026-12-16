@@ -804,6 +804,14 @@ export const FACTION_STYLE = {
     ridge: ['smoke_hood'], gable: ['post_slot', 'post_wick'],
     growth: { sedge: [[0.44, 0.50, 0.30], [0.38, 0.46, 0.28], [0.52, 0.54, 0.34]],
       mix: [0.04, 0.16, 0.02, 0.14, 0.08], rings: 0.015 } },
+  // Anchor Field: rust-streaked iron, riveted plate and rotten wharf
+  // timber, chain on the ridges and an anchor plate on the gables. Silt
+  // flats: grey-green sedge, dead fireweed and bonecap, little bloom.
+  chain_divers: { pool: [['rust_streak_iron', 0.4], ['rotting_wood', 0.75], ['riveted_plate', 1.0]],
+    accent: 'heavy_rust', accentP: 0.12, roof: null,
+    ridge: ['chain_drop'], gable: ['anchor_plate'],
+    growth: { sedge: [[0.56, 0.58, 0.50], [0.50, 0.54, 0.46], [0.62, 0.60, 0.52]],
+      mix: [0.05, 0.08, 0.06, 0.05, 0.10], rings: 0.01, deadFireweed: true } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

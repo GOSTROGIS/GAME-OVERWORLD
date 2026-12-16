@@ -10,7 +10,7 @@ import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
-import * as B from './builders.js?v=54';
+import * as B from './builders.js?v=55';
 import { initTextures, updateWater, textureStatus, flickerGlow,
          NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=31';
 import { buildLife } from './life.js?v=20';
@@ -24,9 +24,9 @@ import { footprint as footprintOf } from './clash.js?v=1';
 import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
-import { openingFrame } from './surfaces.js?v=36';
+import { openingFrame } from './surfaces.js?v=37';
 import { buildDetail } from './detail.js?v=11';
-import { loadQuarters, buildQuarters } from './quarters.js?v=14';
+import { loadQuarters, buildQuarters } from './quarters.js?v=15';
 import { loadActors } from './actors.js?v=1';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
