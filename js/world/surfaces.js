@@ -786,6 +786,15 @@ export const FACTION_STYLE = {
     ridge: ['ration_cup'], gable: ['stone_pouch'],
     growth: { sedge: [[0.76, 0.70, 0.52], [0.70, 0.64, 0.48], [0.80, 0.74, 0.58]],
       mix: [0.10, 0.02, 0.16, 0.04, 0.01], rings: 0.025, deadFireweed: true } },
+  // Rime Lantern Coast: rotten plank and rust-streaked iron cladding
+  // over slumped stone, an iron vane along the lantern line on every
+  // ridge and a blue-ice lantern on the gable. Subarctic shore growth:
+  // grey frost-bitten sedge, little else, pale fungi in the lee.
+  rime_watch: { pool: [['rotting_wood', 0.45], ['rust_streak_iron', 0.72], ['ruined_stone', 1.0]],
+    accent: 'riveted_plate', accentP: 0.1, roof: null,
+    ridge: ['line_vane'], gable: ['ice_lantern', 'ice_glow'],
+    growth: { sedge: [[0.62, 0.66, 0.62], [0.56, 0.60, 0.58], [0.68, 0.70, 0.66]],
+      mix: [0.03, 0.03, 0.05, 0.02, 0.08], rings: 0.015 } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

@@ -1,0 +1,203 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "coast",
+    "steampunk"
+  ],
+  "quarters": [
+    {
+      "faction": "rime_watch",
+      "name": "The Lantern Line",
+      "radius": 340,
+      "anchors": [
+        {
+          "t": "transport",
+          "k": "pier",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        }
+      ],
+      "hero": "lightship",
+      "recipe": [
+        [
+          "lantern_post",
+          8,
+          "hero",
+          14,
+          22,
+          "hero"
+        ],
+        [
+          "lantern_post",
+          14,
+          "hero",
+          26,
+          230,
+          "road"
+        ],
+        [
+          "button_drill",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "brina_shoal"
+          }
+        ],
+        [
+          "kelp_rack",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "tomis_reef"
+          }
+        ],
+        [
+          "listening_stool",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "sae_dune"
+          }
+        ],
+        [
+          "crab_pots",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "orrel_lash"
+          }
+        ],
+        [
+          "tide_oven",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "hetty_greyfin"
+          }
+        ],
+        [
+          "chart_stall",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "faye_lorn"
+          }
+        ],
+        [
+          "rope_wax",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "aden_gull"
+          }
+        ],
+        [
+          "sail_heap",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "marnie_bale"
+          }
+        ],
+        [
+          "fog_mirror",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "kito_varn"
+          }
+        ],
+        [
+          "glass_grader",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "vaila_dray"
+          }
+        ],
+        [
+          "shell_midden",
+          1,
+          "hero",
+          150,
+          330,
+          "hero",
+          {
+            "lair": [
+              "spur_shell_hound",
+              "shingle_snatcher",
+              "brineglass_limpet",
+              "surf_scraper"
+            ]
+          }
+        ],
+        [
+          "tide_cave",
+          1,
+          "hero",
+          150,
+          330,
+          "hero",
+          {
+            "lair": [
+              "keel_cat",
+              "paddlejaw_diver",
+              "rip_current_eel"
+            ]
+          }
+        ],
+        [
+          "shell_midden",
+          1,
+          "hero",
+          130,
+          330,
+          "hero",
+          {
+            "lair": [
+              "tide_tassel",
+              "shoreline_auger",
+              "kelp_cloak_crane"
+            ]
+          }
+        ]
+      ]
+    }
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4
+}

@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=34';
+} from './surfaces.js?v=35';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1401,6 +1401,22 @@ const ORNAMENT_KINDS = {
     const bag = new THREE.SphereGeometry(0.16, 12, 8); bag.scale(1, 1.25, 1); bag.translate(0, -0.05, 0);
     return [merge([arm, cord, bag]), surfaceMaterial('linen_plaster', { vertexColors: false })];
   },
+  // Rime Lanterns: an iron vane on the ridge that points along the
+  // lantern line, and a blue-ice lantern hung from the gable.
+  line_vane: () => {
+    const rod = softCylinder(0.025, 0.03, 0.9, 6, 0.008); rod.translate(0, 0.45, 0);
+    const arrow = roundedBox(0.9, 0.05, 0.03, 0.01); arrow.translate(0, 0.82, 0);
+    const tail = roundedBox(0.2, 0.22, 0.02, 0.005); tail.translate(-0.4, 0.82, 0);
+    const head = new THREE.ConeGeometry(0.07, 0.18, 8); head.rotateZ(-Math.PI / 2); head.translate(0.5, 0.82, 0);
+    return [merge([rod, arrow, tail, head]), surfaceMaterial('heavy_rust', { vertexColors: false })];
+  },
+  ice_lantern: () => {
+    const arm = roundedBox(0.06, 0.06, 0.55, 0.015); arm.translate(0, 0.42, 0.27);
+    const hook = softCylinder(0.015, 0.015, 0.22, 6, 0.005); hook.translate(0, 0.3, 0);
+    const cage = roundedBox(0.26, 0.36, 0.26, 0.02); cage.translate(0, 0.02, 0);
+    return [merge([arm, hook, cage]), surfaceMaterial('rust_streak_iron', { vertexColors: false })];
+  },
+  ice_glow: () => { const g = roundedBox(0.2, 0.3, 0.28, 0.02); g.translate(0, 0.02, 0); return [g, glowMaterial('pale')]; },
 };
 function buildOrnaments(orn) {
   const g = new THREE.Group();
