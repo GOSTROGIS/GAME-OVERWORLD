@@ -1,0 +1,198 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "washhouse",
+    "steampunk"
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4,
+  "quarters": [
+    {
+      "faction": "the_afterward",
+      "name": "The Boarded Washhouse",
+      "radius": 320,
+      "anchors": [
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        }
+      ],
+      "hero": "boarded_washhouse",
+      "recipe": [
+        [
+          "count_board",
+          6,
+          "hero",
+          16,
+          24,
+          "hero"
+        ],
+        [
+          "count_board",
+          8,
+          "hero",
+          28,
+          220,
+          "road"
+        ],
+        [
+          "tile_heap",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "damar_root"
+          }
+        ],
+        [
+          "mushroom_stove",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "pia_loam"
+          }
+        ],
+        [
+          "pin_anvil",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "elior_thimble"
+          }
+        ],
+        [
+          "watermark_wall",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "juna_hem"
+          }
+        ],
+        [
+          "cat_basket",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "fira_clove"
+          }
+        ],
+        [
+          "seam_wall",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "otto_lint"
+          }
+        ],
+        [
+          "lamp_bench",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "lissi_dell"
+          }
+        ],
+        [
+          "ice_sled",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "rolm_thaw"
+          }
+        ],
+        [
+          "beam_trestle",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "evan_truss"
+          }
+        ],
+        [
+          "ribbon_reel",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "neve_wren"
+          }
+        ],
+        [
+          "drain_mouth",
+          1,
+          "hero",
+          160,
+          320,
+          "hero",
+          {
+            "lair": [
+              "grate_shadow",
+              "copper_pipe_crawler",
+              "sump_jaw",
+              "floodchain_haunt"
+            ]
+          }
+        ],
+        [
+          "drain_mouth",
+          1,
+          "hero",
+          160,
+          320,
+          "hero",
+          {
+            "lair": [
+              "mortar_slug",
+              "brick_dust_borer",
+              "slate_vein_skitter"
+            ]
+          }
+        ],
+        [
+          "sump_pit",
+          1,
+          "hero",
+          160,
+          320,
+          "hero",
+          {
+            "lair": [
+              "mildew_lantern",
+              "threadbare_mouser",
+              "understep_flitter"
+            ]
+          }
+        ]
+      ]
+    }
+  ]
+}

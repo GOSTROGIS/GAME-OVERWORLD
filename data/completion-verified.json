@@ -23,7 +23,8 @@
   "far-mile",
   "ninth-mile",
   "court-common",
-  "unclaimed-fields"
+  "unclaimed-fields",
+  "washhouse-row"
  ],
  "verified": [
   "bitter_guard",
@@ -52,6 +53,7 @@
   "unwritten_roads",
   "mile_widows",
   "pelt_court",
-  "grave_tithe"
+  "grave_tithe",
+  "the_afterward"
  ]
 }

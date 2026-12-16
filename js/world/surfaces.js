@@ -933,6 +933,14 @@ export const FACTION_STYLE = {
     ridge: ['sealed_letter'], gable: ['ring_hook'],
     growth: { sedge: [[0.50, 0.52, 0.44], [0.44, 0.46, 0.40], [0.56, 0.56, 0.48]],
       mix: [0.02, 0.04, 0.07, 0.08, 0.06], rings: 0.018, deadFireweed: true } },
+  // Washhouse Row: soot brick, peeling render and boarded windows, a
+  // stove cowl on each ridge and a slate of supper tallies on each
+  // gable. Damp yards: dark sedge, bonecap and moss along the drains.
+  the_afterward: { pool: [['brick', 0.4], ['dilapidated_plaster', 0.7], ['rotting_wood', 1.0]],
+    accent: 'kiln_black_brick', accentP: 0.06, roof: null,
+    ridge: ['stove_cowl'], gable: ['tally_slate', 'tally_marks'],
+    growth: { sedge: [[0.38, 0.44, 0.32], [0.34, 0.40, 0.30], [0.42, 0.48, 0.36]],
+      mix: [0.03, 0.05, 0.05, 0.10, 0.08], rings: 0.02, deadFireweed: false } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

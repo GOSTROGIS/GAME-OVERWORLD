@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=50';
+} from './surfaces.js?v=51';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1806,6 +1806,26 @@ const ORNAMENT_KINDS = {
     const hook = roundedBox(0.03, 0.03, 0.12, 0.005); hook.translate(0, 0, 0.55);
     const r = new THREE.TorusGeometry(0.06, 0.012, 6, 16); r.translate(0, -0.07, 0.6);
     return [merge([hook, r]), surfaceMaterial('tarnished_brass', { vertexColors: false })];
+  },
+  // The Afterward: a small stove cowl on each ridge, and a slate of chalk
+  // tallies from the supper count on each gable.
+  stove_cowl: () => {
+    const p = softCylinder(0.07, 0.08, 0.36, 8, 0.008); p.translate(0, 0.18, 0);
+    const c = new THREE.ConeGeometry(0.14, 0.12, 10); c.translate(0, 0.44, 0);
+    return [merge([p, c]), surfaceMaterial('blackened_metal', { vertexColors: false })];
+  },
+  tally_slate: () => {
+    const sl = roundedBox(0.32, 0.22, 0.03, 0.005); sl.translate(0, 0, 0.53);
+    return [sl, surfaceMaterial('kiln_black_brick', { vertexColors: false })];
+  },
+  tally_marks: () => {
+    const parts = [];
+    for (let k = 0; k < 5; k++) {
+      const m = roundedBox(0.014, 0.14, 0.01, 0.002);
+      if (k === 4) { m.rotateZ(1.1); m.translate(-0.05, 0, 0.55); } else m.translate(-0.1 + k * 0.035, 0, 0.55);
+      parts.push(m);
+    }
+    return [merge(parts), surfaceMaterial('salt_white_stone', { vertexColors: false })];
   },
 };
 function buildOrnaments(orn) {
