@@ -1,0 +1,203 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "wagon",
+    "steampunk"
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4,
+  "quarters": [
+    {
+      "faction": "pelt_court",
+      "name": "The Wagon Court",
+      "radius": 320,
+      "anchors": [
+        {
+          "t": "civic",
+          "k": "government",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        }
+      ],
+      "hero": "wagon_court",
+      "recipe": [
+        [
+          "seal_post",
+          6,
+          "hero",
+          16,
+          24,
+          "hero"
+        ],
+        [
+          "seal_post",
+          8,
+          "hero",
+          28,
+          220,
+          "road"
+        ],
+        [
+          "cobbler_bench",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "asha_burr"
+          }
+        ],
+        [
+          "wheel_rack",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "borin_dace"
+          }
+        ],
+        [
+          "wash_trough",
+          1,
+          "hero",
+          30,
+          200,
+          "road",
+          {
+            "worker": "clara_tuff"
+          }
+        ],
+        [
+          "bell_mould",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "dilan_mire"
+          }
+        ],
+        [
+          "tea_cart",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "mera_glade"
+          }
+        ],
+        [
+          "padding_bench",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "tollin_fern"
+          }
+        ],
+        [
+          "dye_vats",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "romi_hay"
+          }
+        ],
+        [
+          "flute_stall",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "galen_sedge"
+          }
+        ],
+        [
+          "pin_bench",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "yetta_crowl"
+          }
+        ],
+        [
+          "awning_frame",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "soren_rooke"
+          }
+        ],
+        [
+          "rut_hollow",
+          1,
+          "hero",
+          160,
+          320,
+          "hero",
+          {
+            "lair": [
+              "rut_antler",
+              "thistle_charger",
+              "wayside_shoveller"
+            ]
+          }
+        ],
+        [
+          "rut_hollow",
+          1,
+          "hero",
+          160,
+          320,
+          "hero",
+          {
+            "lair": [
+              "wheelcap_weevil",
+              "axle_crook",
+              "milepost_mimic",
+              "saddleburr_clinger"
+            ]
+          }
+        ],
+        [
+          "thistle_brake",
+          1,
+          "hero",
+          160,
+          320,
+          "hero",
+          {
+            "lair": [
+              "road_ribbon_serpent",
+              "cartshade_harrier",
+              "gravel_fan_moth"
+            ]
+          }
+        ]
+      ]
+    }
+  ]
+}

@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=48';
+} from './surfaces.js?v=49';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1781,6 +1781,19 @@ const ORNAMENT_KINDS = {
     const br = roundedBox(0.2, 0.03, 0.14, 0.006); br.translate(0, -0.12, 0.55);
     const cup = softCylinder(0.05, 0.04, 0.09, 10, 0.006); cup.translate(0, -0.06, 0.56);
     return [merge([br, cup]), surfaceMaterial('tarnished_brass', { vertexColors: false })];
+  },
+  // Pelt Court: a disc of red sealing wax pressed with a hind's hoof
+  // stands on each ridge, and a coil of hearing rope hangs on each gable.
+  hoof_seal: () => {
+    const post = softCylinder(0.02, 0.025, 0.24, 6, 0.004); post.translate(0, 0.12, 0);
+    const d = softCylinder(0.15, 0.15, 0.04, 16, 0.01); d.rotateX(Math.PI / 2); d.translate(0, 0.38, 0);
+    return [merge([post, d]), surfaceMaterial('ember_brick', { vertexColors: false })];
+  },
+  hearing_rope: () => {
+    const a = new THREE.TorusGeometry(0.16, 0.03, 6, 16); a.translate(0, -0.1, 0.55);
+    const b = new THREE.TorusGeometry(0.13, 0.03, 6, 16); b.translate(0.02, -0.14, 0.58);
+    const peg = softCylinder(0.02, 0.02, 0.12, 6, 0.004); peg.rotateX(Math.PI / 2); peg.translate(0, 0.04, 0.54);
+    return [merge([a, b, peg]), surfaceMaterial('cable_bundle', { vertexColors: false })];
   },
 };
 function buildOrnaments(orn) {

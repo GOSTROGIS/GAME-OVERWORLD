@@ -917,6 +917,14 @@ export const FACTION_STYLE = {
     ridge: ['key_iron'], gable: ['inn_cup'],
     growth: { sedge: [[0.62, 0.60, 0.46], [0.56, 0.54, 0.42], [0.66, 0.64, 0.50]],
       mix: [0.02, 0.05, 0.07, 0.03, 0.05], rings: 0.01, deadFireweed: true } },
+  // Court Common: board, gilt-trimmed wagon timber and old plank, a hoof
+  // seal of red wax on each ridge and a coil of hearing rope on each
+  // gable. Common grazing: short sedge, clover, thistle by the ruts.
+  pelt_court: { pool: [['timber_planks', 0.45], ['gold_trim_wood', 0.65], ['rotting_wood', 1.0]],
+    accent: 'ember_brick', accentP: 0.05, roof: null,
+    ridge: ['hoof_seal'], gable: ['hearing_rope'],
+    growth: { sedge: [[0.50, 0.60, 0.40], [0.44, 0.54, 0.36], [0.56, 0.64, 0.44]],
+      mix: [0.04, 0.08, 0.06, 0.03, 0.07], rings: 0.012, deadFireweed: false } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {
