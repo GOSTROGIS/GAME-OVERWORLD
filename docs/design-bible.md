@@ -34,6 +34,37 @@ proven actors live, work, trade, feud, and die.
    and public terrain/forest data where the funnel does not cover a place.
    Attribution and licences recorded. No purchases.
 
+## Style rules (Dec 2026, all regions)
+
+1. **A demonic undertone everywhere.** The world is unsettling before it is
+   frightening. Every region carries signs that something below is being
+   served: inverted iron halos on gables and at road shrines, sealed doors
+   with light at the seams, ash figures kneeling to things that should be
+   cold, bells that strike nine. The grade carries it too. The deepest
+   shadows bruise violet, the low mids go toward old blood, and the sky is
+   locked pale and sickly. Horror is implied and lived-in, never gore.
+2. **Cults are religions people live inside.** A faith has a landmark, a
+   congregation, a ritual object repeated at small scale across its ground
+   (a halo, a bell, a crack people listen at), and a place where its people
+   work. Symbols repeat with intent, never as decoration sprinkled at random.
+3. **Every faction builds in its own hand.** Wall materials, roof furniture
+   and colour come from the faction whose ground a building stands on
+   (`FACTION_STYLE` in `js/world/surfaces.js`). A street should say whose it
+   is before any banner does.
+4. **The Bethesda test for every object.** Would it be there in a Bethesda
+   game, or in the real world? Wrecks lie on roads, shrines stand at the
+   verge facing travellers, watchfires stand on heights, camps sit by water,
+   people stand at the stations of their trade, monster lairs sit at the edge
+   of a quarter where the waste was dumped. A spot with no reason for a thing
+   stays empty.
+5. **Gravity.** Nothing that is not glowing floats. Debris rests on ground,
+   roofs or masonry that still bears weight, and a collapsed roof takes what
+   was on it down with it. Wisps and embers may hang in the air.
+6. **Current-generation edges.** No hard 90-degree corners and no faceted
+   primitives at street distance: rounded boxes, lathed and many-sided
+   shapes, smooth-shaded stone (`js/world/shapes.js`). Ask of every piece
+   whether it would hold up on a Series X, a PS5 or a good PC.
+
 ## Structure (to be filled region by region)
 
 - **Regions** — each a real geographic province (coast, salt waste, fen,

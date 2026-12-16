@@ -18,7 +18,7 @@ import { buildSky } from './sky.js?v=1';
 import { createPost } from './post.js?v=3';
 import { buildAmbient } from './ambient.js?v=4';
 import { robe, cowl, lantern } from './shapes.js?v=1';
-import { buildWayside } from './wayside.js?v=5';
+import { buildWayside } from './wayside.js?v=6';
 import { planProps, loadProps } from './props.js?v=5';
 import { footprint as footprintOf } from './clash.js?v=1';
 import { networkCensus } from './networks.js?v=2';
@@ -331,7 +331,7 @@ async function boot() {
   const ambient = buildAmbient(ctx, { colliders, sources: ambientSources, touch });
   scene.add(ambient.group);
   // Wayside points of interest across the open country (wayside.js).
-  const wayside = buildWayside(ctx, { colliders });
+  const wayside = buildWayside(ctx, { colliders, roads: sections[2] });
   scene.add(wayside.group);
 
   // ---- chunk streaming ----

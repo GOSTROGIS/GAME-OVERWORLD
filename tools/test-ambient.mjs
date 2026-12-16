@@ -48,17 +48,29 @@ ok(run.every(([x, y]) => heightAt(x, y) >= env.waterLevel + 0.15), 'runnel never
 const intoHouse = A.traceRunnel(5, 30, env, { length: 60 });
 ok(intoHouse.slice(4).every(([x, y]) => !(x > 0 && x < 10 && y > 0 && y < 10)), 'runnel stops at a wall');
 
-// --- wayside: deterministic, country only, varied ---
+// --- wayside: deterministic, each kind where it makes sense ---
+// Rolling country: knolls, a lake below 96 m, one long road along y = 0.
+const hills = (x, y) => 100 + Math.sin(x * 0.02) * Math.cos(y * 0.019) * 14 + y * 0.004;
+const roadLine = [{ p: [[-2000, 0], [2000, 0]] }];
+const wenv = { heightAt: hills, waterLevel: 89, nearColliders: () => [],
+  nearestRoad: W.roadIndex(roadLine) };
 const kinds = new Set();
 let sites = 0;
 for (let cx = -15; cx < 15; cx++) for (let cy = -15; cy < 15; cy++) {
-  const p = W.planWayside(cx, cy, env);
-  assert.deepStrictEqual(p, W.planWayside(cx, cy, env));
+  const p = W.planWayside(cx, cy, wenv);
+  assert.deepStrictEqual(p, W.planWayside(cx, cy, wenv));
   if (!p) continue;
   sites++; kinds.add(p.kind);
-  ok(heightAt(p.x, p.y) >= env.waterLevel + 0.5, 'wayside site is dry');
+  ok(hills(p.x, p.y) >= wenv.waterLevel + 0.5, 'wayside site is dry');
+  if (p.kind === 'wreck' || p.kind === 'shrine')
+    ok(Math.abs(p.y) < 7, `${p.kind} sits at the road's edge (${p.y.toFixed(1)})`);
+  if (p.kind === 'watchfire') {
+    let ring = 0;
+    for (let k = 0; k < 8; k++) ring += hills(p.x + Math.cos(k * 0.785) * 45, p.y + Math.sin(k * 0.785) * 45) / 8;
+    ok(hills(p.x, p.y) - ring > 3, 'watchfire stands on a height');
+  }
 }
-ok(sites > 40 && kinds.size === 4, `wayside sites spread and varied (${sites}, ${[...kinds]})`);
+ok(sites > 20 && kinds.size === 4, `wayside sites spread and varied (${sites}, ${[...kinds]})`);
 
 // --- grade pinned ---
 if (P) {

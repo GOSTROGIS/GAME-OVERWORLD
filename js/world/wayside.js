@@ -21,18 +21,86 @@ export const WAYSIDE = Object.freeze({
 const fract = v => v - Math.floor(v);
 const ch = (cx, cy, k) => fract(Math.sin(cx * 91.7 + cy * 247.3 + k * 33.1) * 43758.5453);
 
+// Road segments in a coarse grid, for the nearest-road question the
+// wayside asks of every site. lines: [{ p: [[x, y], ...] }].
+export function roadIndex(lines, cell = 64) {
+  const grid = new Map();
+  for (const l of lines) for (let i = 0; i + 1 < l.p.length; i++) {
+    const [x0, y0] = l.p[i], [x1, y1] = l.p[i + 1];
+    const seg = { x0, y0, x1, y1 };
+    const ax = Math.floor(Math.min(x0, x1) / cell), bx = Math.floor(Math.max(x0, x1) / cell);
+    const ay = Math.floor(Math.min(y0, y1) / cell), by = Math.floor(Math.max(y0, y1) / cell);
+    for (let gx = ax; gx <= bx; gx++) for (let gy = ay; gy <= by; gy++) {
+      const k = gx + ',' + gy;
+      if (!grid.has(k)) grid.set(k, []);
+      grid.get(k).push(seg);
+    }
+  }
+  return (x, y, r) => {
+    let best = null;
+    const R = Math.ceil(r / cell), gx0 = Math.floor(x / cell), gy0 = Math.floor(y / cell);
+    for (let gx = gx0 - R; gx <= gx0 + R; gx++) for (let gy = gy0 - R; gy <= gy0 + R; gy++)
+      for (const s of grid.get(gx + ',' + gy) || []) {
+        const dx = s.x1 - s.x0, dy = s.y1 - s.y0, L2 = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((x - s.x0) * dx + (y - s.y0) * dy) / L2));
+        const px = s.x0 + dx * t, py = s.y0 + dy * t, dist = Math.hypot(x - px, y - py);
+        if (dist <= r && (!best || dist < best.dist)) {
+          const L = Math.sqrt(L2);
+          best = { px, py, dist, dirx: dx / L, diry: dy / L };
+        }
+      }
+    return best;
+  };
+}
+
 // Pure plan for one cell (testable headless). env: heightAt,
-// waterLevel, nearColliders(x, y, r).
+// waterLevel, nearColliders(x, y, r), nearestRoad(x, y, r).
+//
+// Every site has a reason to be where it is, as it would in a lived
+// world: a cart wrecked on the road's shoulder, a wayside shrine at
+// the verge facing the travellers, a watchfire on a height that can
+// be seen from afar, a camp by water. A spot that offers none of
+// those stays empty: no props scattered on open ground for nothing.
 export function planWayside(cx, cy, env, attempt = 0) {
   if (ch(cx, cy, 1) > WAYSIDE.chance) return null;
   const C = WAYSIDE.cell, a = attempt * 17;
-  const x = cx * C + 20 + ch(cx, cy, 2 + a) * (C - 40), y = cy * C + 20 + ch(cx, cy, 3 + a) * (C - 40);
+  let x = cx * C + 20 + ch(cx, cy, 2 + a) * (C - 40), y = cy * C + 20 + ch(cx, cy, 3 + a) * (C - 40);
   const walls = env.nearColliders(x, y, 30).filter(c => c.tag !== 'tree' && c.tag !== 'piece');
   if (walls.length > 1) return null;                       // country, not town
-  if (env.heightAt(x, y) < env.waterLevel + 0.5) return null;
-  const kind = WAYSIDE.kinds[Math.floor(ch(cx, cy, 4) * WAYSIDE.kinds.length)];
+  const h0 = env.heightAt(x, y);
+  if (h0 < env.waterLevel + 0.5) return null;
+  let ring = 0, wet = false;
+  for (let k = 0; k < 8; k++) {
+    const t = k / 8 * Math.PI * 2;
+    ring += env.heightAt(x + Math.cos(t) * 45, y + Math.sin(t) * 45) / 8;
+    for (const rr of [22, 48])
+      if (env.heightAt(x + Math.cos(t) * rr, y + Math.sin(t) * rr) < env.waterLevel + 0.2) wet = true;
+  }
+  const road = env.nearestRoad ? env.nearestRoad(x, y, 45) : null;
+  let kind, yaw;
+  if (road) {
+    // which side of the road the site sits on
+    let nx = -road.diry, ny = road.dirx;
+    if ((x - road.px) * nx + (y - road.py) * ny < 0) { nx = -nx; ny = -ny; }
+    if (ch(cx, cy, 4) < 0.5) {
+      kind = 'wreck';                                      // on the shoulder, along the road
+      x = road.px + nx * 5.5; y = road.py + ny * 5.5;
+      yaw = Math.atan2(-road.diry, road.dirx);          // local x runs along the road
+    } else {
+      kind = 'shrine';                                     // at the verge, facing the road
+      x = road.px + nx * 3.6; y = road.py + ny * 3.6;
+      yaw = Math.atan2(nx, -ny);
+    }
+    if (env.heightAt(x, y) < env.waterLevel + 0.5) return null;
+  } else if (h0 - ring > 3) {
+    kind = 'watchfire';                                    // a height, seen from afar
+    yaw = ch(cx, cy, 5) * Math.PI * 2;
+  } else if (wet) {
+    kind = 'camp';                                         // water to hand
+    yaw = ch(cx, cy, 5) * Math.PI * 2;
+  } else return null;
   const [w, d] = WAYSIDE.size[kind];
-  return { id: `wayside:${kind}:${cx},${cy}`, kind, x, y, w, d, yaw: ch(cx, cy, 5) * Math.PI * 2 };
+  return { id: `wayside:${kind}:${cx},${cy}`, kind, x, y, w, d, yaw };
 }
 
 // ---- parts ----
@@ -89,6 +157,15 @@ function buildKind(kind, seed) {
       g.add(part(cyl(0.035, 0.04, 0.16 + r(20 + i) * 0.1, 10), new THREE.MeshStandardMaterial({ color: 0xc8bc9a, roughness: 0.7 }), cx, 0.1, cz));
       g.add(part(new THREE.ConeGeometry(0.025, 0.08, 8), flame, cx, 0.26 + r(20 + i) * 0.05, cz));
     }
+    // Behind the cairn, a bent iron post hangs an inverted halo over
+    // it, a coal-red ring burning inside: the roads belong to the
+    // Ninth Hour's saints as much as to anyone who walks them.
+    g.add(part(cyl(0.045, 0.06, 2.3, 10), iron, 0, 1.15, 0.45));
+    g.add(part(cyl(0.035, 0.035, 0.5, 10), iron, 0, 2.25, 0.2, Math.PI / 2, 0, 0));
+    g.add(part(cyl(0.012, 0.012, 0.12, 6), iron, 0, 2.17, 0.0));
+    g.add(part(new THREE.TorusGeometry(0.32, 0.035, 8, 28), iron, 0, 1.79, 0));
+    g.add(part(new THREE.TorusGeometry(0.25, 0.012, 6, 28), ember, 0, 1.79, 0));
+    g.add(part(new THREE.ConeGeometry(0.04, 0.24, 10), iron, 0, 1.36, 0, Math.PI, 0, 0));
     const strip = new THREE.PlaneGeometry(0.18, 0.9, 1, 6);
     g.add(part(strip, new THREE.MeshStandardMaterial({ color: 0x7a2e24, roughness: 1, side: THREE.DoubleSide }), 0.15, y - 0.2, 0.2, 0.2, 0.5, 0.15));
   } else if (kind === 'wreck') {
@@ -110,11 +187,12 @@ function buildKind(kind, seed) {
   return g;
 }
 
-export function buildWayside(ctx, { colliders } = {}) {
+export function buildWayside(ctx, { colliders, roads = null } = {}) {
   const group = new THREE.Group();
   group.name = 'wayside';
   const env = { heightAt: ctx.heightAt, waterLevel: ctx.waterLevel,
-    nearColliders: (x, y, r) => colliders ? colliders.near(x, y, r) : [] };
+    nearColliders: (x, y, r) => colliders ? colliders.near(x, y, r) : [],
+    nearestRoad: roads ? roadIndex(roads) : null };
   const live = new Map();       // key -> group | null (rejected)
   const decided = new Map();    // key -> placement | null, remembered for the session
   const report = [];
