@@ -18,7 +18,8 @@
   "white-wells",
   "pale-measure",
   "sluice-chapel",
-  "white-meridian"
+  "white-meridian",
+  "ebb-strand"
  ],
  "verified": [
   "bitter_guard",
@@ -42,6 +43,7 @@
   "lucent_synod",
   "pale_assize",
   "lock_brethren",
-  "noon_exiles"
+  "noon_exiles",
+  "tide_mothers"
  ]
 }

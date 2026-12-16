@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=45';
+} from './surfaces.js?v=46';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1738,6 +1738,22 @@ const ORNAMENT_KINDS = {
       t.rotateZ(a); t.translate(Math.sin(a) * 0.17, Math.cos(a) * 0.17, 0.525); parts.push(t);
     }
     return [merge(parts), surfaceMaterial('tarnished_brass', { vertexColors: false })];
+  },
+  // Tide Mothers: a birth cord hangs from each ridge with its knot near
+  // the end, and a peg on each gable holds the second knot kept for
+  // anyone the sea sends back.
+  cord_knot: () => {
+    const c = softCylinder(0.014, 0.014, 0.5, 6, 0.004); c.translate(0, -0.2, 0);
+    const k = new THREE.SphereGeometry(0.05, 8, 6); k.translate(0, -0.34, 0);
+    return [merge([c, k]), surfaceMaterial('linen_plaster', { vertexColors: false })];
+  },
+  second_knot: () => {
+    const peg = softCylinder(0.02, 0.02, 0.16, 6, 0.004); peg.rotateX(Math.PI / 2); peg.translate(0, 0, 0.56);
+    const a = softCylinder(0.012, 0.012, 0.36, 6, 0.004); a.translate(-0.03, -0.17, 0.62);
+    const b = softCylinder(0.012, 0.012, 0.26, 6, 0.004); b.translate(0.03, -0.12, 0.62);
+    const ka = new THREE.SphereGeometry(0.045, 8, 6); ka.translate(-0.03, -0.3, 0.62);
+    const kb = new THREE.SphereGeometry(0.045, 8, 6); kb.translate(0.03, -0.22, 0.62);
+    return [merge([peg, a, b, ka, kb]), surfaceMaterial('linen_plaster', { vertexColors: false })];
   },
 };
 function buildOrnaments(orn) {

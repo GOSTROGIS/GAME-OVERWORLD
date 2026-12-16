@@ -1,0 +1,134 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "cord",
+    "steampunk"
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4,
+  "quarters": [
+    {
+      "faction": "tide_mothers",
+      "name": "The Cord Archive",
+      "radius": 300,
+      "anchors": [
+        {
+          "t": "civic",
+          "k": "social_facility",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "civic",
+          "k": "clinic",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        }
+      ],
+      "hero": "cord_archive",
+      "recipe": [
+        [
+          "knot_post",
+          6,
+          "hero",
+          16,
+          24,
+          "hero"
+        ],
+        [
+          "knot_post",
+          8,
+          "hero",
+          28,
+          200,
+          "road"
+        ],
+        [
+          "cord_table",
+          1,
+          "hero",
+          18,
+          90,
+          "road",
+          {
+            "worker": "liria_whelp"
+          }
+        ],
+        [
+          "lying_in_bed",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "ottilie_rune"
+          }
+        ],
+        [
+          "lying_in_bed",
+          1,
+          "hero",
+          20,
+          140,
+          "road"
+        ],
+        [
+          "kelp_frame",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "kester_frond"
+          }
+        ],
+        [
+          "kelp_frame",
+          2,
+          "hero",
+          30,
+          200,
+          "road"
+        ],
+        [
+          "breath_cot",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "perpetua_mallow"
+          }
+        ],
+        [
+          "bunk_bench",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "ansel_trunnel"
+          }
+        ],
+        [
+          "harbour_pipe",
+          1,
+          "hero",
+          30,
+          200,
+          "road",
+          {
+            "worker": "morwenna_call"
+          }
+        ]
+      ]
+    }
+  ]
+}

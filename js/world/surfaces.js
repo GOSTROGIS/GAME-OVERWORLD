@@ -893,6 +893,14 @@ export const FACTION_STYLE = {
     ridge: ['gnomon_blade'], gable: ['dial_face'],
     growth: { sedge: [[0.82, 0.76, 0.58], [0.76, 0.70, 0.52], [0.86, 0.80, 0.62]],
       mix: [0.01, 0.03, 0.06, 0.02, 0.03], rings: 0.006, deadFireweed: true } },
+  // Ebb Strand: salt-grey plank and mossed board over rusted pipe, a
+  // birth cord hung from each ridge and the second knot on each gable.
+  // Shingle shore: grey-green sea sedge, thrift in the cracks.
+  tide_mothers: { pool: [['timber_planks', 0.45], ['moss_timber', 0.75], ['rotting_wood', 1.0]],
+    accent: 'rusted_pipe', accentP: 0.06, roof: null,
+    ridge: ['cord_knot'], gable: ['second_knot'],
+    growth: { sedge: [[0.52, 0.58, 0.48], [0.46, 0.52, 0.44], [0.58, 0.62, 0.52]],
+      mix: [0.03, 0.06, 0.05, 0.04, 0.06], rings: 0.01, deadFireweed: false } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

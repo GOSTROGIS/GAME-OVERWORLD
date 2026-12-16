@@ -66,6 +66,11 @@
    "region": "White Meridian",
    "walkRegion": "white-meridian",
    "faction": "The Exiles of Noon"
+  },
+  "tide_mothers": {
+   "region": "Ebb Strand",
+   "walkRegion": "ebb-strand",
+   "faction": "The Tide Mothers"
   }
  },
  "characters": [
@@ -964,6 +969,102 @@
    "pose": "bent over the bench, loupe down, setting a tiny gear",
    "status": "proposed",
    "brief": "docs/codex-briefs/wynn_forge.md"
+  },
+  {
+   "id": "liria_whelp",
+   "name": "Liria Whelp",
+   "role": "Keeper of the birth cords",
+   "look": "heavy and grey-plaited, a salt-stiff shawl over a midwife's apron, hundreds of short cords knotted through the shawl fringe, a bone fid at the belt",
+   "region": "Ebb Strand",
+   "variant": 0,
+   "factionId": "tide_mothers",
+   "story": "Has tied every birth cord on the strand for forty years, and keeps a second knot ready for each of them.",
+   "faction": "tide_mothers",
+   "walkRegion": "ebb-strand",
+   "workplace": "cord_table",
+   "pose": "seated at the table, running a cord through her fingers to read its knot",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/liria_whelp.md"
+  },
+  {
+   "id": "ottilie_rune",
+   "name": "Ottilie Rune",
+   "role": "Midwife",
+   "look": "sleeves pinned high, a canvas bag of clean linen across the body, scrubbed red forearms, hair under a knotted cloth",
+   "region": "Ebb Strand",
+   "variant": 0,
+   "factionId": "tide_mothers",
+   "story": "Ties the first knot at every birth, and is called to the shingle whenever the sea sends a body back.",
+   "faction": "tide_mothers",
+   "walkRegion": "ebb-strand",
+   "workplace": "lying_in_bed",
+   "pose": "leaning over the lying-in bed, linen folded over one arm",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/ottilie_rune.md"
+  },
+  {
+   "id": "kester_frond",
+   "name": "Kester Frond",
+   "role": "Kelp disentangler",
+   "look": "oilskin trousers green to the hip, a bone comb in each hand, kelp shreds caught in the beard",
+   "region": "Ebb Strand",
+   "variant": 0,
+   "factionId": "tide_mothers",
+   "story": "Combs the drowned out of the kelp, and once found a cord in it with a knot nobody on the strand had tied.",
+   "faction": "tide_mothers",
+   "walkRegion": "ebb-strand",
+   "workplace": "kelp_frame",
+   "pose": "combing a long strand of kelp down the frame",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/kester_frond.md"
+  },
+  {
+   "id": "perpetua_mallow",
+   "name": "Perpetua Mallow",
+   "role": "Breath nurse",
+   "look": "quiet and narrow, a grey nursing apron, a small brass bellows on a cord round the neck, a sand-glass in the apron pocket",
+   "region": "Ebb Strand",
+   "variant": 0,
+   "factionId": "tide_mothers",
+   "story": "Nurses the half-drowned back to breathing, counting each breath out loud until they count with her.",
+   "faction": "tide_mothers",
+   "walkRegion": "ebb-strand",
+   "workplace": "breath_cot",
+   "pose": "kneeling at the cot, working the bellows slowly",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/perpetua_mallow.md"
+  },
+  {
+   "id": "ansel_trunnel",
+   "name": "Ansel Trunnel",
+   "role": "Bunk carpenter",
+   "look": "leather apron full of trenails, a plane hanging from the belt, sawdust on the shoulders, a returned sailor's knot tied to one wrist",
+   "region": "Ebb Strand",
+   "variant": 0,
+   "factionId": "tide_mothers",
+   "story": "Builds the bunks the returned sleep in, and carves each sailor's knot into the headboard.",
+   "faction": "tide_mothers",
+   "walkRegion": "ebb-strand",
+   "workplace": "bunk_bench",
+   "pose": "planing a bunk board on the bench",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/ansel_trunnel.md"
+  },
+  {
+   "id": "morwenna_call",
+   "name": "Morwenna Call",
+   "role": "Harbour piper",
+   "look": "storm coat buttoned high, a brass boatswain's pipe on a chain, wind-reddened face, sea boots",
+   "region": "Ebb Strand",
+   "variant": 0,
+   "factionId": "tide_mothers",
+   "story": "Pipes the boats home through fog, and pipes a different call for the ones carrying a body.",
+   "faction": "tide_mothers",
+   "walkRegion": "ebb-strand",
+   "workplace": "harbour_pipe",
+   "pose": "pipe to her lips beside the harbour horn, facing the water",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/morwenna_call.md"
   }
  ]
 }

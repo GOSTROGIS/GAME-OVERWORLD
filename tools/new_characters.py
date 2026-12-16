@@ -349,6 +349,40 @@ PEOPLE['noon_exiles'] = [
      'bent over the bench, loupe down, setting a tiny gear'),
 ]
 
+DISTRICTS['tide_mothers'] = ('Ebb Strand', 'ebb-strand', 'The Tide Mothers',
+                             'The Mothers know a sailor by the knot of the cord they tied at birth, and keep a second '
+                             'knot for anyone the sea sends back. Shingle steps, a sail loft, a cord archive.')
+
+PEOPLE['tide_mothers'] = [
+    ('liria_whelp', 'Liria Whelp', 'Keeper of the birth cords', 'cord_table',
+     'heavy and grey-plaited, a salt-stiff shawl over a midwife\'s apron, hundreds of short cords knotted '
+     'through the shawl fringe, a bone fid at the belt',
+     'Has tied every birth cord on the strand for forty years, and keeps a second knot ready for each of them.',
+     'seated at the table, running a cord through her fingers to read its knot'),
+    ('ottilie_rune', 'Ottilie Rune', 'Midwife', 'lying_in_bed',
+     'sleeves pinned high, a canvas bag of clean linen across the body, scrubbed red forearms, hair under a knotted cloth',
+     'Ties the first knot at every birth, and is called to the shingle whenever the sea sends a body back.',
+     'leaning over the lying-in bed, linen folded over one arm'),
+    ('kester_frond', 'Kester Frond', 'Kelp disentangler', 'kelp_frame',
+     'oilskin trousers green to the hip, a bone comb in each hand, kelp shreds caught in the beard',
+     'Combs the drowned out of the kelp, and once found a cord in it with a knot nobody on the strand had tied.',
+     'combing a long strand of kelp down the frame'),
+    ('perpetua_mallow', 'Perpetua Mallow', 'Breath nurse', 'breath_cot',
+     'quiet and narrow, a grey nursing apron, a small brass bellows on a cord round the neck, '
+     'a sand-glass in the apron pocket',
+     'Nurses the half-drowned back to breathing, counting each breath out loud until they count with her.',
+     'kneeling at the cot, working the bellows slowly'),
+    ('ansel_trunnel', 'Ansel Trunnel', 'Bunk carpenter', 'bunk_bench',
+     'leather apron full of trenails, a plane hanging from the belt, sawdust on the shoulders, '
+     'a returned sailor\'s knot tied to one wrist',
+     'Builds the bunks the returned sleep in, and carves each sailor\'s knot into the headboard.',
+     'planing a bunk board on the bench'),
+    ('morwenna_call', 'Morwenna Call', 'Harbour piper', 'harbour_pipe',
+     'storm coat buttoned high, a brass boatswain\'s pipe on a chain, wind-reddened face, sea boots',
+     'Pipes the boats home through fog, and pipes a different call for the ones carrying a body.',
+     'pipe to her lips beside the harbour horn, facing the water'),
+]
+
 RIG = ("Root, Spine, Head, Thigh.-1, Shin.-1, Foot.-1, Thigh.1, Shin.1, Foot.1, "
        "Arm.-1, Forearm.-1, Hand.-1, Arm.1, Forearm.1, Hand.1")
 
