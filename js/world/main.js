@@ -13,7 +13,7 @@ import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
 import * as B from './builders.js?v=48';
 import { initTextures, updateWater, textureStatus, flickerGlow,
          NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=31';
-import { buildLife } from './life.js?v=19';
+import { buildLife } from './life.js?v=20';
 import { buildSky } from './sky.js?v=1';
 import { createPost } from './post.js?v=3';
 import { buildAmbient } from './ambient.js?v=4';

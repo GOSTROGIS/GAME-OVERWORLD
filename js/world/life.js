@@ -135,7 +135,7 @@ export function buildLife(ctx, spawns,
       speed: 0, phase: i * 1.31,
       cloak: CLOAK[openingTrades[i]] ?? CLOAK.other,
       skin: SKIN_TONES[i % SKIN_TONES.length],
-      lantern: i % 2 === 0, scale: 0.95 + (i % 3) * 0.06,
+      lantern: i % 2 === 0, scale: 0.95 + (i % 3) * 0.06, opening: true,
     });
   });
   // The quarter's own people at their workplaces (catalog roles):
@@ -156,7 +156,8 @@ export function buildLife(ctx, spawns,
   // load keeps a robed figure so the slot is not empty.
   if (actors && actors.size) {
     const fixed = sim.npcs.filter(n => n.trade === 'worker');
-    const street = sim.npcs.filter(n => n.trade !== 'worker');
+    const street = sim.npcs.filter(n => n.trade !== 'worker')
+      .sort((a, b) => (b.opening ? 1 : 0) - (a.opening ? 1 : 0));
     const roam = people.filter(p => !fixed.some(n => n.id === p.id));
     sim.npcs.length = 0;
     sim.npcs.push(...fixed);

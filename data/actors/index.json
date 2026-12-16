@@ -3,11 +3,60 @@
  "about": "Catalog people with a model in the walk. Each GLB is the poseable candidate from HOLLOW-MARCH-PEOPLE, compressed by tools/import_actors.py.",
  "actors": [
   {
+   "id": "aden_gull",
+   "name": "Aden Gull",
+   "role": "Rope waxer",
+   "region": "Veil Coast Frontier",
+   "v": "0fbe1c1bb2"
+  },
+  {
+   "id": "amos_bracken",
+   "name": "Amos Bracken",
+   "role": "Dry-wall builder",
+   "region": "Graven March",
+   "v": "61076258b5"
+  },
+  {
    "id": "anis_bask",
    "name": "Anis Bask",
    "role": "Tile painter",
    "region": "Cinderward",
    "v": "8b52ebc4a1"
+  },
+  {
+   "id": "asha_burr",
+   "name": "Asha Burr",
+   "role": "Wayside cobbler",
+   "region": "The Graven Road",
+   "v": "ff44bda093"
+  },
+  {
+   "id": "borin_dace",
+   "name": "Borin Dace",
+   "role": "Road wheel seller",
+   "region": "The Graven Road",
+   "v": "01e838e4a5"
+  },
+  {
+   "id": "brami_dove",
+   "name": "Brami Dove",
+   "role": "Shade seller",
+   "region": "Salt Waste Frontier",
+   "v": "1ef6dba701"
+  },
+  {
+   "id": "brina_shoal",
+   "name": "Brina Shoal",
+   "role": "Shell button driller",
+   "region": "Veil Coast Frontier",
+   "v": "7df4d12dbe"
+  },
+  {
+   "id": "clara_tuff",
+   "name": "Clara Tuff",
+   "role": "Milestone washer",
+   "region": "The Graven Road",
+   "v": "7dc019067f"
   },
   {
    "id": "cor_rindle",
@@ -17,11 +66,137 @@
    "v": "90b0137baf"
   },
   {
+   "id": "damar_root",
+   "name": "Damar Root",
+   "role": "Drain tile finder",
+   "region": "Hearthmere Underways",
+   "v": "7e1d3270bf"
+  },
+  {
+   "id": "dara_quin",
+   "name": "Dara Quin",
+   "role": "Name restorer",
+   "region": "Hollow Abbey",
+   "v": "b28e7e3b88"
+  },
+  {
+   "id": "dell_oriel",
+   "name": "Dell Oriel",
+   "role": "Page dryer",
+   "region": "Hollow Abbey",
+   "v": "196daa0eed"
+  },
+  {
+   "id": "deni_hush",
+   "name": "Deni Hush",
+   "role": "Leech counter",
+   "region": "Dunmire",
+   "v": "2292609765"
+  },
+  {
+   "id": "dilan_mire",
+   "name": "Dilan Mire",
+   "role": "Pack bell caster",
+   "region": "The Graven Road",
+   "v": "4b5fa0ae7e"
+  },
+  {
+   "id": "dov_hearn",
+   "name": "Dov Hearn",
+   "role": "Sun-clock carrier",
+   "region": "Salt Waste Frontier",
+   "v": "dcda5c1379"
+  },
+  {
+   "id": "elior_thimble",
+   "name": "Elior Thimble",
+   "role": "Grate pin maker",
+   "region": "Hearthmere Underways",
+   "v": "ba81a4ab6f"
+  },
+  {
+   "id": "enna_hake",
+   "name": "Enna Hake",
+   "role": "Quayside midwife",
+   "region": "Gloamharbor",
+   "v": "214ee1656d"
+  },
+  {
+   "id": "eris_holt",
+   "name": "Eris Holt",
+   "role": "Boundary walker",
+   "region": "Graven March",
+   "v": "53516e8fd6"
+  },
+  {
    "id": "eska_rill",
    "name": "Eska Rill",
    "role": "Kiln glazer",
    "region": "Cinderward",
    "v": "5cc1f71895"
+  },
+  {
+   "id": "esme_clast",
+   "name": "Esme Clast",
+   "role": "Mirage diarist",
+   "region": "Salt Waste Frontier",
+   "v": "d5b08c6601"
+  },
+  {
+   "id": "etta_gorse",
+   "name": "Etta Gorse",
+   "role": "Eel smoker",
+   "region": "Dunmire",
+   "v": "d2df6e3abb"
+  },
+  {
+   "id": "evan_truss",
+   "name": "Evan Truss",
+   "role": "Beam inspector",
+   "region": "Hearthmere Underways",
+   "v": "a524ed1f27"
+  },
+  {
+   "id": "faron_lusk",
+   "name": "Faron Lusk",
+   "role": "Dock tally singer",
+   "region": "Gloamharbor",
+   "v": "19c612f056"
+  },
+  {
+   "id": "faye_lorn",
+   "name": "Faye Lorn",
+   "role": "Shore chart seller",
+   "region": "Veil Coast Frontier",
+   "v": "075cfc6897"
+  },
+  {
+   "id": "fira_clove",
+   "name": "Fira Clove",
+   "role": "Cellar cat minder",
+   "region": "Hearthmere Underways",
+   "v": "7088cf32d5"
+  },
+  {
+   "id": "galen_sedge",
+   "name": "Galen Sedge",
+   "role": "Roadside flute seller",
+   "region": "The Graven Road",
+   "v": "6262aaa8de"
+  },
+  {
+   "id": "gerrit_pool",
+   "name": "Gerrit Pool",
+   "role": "Bilge perfumer",
+   "region": "Gloamharbor",
+   "v": "2d7313677f"
+  },
+  {
+   "id": "gwena_moss",
+   "name": "Gwena Moss",
+   "role": "Courtyard herbalist",
+   "region": "Hollow Abbey",
+   "v": "f79b482595"
   },
   {
    "id": "hett_sorn",
@@ -31,11 +206,67 @@
    "v": "7103068b17"
   },
   {
+   "id": "hetty_greyfin",
+   "name": "Hetty Greyfin",
+   "role": "Tide baker",
+   "region": "Veil Coast Frontier",
+   "v": "675c59b10b"
+  },
+  {
+   "id": "iben_rusk",
+   "name": "Iben Rusk",
+   "role": "Grave gardener",
+   "region": "Graven March",
+   "v": "a13f968a7c"
+  },
+  {
    "id": "inder_clay",
    "name": "Inder Clay",
    "role": "Crucible patcher",
    "region": "Cinderward",
    "v": "e4769429b7"
+  },
+  {
+   "id": "iona_ness",
+   "name": "Iona Ness",
+   "role": "Peat brick cutter",
+   "region": "Dunmire",
+   "v": "18c61e82a9"
+  },
+  {
+   "id": "iris_jut",
+   "name": "Iris Jut",
+   "role": "Anchor rubbings seller",
+   "region": "Gloamharbor",
+   "v": "8a399e3f9b"
+  },
+  {
+   "id": "ivo_nesset",
+   "name": "Ivo Nesset",
+   "role": "Organ tuner",
+   "region": "Hollow Abbey",
+   "v": "a31887353d"
+  },
+  {
+   "id": "jana_vetch",
+   "name": "Jana Vetch",
+   "role": "Stray dog caller",
+   "region": "Graven March",
+   "v": "121cc2ef0a"
+  },
+  {
+   "id": "jori_wale",
+   "name": "Jori Wale",
+   "role": "River comb maker",
+   "region": "Dunmire",
+   "v": "bf9db55bdd"
+  },
+  {
+   "id": "juna_hem",
+   "name": "Juna Hem",
+   "role": "Water-mark reader",
+   "region": "Hearthmere Underways",
+   "v": "765b60e6ba"
   },
   {
    "id": "keir_cobb",
@@ -45,11 +276,95 @@
    "v": "6b9c2287c6"
   },
   {
+   "id": "kell_oren",
+   "name": "Kell Oren",
+   "role": "Hay measurer",
+   "region": "Graven March",
+   "v": "8d29e8ffcf"
+  },
+  {
+   "id": "kito_varn",
+   "name": "Kito Varn",
+   "role": "Fog mirror cleaner",
+   "region": "Veil Coast Frontier",
+   "v": "f63e72c17d"
+  },
+  {
+   "id": "las_marr",
+   "name": "Las Marr",
+   "role": "Footbridge tester",
+   "region": "Dunmire",
+   "v": "22f871463a"
+  },
+  {
+   "id": "lev_mote",
+   "name": "Lev Mote",
+   "role": "Ferry bailer",
+   "region": "Dunmire",
+   "v": "7e6886ebfe"
+  },
+  {
+   "id": "lissi_dell",
+   "name": "Lissi Dell",
+   "role": "Stair lamp painter",
+   "region": "Hearthmere Underways",
+   "v": "7e7226c4c6"
+  },
+  {
+   "id": "ludo_quay",
+   "name": "Ludo Quay",
+   "role": "Locker keeper",
+   "region": "Gloamharbor",
+   "v": "3b7f8cd87e"
+  },
+  {
+   "id": "marnie_bale",
+   "name": "Marnie Bale",
+   "role": "Sail salvager",
+   "region": "Veil Coast Frontier",
+   "v": "b34cede857"
+  },
+  {
+   "id": "maud_weir",
+   "name": "Maud Weir",
+   "role": "Wader stitcher",
+   "region": "Dunmire",
+   "v": "563b533d05"
+  },
+  {
+   "id": "mera_glade",
+   "name": "Mera Glade",
+   "role": "Cold tea carrier",
+   "region": "The Graven Road",
+   "v": "7ed8a27681"
+  },
+  {
+   "id": "nara_shale",
+   "name": "Nara Shale",
+   "role": "Salt slab singer",
+   "region": "Salt Waste Frontier",
+   "v": "63f4717138"
+  },
+  {
+   "id": "neve_wren",
+   "name": "Neve Wren",
+   "role": "Tunnel ribbon marker",
+   "region": "Hearthmere Underways",
+   "v": "8aaec0c388"
+  },
+  {
    "id": "nima_cinder",
    "name": "Nima Cinder",
    "role": "Cool-room steward",
    "region": "Cinderward",
    "v": "91f8108b2a"
+  },
+  {
+   "id": "noll_brace",
+   "name": "Noll Brace",
+   "role": "Burial cart repairer",
+   "region": "Graven March",
+   "v": "fd7bf9730b"
   },
   {
    "id": "odo_spur",
@@ -59,11 +374,256 @@
    "v": "0f7bc961c7"
   },
   {
+   "id": "ola_kern",
+   "name": "Ola Kern",
+   "role": "Salt shoe cutter",
+   "region": "Salt Waste Frontier",
+   "v": "82a84c7d2e"
+  },
+  {
+   "id": "orrel_lash",
+   "name": "Orrel Lash",
+   "role": "Crab pot mender",
+   "region": "Veil Coast Frontier",
+   "v": "cfe4d3b938"
+  },
+  {
+   "id": "orsa_glint",
+   "name": "Orsa Glint",
+   "role": "Rush weaver",
+   "region": "Dunmire",
+   "v": "e12804c5d8"
+  },
+  {
+   "id": "otto_lint",
+   "name": "Otto Lint",
+   "role": "Brick seam listener",
+   "region": "Hearthmere Underways",
+   "v": "047c93abd9"
+  },
+  {
+   "id": "pal_aster",
+   "name": "Pal Aster",
+   "role": "Bench joiner",
+   "region": "Hollow Abbey",
+   "v": "aab5be4437"
+  },
+  {
+   "id": "pavo_silt",
+   "name": "Pavo Silt",
+   "role": "Well lip mason",
+   "region": "Salt Waste Frontier",
+   "v": "97c9b65554"
+  },
+  {
+   "id": "perrin_lark",
+   "name": "Perrin Lark",
+   "role": "Stone letterer",
+   "region": "Graven March",
+   "v": "e5ab81138f"
+  },
+  {
+   "id": "pia_loam",
+   "name": "Pia Loam",
+   "role": "Mushroom cave cook",
+   "region": "Hearthmere Underways",
+   "v": "9b7ce69b7e"
+  },
+  {
+   "id": "pol_dew",
+   "name": "Pol Dew",
+   "role": "Bog lantern tender",
+   "region": "Dunmire",
+   "v": "e27a2e0d00"
+  },
+  {
+   "id": "rem_vell",
+   "name": "Rem Vell",
+   "role": "Map illuminator",
+   "region": "Hollow Abbey",
+   "v": "851064adb8"
+  },
+  {
+   "id": "rhea_oat",
+   "name": "Rhea Oat",
+   "role": "Wool sorter",
+   "region": "Graven March",
+   "v": "94ccfcfc2f"
+  },
+  {
+   "id": "rik_vial",
+   "name": "Rik Vial",
+   "role": "Dew trapper",
+   "region": "Salt Waste Frontier",
+   "v": "cd86401f97"
+  },
+  {
+   "id": "rolm_thaw",
+   "name": "Rolm Thaw",
+   "role": "Ice cellar porter",
+   "region": "Hearthmere Underways",
+   "v": "35a7df6ce4"
+  },
+  {
+   "id": "romi_hay",
+   "name": "Romi Hay",
+   "role": "Wayhouse sheet dyer",
+   "region": "The Graven Road",
+   "v": "2c20221ebc"
+  },
+  {
+   "id": "runa_folden",
+   "name": "Runa Folden",
+   "role": "Candle-end gatherer",
+   "region": "Hollow Abbey",
+   "v": "7b679cd56f"
+  },
+  {
+   "id": "sae_dune",
+   "name": "Sae Dune",
+   "role": "Shingle listener",
+   "region": "Veil Coast Frontier",
+   "v": "dc607f9775"
+  },
+  {
+   "id": "sana_blot",
+   "name": "Sana Blot",
+   "role": "Flag washer",
+   "region": "Gloamharbor",
+   "v": "0c6f6cb25f"
+  },
+  {
+   "id": "sel_ard",
+   "name": "Sel Ard",
+   "role": "Roof slate sorter",
+   "region": "Hollow Abbey",
+   "v": "faf48e7753"
+  },
+  {
+   "id": "siv_harrow",
+   "name": "Siv Harrow",
+   "role": "Ditch cutter",
+   "region": "Graven March",
+   "v": "a2d744fb62"
+  },
+  {
+   "id": "solvi_reel",
+   "name": "Solvi Reel",
+   "role": "Lift cable splicer",
+   "region": "Gloamharbor",
+   "v": "18398746e5"
+  },
+  {
+   "id": "soren_rooke",
+   "name": "Soren Rooke",
+   "role": "Cart awning painter",
+   "region": "The Graven Road",
+   "v": "1ddcc53f66"
+  },
+  {
+   "id": "taney_bell",
+   "name": "Taney Bell",
+   "role": "Curtain darnster",
+   "region": "Hollow Abbey",
+   "v": "4b6b456d25"
+  },
+  {
+   "id": "tarin_foss",
+   "name": "Tarin Foss",
+   "role": "Brine sampler",
+   "region": "Salt Waste Frontier",
+   "v": "b811574fdc"
+  },
+  {
+   "id": "tess_drail",
+   "name": "Tess Drail",
+   "role": "Hull tapper",
+   "region": "Gloamharbor",
+   "v": "eb060dee33"
+  },
+  {
+   "id": "tilla_dane",
+   "name": "Tilla Dane",
+   "role": "Turnip seller",
+   "region": "Graven March",
+   "v": "1e9408ef5f"
+  },
+  {
+   "id": "tollin_fern",
+   "name": "Tollin Fern",
+   "role": "Saddle padding picker",
+   "region": "The Graven Road",
+   "v": "0f08b27070"
+  },
+  {
+   "id": "tomis_reef",
+   "name": "Tomis Reef",
+   "role": "Kelp paper maker",
+   "region": "Veil Coast Frontier",
+   "v": "7a74555dc8"
+  },
+  {
    "id": "tova_lye",
    "name": "Tova Lye",
    "role": "Soap maker",
    "region": "Cinderward",
    "v": "e4caab2a94"
+  },
+  {
+   "id": "uma_serr",
+   "name": "Uma Serr",
+   "role": "Night-road guide",
+   "region": "Salt Waste Frontier",
+   "v": "8775fe17ce"
+  },
+  {
+   "id": "vaila_dray",
+   "name": "Vaila Dray",
+   "role": "Beach glass grader",
+   "region": "Veil Coast Frontier",
+   "v": "650df6137b"
+  },
+  {
+   "id": "vera_hull",
+   "name": "Vera Hull",
+   "role": "Net dyer",
+   "region": "Dunmire",
+   "v": "47ab07462b"
+  },
+  {
+   "id": "viko_plank",
+   "name": "Viko Plank",
+   "role": "Gangway carpenter",
+   "region": "Gloamharbor",
+   "v": "3fe06a8256"
+  },
+  {
+   "id": "wenna_slip",
+   "name": "Wenna Slip",
+   "role": "Bunk curtain maker",
+   "region": "Gloamharbor",
+   "v": "922274c6d2"
+  },
+  {
+   "id": "yara_speargrass",
+   "name": "Yara Speargrass",
+   "role": "Cactus grafter",
+   "region": "Salt Waste Frontier",
+   "v": "5c287d9327"
+  },
+  {
+   "id": "yetta_crowl",
+   "name": "Yetta Crowl",
+   "role": "Map pin maker",
+   "region": "The Graven Road",
+   "v": "00a8dd61c8"
+  },
+  {
+   "id": "ysol_knot",
+   "name": "Ysol Knot",
+   "role": "Bell-rope tester",
+   "region": "Hollow Abbey",
+   "v": "fc6f44c709"
   },
   {
    "id": "zera_wicklow",
