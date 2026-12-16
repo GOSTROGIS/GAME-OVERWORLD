@@ -266,7 +266,10 @@ export function buildAmbient(ctx, { colliders, sources = [], touch = false } = {
   // ---- slag runnels from kiln and furnace pieces ----
   const lavaMat = lavaMaterial();
   const runnels = [];
-  sources.slice(0, touch ? 3 : 6).forEach((s, i) => {
+  // Breathing vents (the Pit): no slag, only sparks rising off the
+  // grate, so they join the ember emitters as single points.
+  const vents = sources.filter(s => s.vent).slice(0, touch ? 3 : 6);
+  sources.filter(s => !s.vent).slice(0, touch ? 3 : 6).forEach((s, i) => {
     const a = s.seed ?? i * 2.3;
     const sx = s.x + Math.cos(a) * (s.r + 1.2), sy = s.y + Math.sin(a) * (s.r + 1.2);
     const pts = traceRunnel(sx, sy, env, { length: 22 + (i % 3) * 9, seed: a });
@@ -275,6 +278,14 @@ export function buildAmbient(ctx, { colliders, sources = [], touch = false } = {
     runnels.push(pts);
   });
   counts.runnels = runnels.length;
+  const emitters = [...runnels.map(pts => ({ pts, lift: 0.1 })),
+    ...vents.map(v => ({ pts: [[v.x, v.y]], lift: v.lift ?? 0.7, spread: 1.6 }))];
+  if (vents.length) {
+    const v = vents[0], l = new THREE.PointLight(0xff3a1c, 10, 16, 2);
+    l.position.set(v.x, ctx.heightAt(v.x, v.y) + 1.4, -v.y);
+    l.userData.surface = 'glow:vent';
+    group.add(l);
+  }
   const lights = runnels.slice(0, 2).map(pts => {
     const [x, y] = pts[Math.floor(pts.length / 3)];
     const l = new THREE.PointLight(0xff5a1c, 14, 20, 2);
@@ -285,7 +296,7 @@ export function buildAmbient(ctx, { colliders, sources = [], touch = false } = {
   });
 
   // ---- embers off the runnels ----
-  const EMB = runnels.length ? (touch ? 60 : 140) : 0;
+  const EMB = emitters.length ? (touch ? 60 : 140) : 0;
   const emb = { pos: new Float32Array(EMB * 3), col: new Float32Array(EMB * 3),
     size: new Float32Array(EMB), alpha: new Float32Array(EMB), life: new Float32Array(EMB),
     src: [], vel: new Float32Array(EMB * 3) };
@@ -306,9 +317,9 @@ export function buildAmbient(ctx, { colliders, sources = [], touch = false } = {
   }
   counts.embers = EMB;
   const respawnEmber = i => {
-    const pts = runnels[i % runnels.length];
+    const e = emitters[i % emitters.length], pts = e.pts, sp = e.spread ?? 0.8;
     const [x, y] = pts[Math.floor(Math.random() * pts.length)];
-    emb.pos.set([x + (Math.random() - 0.5) * 0.8, ctx.heightAt(x, y) + 0.1, -(y + (Math.random() - 0.5) * 0.8)], i * 3);
+    emb.pos.set([x + (Math.random() - 0.5) * sp, ctx.heightAt(x, y) + e.lift, -(y + (Math.random() - 0.5) * sp)], i * 3);
     emb.vel.set([(Math.random() - 0.5) * 0.4, 0.8 + Math.random() * 1.4, (Math.random() - 0.5) * 0.4], i * 3);
     emb.col.set([1, 0.45 + Math.random() * 0.3, 0.1], i * 3);
     emb.size[i] = 0.05 + Math.random() * 0.06;

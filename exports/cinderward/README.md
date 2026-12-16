@@ -6,12 +6,12 @@ Two faction quarters on the Cinderward walk region: Kiln Rows (Black Kiln Compac
 
 | File | Use |
 |---|---|
-| `bundle.json` | Source of truth for the exports: 64 placements, 19 kit pieces, a 169x133 terrain patch at 6 m, origin offset |
+| `bundle.json` | Source of truth for the exports: 64 placements, 25 kit pieces, a 169x133 terrain patch at 6 m, origin offset |
 | `cinderward_quarters.glb` | Both quarters in one GLB (Y-up, metres, origin = bundle origin) |
 | `pieces/*.glb` | One GLB per steampunk kit piece, origin at the footprint centre on the ground |
 | `cinderward_quarters_blender.py` | Run in Blender 4.x (Scripting tab, or `blender -P`). Builds one collection per kit piece and places linked instances, plus the terrain patch. Set `TEX_DIR` at the top to the HOLLOW-MARCH-TEXTURES checkout for box-projected materials |
 | `cinderward_quarters.sliptwin.json` | SlipCurve Digital Twin scene, 565 GameObjects. Passes SlipCurve's `validate`. Footprint box colliders are included but inactive |
-| `kit-sheet.png` | Contact sheet of the 19 pieces |
+| `kit-sheet.png` | Contact sheet of the 19 Cinderward pieces (the kit has since grown to 25) |
 
 ## Rebuild
 

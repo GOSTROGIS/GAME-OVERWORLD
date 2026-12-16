@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "kit": "demonic-cyberpunk",
+  "about": "Modular piece library for the signal factions (docs/faction-kits.md, demonic cyberpunk kit). Same frame and shapes as data/kits/steampunk.json: x along width w, y up from the settled base, z along depth d (front = +z); shapes box, cyl, cylx, cylz, cone, dome, ring. neon_trim parts glow. The same records drive the browser engine, the Blender script and the SlipCurve Digital Twin scene.",
+  "pieces": {
+    "inverted_chapel": {
+      "label": "Inverted chapel", "faction": "ninth_hour", "role": "landmark",
+      "w": 16, "d": 24, "h": 29.4, "collider": "footprint",
+      "parts": [
+        { "shape": "box", "size": [16, 1.2, 24], "at": [0, 0.6, 0], "surface": "demonic_obsidian" },
+        { "shape": "box", "size": [11, 11, 18], "at": [0, 6.7, -1], "surface": "blackened_metal" },
+        { "shape": "box", "size": [1.2, 8, 1.6], "at": [-6.1, 5.2, -8], "surface": "demonic_obsidian" },
+        { "shape": "box", "size": [1.2, 8, 1.6], "at": [-6.1, 5.2, -3], "surface": "demonic_obsidian" },
+        { "shape": "box", "size": [1.2, 8, 1.6], "at": [-6.1, 5.2, 2], "surface": "demonic_obsidian" },
+        { "shape": "box", "size": [1.2, 8, 1.6], "at": [-6.1, 5.2, 7], "surface": "demonic_obsidian" },
+        { "shape": "box", "size": [1.2, 8, 1.6], "at": [6.1, 5.2, -8], "surface": "demonic_obsidian" },
+        { "shape": "box", "size": [1.2, 8, 1.6], "at": [6.1, 5.2, -3], "surface": "demonic_obsidian" },
+        { "shape": "box", "size": [1.2, 8, 1.6], "at": [6.1, 5.2, 2], "surface": "demonic_obsidian" },
+        { "shape": "box", "size": [1.2, 8, 1.6], "at": [6.1, 5.2, 7], "surface": "demonic_obsidian" },
+        { "shape": "box", "size": [6.4, 0.5, 18.4], "at": [-2.8, 13.6, -1], "surface": "demonic_obsidian", "rot": [0, 0, -30] },
+        { "shape": "box", "size": [6.4, 0.5, 18.4], "at": [2.8, 13.6, -1], "surface": "demonic_obsidian", "rot": [0, 0, 30] },
+        { "shape": "box", "size": [5, 20, 5], "at": [0, 11.2, -8.5], "surface": "demonic_obsidian" },
+        { "shape": "cone", "size": [5, 8, 5], "at": [0, 25.2, -8.5], "surface": "blackened_metal", "rot": [180, 0, 0] },
+        { "shape": "ring", "size": [9, 0.35, 9], "at": [0, 26, -8.5], "surface": "neon_trim" },
+        { "shape": "box", "size": [4.6, 7, 0.4], "at": [0, 4.7, 8.05], "surface": "rust_streak_iron" },
+        { "shape": "box", "size": [3.4, 5.6, 0.3], "at": [0, 4.0, 8.3], "surface": "demonic_obsidian" },
+        { "shape": "ring", "size": [3.4, 0.3, 3.4], "at": [0, 9.6, 8.1], "surface": "neon_trim", "rot": [90, 0, 0] },
+        { "shape": "box", "size": [6, 0.5, 2], "at": [0, 1.45, 9.4], "surface": "demonic_obsidian" },
+        { "shape": "box", "size": [0.5, 4.5, 0.2], "at": [-3.5, 8, 8.1], "surface": "neon_trim" },
+        { "shape": "box", "size": [0.5, 4.5, 0.2], "at": [3.5, 8, 8.1], "surface": "neon_trim" },
+        { "shape": "box", "size": [0.2, 4, 0.6], "at": [-5.55, 7.6, -5.5], "surface": "neon_trim" },
+        { "shape": "box", "size": [0.2, 4, 0.6], "at": [-5.55, 7.6, -0.5], "surface": "neon_trim" },
+        { "shape": "box", "size": [0.2, 4, 0.6], "at": [-5.55, 7.6, 4.5], "surface": "neon_trim" },
+        { "shape": "box", "size": [0.2, 4, 0.6], "at": [5.55, 7.6, -5.5], "surface": "neon_trim" },
+        { "shape": "box", "size": [0.2, 4, 0.6], "at": [5.55, 7.6, -0.5], "surface": "neon_trim" },
+        { "shape": "box", "size": [0.2, 4, 0.6], "at": [5.55, 7.6, 4.5], "surface": "neon_trim" },
+        { "shape": "box", "size": [11.6, 0.45, 18.6], "at": [0, 12.25, -1], "surface": "rust_streak_iron" },
+        { "shape": "box", "size": [11.4, 0.35, 18.4], "at": [0, 1.4, -1], "surface": "rust_streak_iron" },
+        { "shape": "cylz", "size": [0.25, 0.25, 18], "at": [-5.7, 10, -1], "surface": "cable_bundle" },
+        { "shape": "cylz", "size": [0.25, 0.25, 18], "at": [5.7, 10, -1], "surface": "cable_bundle" }
+      ]
+    },
+    "halo_ring_post": {
+      "label": "Halo ring", "faction": "ninth_hour", "role": "clutter",
+      "w": 3.2, "d": 3.2, "h": 5.8, "collider": "legs", "legs": [[0, 0]], "legSize": 0.5,
+      "parts": [
+        { "shape": "cyl", "size": [1.2, 0.5, 1.2], "at": [0, 0.25, 0], "surface": "demonic_obsidian" },
+        { "shape": "cyl", "size": [0.22, 5.2, 0.22], "at": [0, 2.85, 0], "surface": "blackened_metal" },
+        { "shape": "ring", "size": [3, 0.18, 3], "at": [0, 5.4, 0], "surface": "neon_trim" },
+        { "shape": "ring", "size": [2.2, 0.12, 2.2], "at": [0, 5.0, 0], "surface": "rust_streak_iron", "rot": [25, 0, 0] }
+      ]
+    },
+    "breath_ledger": {
+      "label": "Signature and breath ledger", "faction": "ninth_hour", "role": "clutter",
+      "w": 2, "d": 1.2, "h": 1.7, "collider": "footprint",
+      "parts": [
+        { "shape": "box", "size": [0.5, 1.1, 0.5], "at": [0, 0.55, 0], "surface": "demonic_obsidian" },
+        { "shape": "box", "size": [1.6, 0.12, 1.0], "at": [0, 1.25, 0.1], "surface": "blackened_metal", "rot": [-20, 0, 0] },
+        { "shape": "box", "size": [1.3, 0.06, 0.8], "at": [0, 1.33, 0.13], "surface": "linen_plaster", "rot": [-20, 0, 0] },
+        { "shape": "box", "size": [1.8, 0.06, 0.3], "at": [0, 0.7, -0.42], "surface": "blackened_metal" },
+        { "shape": "cyl", "size": [0.18, 0.28, 0.18], "at": [-0.6, 0.87, -0.42], "surface": "neon_trim" },
+        { "shape": "cyl", "size": [0.18, 0.28, 0.18], "at": [-0.2, 0.87, -0.42], "surface": "neon_trim" },
+        { "shape": "cyl", "size": [0.18, 0.28, 0.18], "at": [0.2, 0.87, -0.42], "surface": "neon_trim" },
+        { "shape": "cyl", "size": [0.18, 0.28, 0.18], "at": [0.6, 0.87, -0.42], "surface": "neon_trim" }
+      ]
+    },
+    "signal_mast": {
+      "label": "Signal mast with speaking horns", "faction": "ninth_hour", "role": "structure",
+      "w": 3, "d": 3, "h": 15.6, "collider": "legs", "legs": [[-1, -1], [1, -1], [-1, 1], [1, 1]], "legSize": 0.4,
+      "parts": [
+        { "shape": "box", "size": [0.28, 14, 0.28], "at": [-1, 7, -1], "surface": "blackened_metal" },
+        { "shape": "box", "size": [0.28, 14, 0.28], "at": [-1, 7, 1], "surface": "blackened_metal" },
+        { "shape": "box", "size": [0.28, 14, 0.28], "at": [1, 7, -1], "surface": "blackened_metal" },
+        { "shape": "box", "size": [0.28, 14, 0.28], "at": [1, 7, 1], "surface": "blackened_metal" },
+        { "shape": "box", "size": [2.0, 0.12, 0.12], "at": [0, 3, -1], "surface": "rust_streak_iron" },
+        { "shape": "box", "size": [2.0, 0.12, 0.12], "at": [0, 3, 1], "surface": "rust_streak_iron" },
+        { "shape": "box", "size": [2.0, 0.12, 0.12], "at": [0, 6, -1], "surface": "rust_streak_iron" },
+        { "shape": "box", "size": [2.0, 0.12, 0.12], "at": [0, 6, 1], "surface": "rust_streak_iron" },
+        { "shape": "box", "size": [2.0, 0.12, 0.12], "at": [0, 9, -1], "surface": "rust_streak_iron" },
+        { "shape": "box", "size": [2.0, 0.12, 0.12], "at": [0, 9, 1], "surface": "rust_streak_iron" },
+        { "shape": "box", "size": [2.0, 0.12, 0.12], "at": [0, 12, -1], "surface": "rust_streak_iron" },
+        { "shape": "box", "size": [2.0, 0.12, 0.12], "at": [0, 12, 1], "surface": "rust_streak_iron" },
+        { "shape": "box", "size": [2.8, 0.2, 2.8], "at": [0, 14.1, 0], "surface": "blackened_metal" },
+        { "shape": "cone", "size": [0.9, 1.2, 0.9], "at": [0, 14.9, 0.9], "surface": "rust_streak_iron", "rot": [90, 0, 0] },
+        { "shape": "cone", "size": [0.9, 1.2, 0.9], "at": [0, 14.9, -0.9], "surface": "rust_streak_iron", "rot": [-90, 0, 0] },
+        { "shape": "box", "size": [0.12, 12, 0.12], "at": [1.15, 7, 1.15], "surface": "neon_trim" },
+        { "shape": "cyl", "size": [0.2, 14, 0.2], "at": [-1.2, 7, 1.2], "surface": "cable_bundle" }
+      ]
+    },
+    "cable_drift": {
+      "label": "Cable drift", "faction": "ninth_hour", "role": "clutter",
+      "w": 6, "d": 1.2, "h": 0.5, "collider": "footprint",
+      "parts": [
+        { "shape": "cylx", "size": [5.8, 0.3, 0.3], "at": [0, 0.15, 0], "surface": "cable_bundle" },
+        { "shape": "cylx", "size": [5.0, 0.22, 0.22], "at": [0.3, 0.11, 0.35], "surface": "cable_bundle" },
+        { "shape": "box", "size": [0.8, 0.5, 0.6], "at": [-1.8, 0.25, -0.2], "surface": "blackened_metal" },
+        { "shape": "box", "size": [0.6, 0.05, 0.05], "at": [-1.8, 0.4, 0.11], "surface": "neon_trim" }
+      ]
+    },
+    "pit_vent": {
+      "label": "Breathing vent", "faction": "ninth_hour", "role": "clutter",
+      "w": 3, "d": 3, "h": 0.8, "collider": "footprint",
+      "parts": [
+        { "shape": "cyl", "size": [2.8, 0.6, 2.8], "at": [0, 0.3, 0], "surface": "demonic_obsidian" },
+        { "shape": "cyl", "size": [2.2, 0.08, 2.2], "at": [0, 0.62, 0], "surface": "blackened_metal" },
+        { "shape": "ring", "size": [2.6, 0.16, 2.6], "at": [0, 0.66, 0], "surface": "rust_streak_iron" }
+      ]
+    }
+  }
+}

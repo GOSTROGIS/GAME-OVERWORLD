@@ -73,6 +73,11 @@ def part_mesh(part):
         keep = (m.vertices[m.faces][:, :, 1] > -1e-6).all(axis=1)   # upper hemisphere
         m = trimesh.Trimesh(vertices=m.vertices, faces=m.faces[keep], process=True)
         m.apply_scale([sx, sy * 2, sz])
+    elif shape == "ring":
+        m = trimesh.creation.torus(major_radius=(sx - sy) / 2, minor_radius=sy / 2,
+                                   major_sections=40, minor_sections=10)
+        m.apply_transform(rot(-math.pi / 2, [1, 0, 0]))      # axis z -> y
+        m.apply_scale([1, 1, sz / sx])
     else:
         raise ValueError(shape)
     r = part.get("rot") or [0, 0, 0]
@@ -196,6 +201,10 @@ def add_part(part, coll):
         bpy.ops.mesh.delete(type="VERT")
         bpy.ops.object.mode_set(mode="OBJECT")
         scale = (sx, sz, sy * 2)
+    elif shape == "ring":
+        bpy.ops.mesh.primitive_torus_add(major_segments=40, minor_segments=10,
+                                         major_radius=(sx - sy) / 2, minor_radius=sy / 2)
+        scale = (1, sz / sx, 1)
     o = bpy.context.object
     o.scale = scale
     o.rotation_euler = rotation

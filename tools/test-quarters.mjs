@@ -54,12 +54,15 @@ for (const file of fs.readdirSync(path.join(ROOT, 'data/quarters'))) {
   const kx = 111320 * Math.cos(skel.origin.lat * Math.PI / 180), ky = 110540;
   const hf = new Heightfield(grid, hm.grid, (W - skel.origin.lon) * kx, (E - skel.origin.lon) * kx,
     (S - skel.origin.lat) * ky, (N - skel.origin.lat) * ky);
-  const surf = new MeshSurface((x, y) => hf.heightAt(x, y), { x0: -3200, x1: 3200, y0: -3200, y1: 3200 }, 257);
   const colliders = new ColliderField(32);
   for (const b of skel.buildings) colliders.add(b.p, Math.max(b.h || 0, 3.2), -Infinity);
-  const settled = q.placements.map(p => settle({ ...p, kind: p.piece }, (x, y) => surf.heightAt(x, y)));
-  const { violations } = checkPlacements(settled, { colliders, waterLevel: wl });
-  ok(violations.length === 0, `${slug}: ${q.placements.length} placements pass the clash gate (${JSON.stringify(violations.slice(0, 3))})`);
-  ok(settled.every((p, i) => Math.abs(p.base - q.placements[i].base) < 0.01), `${slug}: baked bases match the live ground truth`);
+  // Desktop walks a 513 grid, phones a 257 grid: both must hold every piece.
+  for (const n of [513, 257]) {
+    const surf = new MeshSurface((x, y) => hf.heightAt(x, y), { x0: -3200, x1: 3200, y0: -3200, y1: 3200 }, n);
+    const settled = q.placements.map(p => settle({ ...p, kind: p.piece }, (x, y) => surf.heightAt(x, y)));
+    const { violations } = checkPlacements(settled, { colliders, waterLevel: wl });
+    ok(violations.length === 0, `${slug}: ${q.placements.length} placements pass the clash gate on the ${n} ground (${JSON.stringify(violations.slice(0, 3))})`);
+    if (n === 513) ok(settled.every((p, i) => Math.abs(p.base - q.placements[i].base) < 0.01), `${slug}: baked bases match the live ground truth`);
+  }
 }
 console.log(`test-quarters: ${n} checks passed`);

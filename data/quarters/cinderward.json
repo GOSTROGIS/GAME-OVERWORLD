@@ -64,8 +64,8 @@
    "w": 14,
    "d": 14,
    "h": 27.6,
-   "base": 453.331,
-   "groundMin": 453.451,
+   "base": 453.428,
+   "groundMin": 453.548,
    "groundMax": 455.021,
    "landmark": true
   },
@@ -79,9 +79,9 @@
    "w": 4.2,
    "d": 4.2,
    "h": 30,
-   "base": 454.893,
-   "groundMin": 455.013,
-   "groundMax": 455.581
+   "base": 454.917,
+   "groundMin": 455.037,
+   "groundMax": 455.582
   },
   {
    "id": "cinder_compact:kiln_stack:2",
@@ -93,23 +93,23 @@
    "w": 4.2,
    "d": 4.2,
    "h": 30,
-   "base": 450.718,
-   "groundMin": 450.838,
-   "groundMax": 452.231
+   "base": 451.21,
+   "groundMin": 451.33,
+   "groundMax": 452.576
   },
   {
    "id": "cinder_compact:kiln_row:3",
    "piece": "kiln_row",
    "faction": "cinder_compact",
-   "x": -864.34,
-   "y": -80.21,
+   "x": -866.21,
+   "y": -54.31,
    "yaw": 1.5708,
    "w": 24,
    "d": 7,
    "h": 9.6,
-   "base": 455.166,
-   "groundMin": 455.286,
-   "groundMax": 456.856
+   "base": 456.305,
+   "groundMin": 456.425,
+   "groundMax": 456.932
   },
   {
    "id": "cinder_compact:kiln_row:4",
@@ -121,37 +121,37 @@
    "w": 24,
    "d": 7,
    "h": 9.6,
-   "base": 458.649,
-   "groundMin": 458.769,
-   "groundMax": 459.981
+   "base": 458.398,
+   "groundMin": 458.518,
+   "groundMax": 459.845
   },
   {
    "id": "cinder_compact:kiln_row:5",
    "piece": "kiln_row",
    "faction": "cinder_compact",
-   "x": -871.61,
-   "y": -55.62,
+   "x": -858.08,
+   "y": -69.15,
    "yaw": 1.5708,
    "w": 24,
    "d": 7,
    "h": 9.6,
-   "base": 456.712,
-   "groundMin": 456.832,
-   "groundMax": 457.326
+   "base": 455.394,
+   "groundMin": 455.514,
+   "groundMax": 456.357
   },
   {
    "id": "cinder_compact:kiln_row:6",
    "piece": "kiln_row",
    "faction": "cinder_compact",
-   "x": -881.97,
-   "y": -76.18,
+   "x": -877.35,
+   "y": -73.61,
    "yaw": 1.5708,
    "w": 24,
    "d": 7,
    "h": 9.6,
-   "base": 457.208,
-   "groundMin": 457.328,
-   "groundMax": 458.759
+   "base": 456.593,
+   "groundMin": 456.713,
+   "groundMax": 458.116
   },
   {
    "id": "cinder_compact:cold_boiler:7",
@@ -163,37 +163,37 @@
    "w": 7.2,
    "d": 3.2,
    "h": 5.2,
-   "base": 459.989,
-   "groundMin": 460.109,
-   "groundMax": 460.624
+   "base": 459.87,
+   "groundMin": 459.99,
+   "groundMax": 460.561
   },
   {
    "id": "cinder_compact:cold_boiler:8",
    "piece": "cold_boiler",
    "faction": "cinder_compact",
-   "x": -873.96,
-   "y": -71.55,
+   "x": -869.33,
+   "y": -68.98,
    "yaw": 0,
    "w": 7.2,
    "d": 3.2,
    "h": 5.2,
-   "base": 456.901,
-   "groundMin": 457.021,
-   "groundMax": 457.67
+   "base": 456.528,
+   "groundMin": 456.648,
+   "groundMax": 457.171
   },
   {
    "id": "cinder_compact:chain_gantry:9",
    "piece": "chain_gantry",
    "faction": "cinder_compact",
-   "x": -875.27,
-   "y": -87.64,
+   "x": -864.96,
+   "y": -77.23,
    "yaw": 1.5708,
    "w": 10,
    "d": 4,
    "h": 7.4,
-   "base": 456.167,
-   "groundMin": 456.287,
-   "groundMax": 457.38
+   "base": 455.848,
+   "groundMin": 455.968,
+   "groundMax": 456.738
   },
   {
    "id": "cinder_compact:chain_gantry:10",
@@ -205,9 +205,9 @@
    "w": 10,
    "d": 4,
    "h": 7.4,
-   "base": 460.583,
-   "groundMin": 460.703,
-   "groundMax": 461.589
+   "base": 460.584,
+   "groundMin": 460.704,
+   "groundMax": 461.487
   },
   {
    "id": "cinder_compact:quench_trough:11",
@@ -219,107 +219,107 @@
    "w": 8,
    "d": 2.4,
    "h": 1.15,
-   "base": 460.049,
-   "groundMin": 460.169,
-   "groundMax": 460.573
+   "base": 460.033,
+   "groundMin": 460.153,
+   "groundMax": 460.578
   },
   {
    "id": "cinder_compact:quench_trough:12",
    "piece": "quench_trough",
    "faction": "cinder_compact",
-   "x": -874.31,
-   "y": -75.31,
-   "yaw": 0,
+   "x": -882.5,
+   "y": -64.82,
+   "yaw": 1.5708,
    "w": 8,
    "d": 2.4,
    "h": 1.15,
-   "base": 456.82,
-   "groundMin": 456.94,
-   "groundMax": 457.794
+   "base": 457.951,
+   "groundMin": 458.071,
+   "groundMax": 458.462
   },
   {
    "id": "cinder_compact:quench_trough:13",
    "piece": "quench_trough",
    "faction": "cinder_compact",
-   "x": -894.92,
-   "y": -67.24,
+   "x": -882.61,
+   "y": -82.07,
    "yaw": 1.5708,
    "w": 8,
    "d": 2.4,
    "h": 1.15,
-   "base": 459.583,
-   "groundMin": 459.703,
-   "groundMax": 460.177
+   "base": 457.722,
+   "groundMin": 457.842,
+   "groundMax": 458.462
   },
   {
    "id": "cinder_compact:test_rack:14",
    "piece": "test_rack",
    "faction": "cinder_compact",
-   "x": -874.65,
-   "y": -81.03,
-   "yaw": 0,
+   "x": -872.02,
+   "y": -78.64,
+   "yaw": 1.5708,
    "w": 6,
    "d": 1.6,
    "h": 3.4,
-   "base": 456.628,
-   "groundMin": 456.748,
-   "groundMax": 457.581
+   "base": 456.599,
+   "groundMin": 456.719,
+   "groundMax": 457.136
   },
   {
    "id": "cinder_compact:test_rack:15",
    "piece": "test_rack",
    "faction": "cinder_compact",
-   "x": -871.77,
-   "y": -92.09,
-   "yaw": 1.5708,
+   "x": -864,
+   "y": -83.6,
+   "yaw": 0,
    "w": 6,
    "d": 1.6,
    "h": 3.4,
-   "base": 455.887,
-   "groundMin": 456.007,
-   "groundMax": 456.428
+   "base": 455.574,
+   "groundMin": 455.694,
+   "groundMax": 456.295
   },
   {
    "id": "cinder_compact:test_rack:16",
    "piece": "test_rack",
    "faction": "cinder_compact",
-   "x": -882.02,
-   "y": -90.17,
-   "yaw": 0,
+   "x": -869.95,
+   "y": -75.56,
+   "yaw": 1.5708,
    "w": 6,
    "d": 1.6,
    "h": 3.4,
-   "base": 457.17,
-   "groundMin": 457.29,
-   "groundMax": 458.57
+   "base": 456.601,
+   "groundMin": 456.721,
+   "groundMax": 457.016
   },
   {
    "id": "cinder_compact:ash_cart:17",
    "piece": "ash_cart",
    "faction": "cinder_compact",
-   "x": -892.77,
-   "y": -64.43,
+   "x": -885.38,
+   "y": -77.54,
    "yaw": 1.5708,
    "w": 2.3,
    "d": 1.5,
    "h": 1.35,
-   "base": 459.394,
-   "groundMin": 459.514,
-   "groundMax": 459.741
+   "base": 458.441,
+   "groundMin": 458.561,
+   "groundMax": 458.807
   },
   {
    "id": "cinder_compact:ash_cart:18",
    "piece": "ash_cart",
    "faction": "cinder_compact",
-   "x": -874.84,
-   "y": -78.91,
+   "x": -885.38,
+   "y": -62.66,
    "yaw": 0,
    "w": 2.3,
    "d": 1.5,
    "h": 1.35,
-   "base": 456.877,
-   "groundMin": 456.997,
-   "groundMax": 457.359
+   "base": 458.315,
+   "groundMin": 458.435,
+   "groundMax": 458.733
   },
   {
    "id": "cinder_compact:ash_cart:19",
@@ -331,121 +331,121 @@
    "w": 2.3,
    "d": 1.5,
    "h": 1.35,
-   "base": 460.501,
-   "groundMin": 460.621,
-   "groundMax": 460.981
+   "base": 460.494,
+   "groundMin": 460.614,
+   "groundMax": 460.967
   },
   {
    "id": "cinder_compact:ash_cart:20",
    "piece": "ash_cart",
    "faction": "cinder_compact",
-   "x": -898.16,
-   "y": -65.6,
+   "x": -882.79,
+   "y": -87,
    "yaw": 0,
    "w": 2.3,
    "d": 1.5,
    "h": 1.35,
-   "base": 459.991,
-   "groundMin": 460.111,
-   "groundMax": 460.406
+   "base": 457.683,
+   "groundMin": 457.803,
+   "groundMax": 458.253
   },
   {
    "id": "cinder_compact:ash_cart:21",
    "piece": "ash_cart",
    "faction": "cinder_compact",
-   "x": -869.35,
-   "y": -74.1,
-   "yaw": 1.5708,
+   "x": -885.3,
+   "y": -61,
+   "yaw": 0,
    "w": 2.3,
    "d": 1.5,
    "h": 1.35,
-   "base": 456.773,
-   "groundMin": 456.893,
-   "groundMax": 457.005
+   "base": 458.303,
+   "groundMin": 458.423,
+   "groundMax": 458.71
   },
   {
    "id": "cinder_compact:mould_stack:22",
    "piece": "mould_stack",
    "faction": "cinder_compact",
-   "x": -869.03,
-   "y": -78.79,
+   "x": -870.9,
+   "y": -52.88,
    "yaw": 0,
    "w": 1.7,
    "d": 1.3,
    "h": 0.95,
-   "base": 456.525,
-   "groundMin": 456.645,
-   "groundMax": 456.826
+   "base": 456.815,
+   "groundMin": 456.935,
+   "groundMax": 457.055
   },
   {
    "id": "cinder_compact:mould_stack:23",
    "piece": "mould_stack",
    "faction": "cinder_compact",
-   "x": -866.79,
-   "y": -56.64,
+   "x": -853.26,
+   "y": -70.17,
    "yaw": 0,
    "w": 1.7,
    "d": 1.3,
    "h": 0.95,
-   "base": 456.588,
-   "groundMin": 456.708,
-   "groundMax": 456.819
+   "base": 455.701,
+   "groundMin": 455.821,
+   "groundMax": 455.921
   },
   {
    "id": "cinder_compact:mould_stack:24",
    "piece": "mould_stack",
    "faction": "cinder_compact",
-   "x": -858.49,
-   "y": -81.65,
+   "x": -860.36,
+   "y": -55.75,
    "yaw": 0,
    "w": 1.7,
    "d": 1.3,
    "h": 0.95,
-   "base": 455.681,
-   "groundMin": 455.801,
-   "groundMax": 455.981
+   "base": 456.116,
+   "groundMin": 456.236,
+   "groundMax": 456.336
   },
   {
    "id": "cinder_compact:mould_stack:25",
    "piece": "mould_stack",
    "faction": "cinder_compact",
-   "x": -866.62,
-   "y": -55.01,
+   "x": -853.09,
+   "y": -68.53,
    "yaw": 0,
    "w": 1.7,
    "d": 1.3,
    "h": 0.95,
-   "base": 456.573,
-   "groundMin": 456.693,
-   "groundMax": 456.804
+   "base": 455.691,
+   "groundMin": 455.811,
+   "groundMax": 455.911
   },
   {
    "id": "cinder_compact:mould_stack:26",
    "piece": "mould_stack",
    "faction": "cinder_compact",
-   "x": -869.44,
-   "y": -80.48,
+   "x": -871.31,
+   "y": -54.58,
    "yaw": 0,
    "w": 1.7,
    "d": 1.3,
    "h": 0.95,
-   "base": 456.463,
-   "groundMin": 456.583,
-   "groundMax": 456.763
+   "base": 456.847,
+   "groundMin": 456.967,
+   "groundMax": 457.087
   },
   {
    "id": "cinder_compact:mould_stack:27",
    "piece": "mould_stack",
    "faction": "cinder_compact",
-   "x": -866.19,
-   "y": -58.64,
+   "x": -852.66,
+   "y": -72.17,
    "yaw": 0,
    "w": 1.7,
    "d": 1.3,
    "h": 0.95,
-   "base": 456.554,
-   "groundMin": 456.674,
-   "groundMax": 456.785
+   "base": 455.666,
+   "groundMin": 455.786,
+   "groundMax": 455.886
   },
   {
    "id": "cinder_compact:ash_cart:28",
@@ -471,9 +471,9 @@
    "w": 2.3,
    "d": 1.5,
    "h": 1.35,
-   "base": 452.471,
-   "groundMin": 452.591,
-   "groundMax": 452.989
+   "base": 452.73,
+   "groundMin": 452.85,
+   "groundMax": 453.218
   },
   {
    "id": "cinder_compact:mould_stack:30",
@@ -485,9 +485,9 @@
    "w": 1.7,
    "d": 1.3,
    "h": 0.95,
-   "base": 453.622,
-   "groundMin": 453.742,
-   "groundMax": 454.183
+   "base": 453.682,
+   "groundMin": 453.802,
+   "groundMax": 454.188
   },
   {
    "id": "cinder_compact:mould_stack:31",
@@ -542,9 +542,9 @@
    "w": 8,
    "d": 8,
    "h": 13,
-   "base": 452.24,
-   "groundMin": 452.36,
-   "groundMax": 453.856,
+   "base": 452.955,
+   "groundMin": 453.075,
+   "groundMax": 453.883,
    "landmark": true
   },
   {
@@ -557,9 +557,9 @@
    "w": 18,
    "d": 8,
    "h": 6.6,
-   "base": 451.935,
-   "groundMin": 452.055,
-   "groundMax": 453.606
+   "base": 452.287,
+   "groundMin": 452.407,
+   "groundMax": 453.625
   },
   {
    "id": "brass_ward:ward_door_signal:36",
@@ -571,9 +571,9 @@
    "w": 0.6,
    "d": 0.4,
    "h": 4.6,
-   "base": 452.229,
-   "groundMin": 452.349,
-   "groundMax": 452.53,
+   "base": 452.481,
+   "groundMin": 452.601,
+   "groundMax": 452.716,
    "attached": true,
    "solid": false
   },
@@ -587,9 +587,9 @@
    "w": 3.2,
    "d": 1.2,
    "h": 1.15,
-   "base": 451.893,
-   "groundMin": 452.013,
-   "groundMax": 452.674
+   "base": 452.204,
+   "groundMin": 452.324,
+   "groundMax": 452.706
   },
   {
    "id": "brass_ward:fitting_bench:38",
@@ -629,9 +629,9 @@
    "w": 3.2,
    "d": 1.2,
    "h": 1.15,
-   "base": 453.409,
-   "groundMin": 453.529,
-   "groundMax": 453.769
+   "base": 453.43,
+   "groundMin": 453.55,
+   "groundMax": 453.796
   },
   {
    "id": "brass_ward:hand_rack:41",
@@ -643,9 +643,9 @@
    "w": 4,
    "d": 0.8,
    "h": 2.4,
-   "base": 452.475,
-   "groundMin": 452.595,
-   "groundMax": 452.863
+   "base": 452.544,
+   "groundMin": 452.664,
+   "groundMax": 452.87
   },
   {
    "id": "brass_ward:hand_rack:42",
@@ -657,9 +657,9 @@
    "w": 4,
    "d": 0.8,
    "h": 2.4,
-   "base": 451.11,
-   "groundMin": 451.23,
-   "groundMax": 452.481
+   "base": 451.688,
+   "groundMin": 451.808,
+   "groundMax": 452.657
   },
   {
    "id": "brass_ward:hand_rack:43",
@@ -671,9 +671,9 @@
    "w": 4,
    "d": 0.8,
    "h": 2.4,
-   "base": 450.674,
-   "groundMin": 450.794,
-   "groundMax": 452.041
+   "base": 451.408,
+   "groundMin": 451.528,
+   "groundMax": 452.376
   },
   {
    "id": "brass_ward:pipe_run:44",
@@ -685,8 +685,8 @@
    "w": 12,
    "d": 1.2,
    "h": 2.6,
-   "base": 452.99,
-   "groundMin": 453.11,
+   "base": 453.103,
+   "groundMin": 453.223,
    "groundMax": 453.902
   },
   {
@@ -699,9 +699,9 @@
    "w": 12,
    "d": 1.2,
    "h": 2.6,
-   "base": 450.705,
-   "groundMin": 450.825,
-   "groundMax": 451.525
+   "base": 451.197,
+   "groundMin": 451.317,
+   "groundMax": 452.055
   },
   {
    "id": "brass_ward:linen_line:46",
@@ -713,9 +713,9 @@
    "w": 8,
    "d": 0.5,
    "h": 2.5,
-   "base": 451.595,
-   "groundMin": 451.715,
-   "groundMax": 452.095
+   "base": 451.954,
+   "groundMin": 452.074,
+   "groundMax": 452.468
   },
   {
    "id": "brass_ward:linen_line:47",
@@ -727,9 +727,9 @@
    "w": 8,
    "d": 0.5,
    "h": 2.5,
-   "base": 452.503,
-   "groundMin": 452.623,
-   "groundMax": 453.203
+   "base": 452.517,
+   "groundMin": 452.637,
+   "groundMax": 453.285
   },
   {
    "id": "brass_ward:linen_line:48",
@@ -741,9 +741,9 @@
    "w": 8,
    "d": 0.5,
    "h": 2.5,
-   "base": 449.689,
-   "groundMin": 449.809,
-   "groundMax": 450.734
+   "base": 450.746,
+   "groundMin": 450.866,
+   "groundMax": 451.24
   },
   {
    "id": "brass_ward:gauge_post:49",
@@ -755,9 +755,9 @@
    "w": 0.7,
    "d": 0.7,
    "h": 2.3,
-   "base": 453.648,
-   "groundMin": 453.768,
-   "groundMax": 453.809
+   "base": 453.687,
+   "groundMin": 453.807,
+   "groundMax": 453.859
   },
   {
    "id": "brass_ward:gauge_post:50",
@@ -769,9 +769,9 @@
    "w": 0.7,
    "d": 0.7,
    "h": 2.3,
-   "base": 453.6,
-   "groundMin": 453.72,
-   "groundMax": 453.76
+   "base": 453.606,
+   "groundMin": 453.726,
+   "groundMax": 453.778
   },
   {
    "id": "brass_ward:gauge_post:51",
@@ -783,9 +783,9 @@
    "w": 0.7,
    "d": 0.7,
    "h": 2.3,
-   "base": 453.697,
-   "groundMin": 453.817,
-   "groundMax": 453.858
+   "base": 453.742,
+   "groundMin": 453.862,
+   "groundMax": 453.914
   },
   {
    "id": "brass_ward:gauge_post:52",
@@ -797,9 +797,9 @@
    "w": 0.7,
    "d": 0.7,
    "h": 2.3,
-   "base": 453.626,
-   "groundMin": 453.746,
-   "groundMax": 453.786
+   "base": 453.644,
+   "groundMin": 453.764,
+   "groundMax": 453.815
   },
   {
    "id": "brass_ward:gauge_post:53",
@@ -811,9 +811,9 @@
    "w": 0.7,
    "d": 0.7,
    "h": 2.3,
-   "base": 453.661,
-   "groundMin": 453.781,
-   "groundMax": 453.839
+   "base": 453.705,
+   "groundMin": 453.825,
+   "groundMax": 453.886
   },
   {
    "id": "brass_ward:tally_board:54",
@@ -825,9 +825,9 @@
    "w": 1.8,
    "d": 0.5,
    "h": 2.3,
-   "base": 452.959,
-   "groundMin": 453.079,
-   "groundMax": 453.296
+   "base": 453.013,
+   "groundMin": 453.133,
+   "groundMax": 453.298
   },
   {
    "id": "brass_ward:fitting_bench:55",
@@ -839,9 +839,9 @@
    "w": 3.2,
    "d": 1.2,
    "h": 1.15,
-   "base": 452.936,
-   "groundMin": 453.056,
-   "groundMax": 453.511
+   "base": 453.586,
+   "groundMin": 453.706,
+   "groundMax": 454.005
   },
   {
    "id": "brass_ward:banner_pole:56",
@@ -853,9 +853,9 @@
    "w": 1.6,
    "d": 0.5,
    "h": 7,
-   "base": 421.686,
-   "groundMin": 421.806,
-   "groundMax": 421.943,
+   "base": 421.331,
+   "groundMin": 421.451,
+   "groundMax": 421.627,
    "banner": "brass_ward"
   },
   {
@@ -868,9 +868,9 @@
    "w": 1.6,
    "d": 0.5,
    "h": 7,
-   "base": 419.884,
-   "groundMin": 420.004,
-   "groundMax": 420.044,
+   "base": 420.03,
+   "groundMin": 420.15,
+   "groundMax": 420.178,
    "banner": "brass_ward"
   },
   {
@@ -883,9 +883,9 @@
    "w": 1.6,
    "d": 0.5,
    "h": 7,
-   "base": 436.24,
-   "groundMin": 436.36,
-   "groundMax": 436.492,
+   "base": 436.066,
+   "groundMin": 436.186,
+   "groundMax": 436.343,
    "banner": "brass_ward"
   },
   {
@@ -898,9 +898,9 @@
    "w": 1.6,
    "d": 0.5,
    "h": 7,
-   "base": 457.037,
-   "groundMin": 457.157,
-   "groundMax": 457.432,
+   "base": 457.032,
+   "groundMin": 457.152,
+   "groundMax": 457.431,
    "banner": "brass_ward"
   },
   {
@@ -913,9 +913,9 @@
    "w": 1.8,
    "d": 0.5,
    "h": 2.3,
-   "base": 412.753,
-   "groundMin": 412.873,
-   "groundMax": 412.912
+   "base": 413.147,
+   "groundMin": 413.267,
+   "groundMax": 413.367
   },
   {
    "id": "cinder_compact:mould_stack:61",
@@ -927,9 +927,9 @@
    "w": 1.7,
    "d": 1.3,
    "h": 0.95,
-   "base": 412.524,
-   "groundMin": 412.644,
-   "groundMax": 412.734
+   "base": 412.75,
+   "groundMin": 412.87,
+   "groundMax": 413.048
   },
   {
    "id": "cinder_compact:ash_cart:62",
@@ -941,9 +941,9 @@
    "w": 2.3,
    "d": 1.5,
    "h": 1.35,
-   "base": 411.52,
-   "groundMin": 411.64,
-   "groundMax": 411.831
+   "base": 411.535,
+   "groundMin": 411.655,
+   "groundMax": 411.879
   },
   {
    "id": "brass_ward:gauge_post:63",
@@ -955,13 +955,13 @@
    "w": 0.7,
    "d": 0.7,
    "h": 2.3,
-   "base": 411.788,
-   "groundMin": 411.908,
-   "groundMax": 411.991
+   "base": 411.83,
+   "groundMin": 411.95,
+   "groundMax": 412.047
   }
  ],
  "gate": {
   "violations": 0,
-  "candidatesRejected": 4462
+  "candidatesRejected": 4563
  }
 }

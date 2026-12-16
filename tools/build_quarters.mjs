@@ -72,6 +72,42 @@ const PLANS = {
            ['ash_cart', 'cinder_compact'], ['gauge_post', 'brass_ward']],
     bannersPerQuarter: 4,
   },
+  // Cold ash over the fjord. The Vigil sleeps on a kiln floor kept
+  // cold beside the poisoned ground; the Ninth Hour keeps its
+  // chapel at the quarry, where something still breathes.
+  'smothered-kiln': {
+    playRadius: 3200,
+    kits: ['steampunk', 'demonic-cyberpunk'],
+    quarters: [
+      { faction: 'cinder_vigil', name: 'Vigil Dormitory', radius: 260,
+        anchor: { t: 'hazards', k: 'contaminated', point: true, pick: 'nearest-spawn' },
+        hero: 'vigil_dormitory',
+        recipe: [
+          ['kiln_bed', 4, 'hero', 20, 48, 'hero'],
+          ['frost_cistern', 2, 'hero', 24, 55, 'road'],
+          ['clay_bath', 5, 'group:kiln_bed', 5, 13, 'hero'],
+          ['blanket_rack', 4, 'group:kiln_bed', 5, 14, 'road'],
+          ['vigil_lamp', 6, 'hero', 14, 70, 'road'],
+          ['pipe_run', 2, 'group:frost_cistern', 5, 14, 'road'],
+          ['ash_cart', 2, 'group:frost_cistern', 4, 10, 'road'],
+          ['tally_board', 1, 'hero', 9, 15, 'hero'],
+        ] },
+      { faction: 'ninth_hour', name: 'The Pit', radius: 300,
+        anchor: { t: 'hazards', k: 'quarry', pick: 'nearest-spawn', heroAt: 'centre' },
+        hero: 'inverted_chapel',
+        recipe: [
+          ['signal_mast', 3, 'hero', 30, 95, 'road'],
+          ['halo_ring_post', 6, 'hero', 15, 42, 'hero'],
+          ['breath_ledger', 4, 'hero', 10, 22, 'hero'],
+          ['pit_vent', 5, 'hero', 18, 75, 'hero'],
+          ['cable_drift', 6, 'group:signal_mast', 3, 16, 'road'],
+          ['breath_ledger', 2, 'group:signal_mast', 4, 10, 'road'],
+        ] },
+    ],
+    seam: [['tally_board', 'cinder_vigil'], ['breath_ledger', 'ninth_hour'],
+           ['clay_bath', 'cinder_vigil'], ['cable_drift', 'ninth_hour']],
+    bannersPerQuarter: 4,
+  },
 };
 
 const plan = PLANS[slug];
@@ -95,8 +131,12 @@ const kx = 111320 * Math.cos(skel.origin.lat * Math.PI / 180), ky = 110540;
 const hf = new Heightfield(grid, hm.grid, (W - skel.origin.lon) * kx, (E - skel.origin.lon) * kx,
   (S - skel.origin.lat) * ky, (N - skel.origin.lat) * ky);
 const R = plan.playRadius;
-const surface = new MeshSurface((x, y) => hf.heightAt(x, y), { x0: -R, x1: R, y0: -R, y1: R }, 257);
+const surface = new MeshSurface((x, y) => hf.heightAt(x, y), { x0: -R, x1: R, y0: -R, y1: R }, 513);
 const heightAt = (x, y) => surface.heightAt(x, y);
+// Phones walk a 257 grid, desktops a 513 grid (main.js): a piece must
+// pass the gate on both, or the coarser ground drops it at runtime.
+const surfaceTouch = new MeshSurface((x, y) => hf.heightAt(x, y), { x0: -R, x1: R, y0: -R, y1: R }, 257);
+const heightAtTouch = (x, y) => surfaceTouch.heightAt(x, y);
 
 // kits
 const PIECES = {};
@@ -176,13 +216,15 @@ function tryPlace(pieceName, faction, x, y, yaw, extra = {}) {
     faction, x, y, yaw, w: pc.w, d: pc.d, h: pc.h, ...extra }, heightAt);
   const { violations } = checkPlacements([cand], world);
   if (violations.length) { rejected++; return null; }
+  const candT = settle({ ...cand }, heightAtTouch);
+  if (checkPlacements([candT], world).violations.length) { rejected++; return null; }
   placed.push(cand);
   // every accepted piece blocks the ones after it
   world.colliders.add(footprint(cand), pc.h, cand.base);
   return cand;
 }
 
-function placeNear(pieceName, faction, cx, cy, minD, maxD, align, hero, seed) {
+function placeNear(pieceName, faction, cx, cy, minD, maxD, align, hero, seed, extra = {}) {
   const rnd = rng(seed);
   for (let i = 0; i < 900; i++) {
     const a = rnd() * Math.PI * 2, d = minD + rnd() * (maxD - minD) * Math.min(1, 0.35 + i / 300);
@@ -190,7 +232,7 @@ function placeNear(pieceName, faction, cx, cy, minD, maxD, align, hero, seed) {
     if (hero && Math.hypot(x - hero.qx, y - hero.qy) > hero.radius) continue;
     const yaw = yawFor(x, y, align, hero);
     for (const dy of [0, Math.PI / 2]) {
-      const p = tryPlace(pieceName, faction, x, y, yaw + (align === 'road' ? dy : 0));
+      const p = tryPlace(pieceName, faction, x, y, yaw + (align === 'road' ? dy : 0), extra);
       if (p) return p;
     }
   }
@@ -199,6 +241,15 @@ function placeNear(pieceName, faction, cx, cy, minD, maxD, align, hero, seed) {
 
 // ---- anchors ----
 function pickAnchor(q) {
+  if (q.anchor.point) {
+    // A point feature (a contaminated site, an adit): the quarter grows
+    // from a 120 m square around it.
+    const pts = layers.points.filter(l => l.t === q.anchor.t && l.k === q.anchor.k && inPlay(l.p[0], l.p[1], 200))
+      .sort((a, b) => Math.hypot(a.p[0] - spawn.x, a.p[1] - spawn.y) - Math.hypot(b.p[0] - spawn.x, b.p[1] - spawn.y));
+    if (!pts.length) throw new Error(`no ${q.anchor.t}/${q.anchor.k} point in play`);
+    const [x, y] = pts[0].p;
+    return { p: [[x - 60, y - 60], [x + 60, y - 60], [x + 60, y + 60], [x - 60, y + 60]], c: [x, y], a: 0 };
+  }
   const polys = layers.lines.filter(l => l.t === q.anchor.t && l.k === q.anchor.k && l.p.length > 2)
     .map(l => ({ p: l.p, c: centroid(l.p), a: area(l.p) }))
     .filter(o => o.p.some(([x, y]) => inPlay(x, y, 200)));
@@ -221,7 +272,10 @@ function placeHero(q, anchor) {
       const inside = pointInPolygon(x, y, anchor.p);
       const dEdge = inside ? 0 : Math.min(...anchor.p.map(([px, py]) => Math.hypot(px - x, py - y)));
       if (dEdge > 160) continue;
-      cands.push([dEdge * 4 + Math.hypot(x - spawn.x, y - spawn.y), x, y]);
+      // heroAt 'centre': as deep in the anchor as the ground allows
+      // (a quarry floor, not its rim nearest the road in).
+      const focus = q.anchor.heroAt === 'centre' ? anchor.c : [spawn.x, spawn.y];
+      cands.push([dEdge * 4 + Math.hypot(x - focus[0], y - focus[1]), x, y]);
     }
   if (!cands.length) cands.push([0, anchor.c[0], anchor.c[1]]);
   cands.sort((a, b) => a[0] - b[0]);
@@ -295,6 +349,13 @@ for (const q of plan.quarters) {
       if (p) { banners++; break; }
     }
   }
+  // No road crosses into the quarter (a quarry floor, open moor):
+  // two banners flank the approach to the landmark instead.
+  if (!banners) {
+    const pc = PIECES[q.hero];
+    for (let k = 0; k < 2; k++)
+      if (placeNear('banner_pole', q.faction, hero.x, hero.y, Math.max(pc.w, pc.d) / 2 + 6, 34, 'hero', ctx, seed++, { banner: q.faction })) banners++;
+  }
   quarters.push({ faction: q.faction, factionName: FACTION_NAMES[q.faction], name: q.name, hero: { x: Math.round(hero.x), y: Math.round(hero.y) },
     radius: q.radius,
     anchor: { layer: `${q.anchor.t}/${q.anchor.k}`, source: 'HOLLOW-MARCH-LAYERS funnel (OpenStreetMap, ODbL)',
@@ -327,7 +388,7 @@ if (final.violations.length) {
 
 const round = (v, n = 2) => Math.round(v * 10 ** n) / 10 ** n;
 const out = {
-  schemaVersion: 1, region: slug, kits: ['steampunk'],
+  schemaVersion: 1, region: slug, kits: plan.kits || ['steampunk'],
   about: 'Faction quarters baked by tools/build_quarters.mjs: GIS-anchored, gravity-settled, clash-gated. Pieces are data/kits records. Coordinates are local metres (x east, y north); base is the settled height on the walkable ground mesh.',
   rules: RULES,
   quarters,

@@ -18,15 +18,15 @@ const DEG = Math.PI / 180;
 
 export async function loadQuarters(slug) {
   try {
-    const r = await fetch(`data/quarters/${slug}.json?v=1`);
+    const r = await fetch(`data/quarters/${slug}.json?v=2`);
     if (!r.ok) return null;
     const q = await r.json();
     const pieces = {};
     for (const k of q.kits || ['steampunk']) {
-      const kr = await fetch(`data/kits/${k}.json?v=1`);
+      const kr = await fetch(`data/kits/${k}.json?v=2`);
       if (kr.ok) Object.assign(pieces, (await kr.json()).pieces);
     }
-    const design = await fetch('data/faction-design.json?v=1')
+    const design = await fetch('data/faction-design.json?v=2')
       .then(x => (x.ok ? x.json() : null)).catch(() => null);
     return { ...q, pieces, design };
   } catch { return null; }
@@ -64,6 +64,9 @@ export function partGeometry(part) {
     case 'dome': g = new THREE.SphereGeometry(sx / 2, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2);
       g.scale(1, sy / (sx / 2), sz / sx); break;
     case 'banner': g = new THREE.PlaneGeometry(sx, sy); g.rotateY(Math.PI); break;
+    // ring: flat torus, size = [outer diameter, tube thickness, depth diameter]
+    case 'ring': g = new THREE.TorusGeometry((sx - sy) / 2, sy / 2, 10, 40); g.rotateX(Math.PI / 2);
+      g.scale(1, 1, sz / sx); break;
     default: throw new Error('unknown shape ' + part.shape);
   }
   if (part.rot) {
@@ -82,7 +85,7 @@ const sigilCache = new Map();
 function bannerMaterial(faction, design) {
   if (sigilCache.has(faction)) return sigilCache.get(faction);
   const f = design?.factions?.[faction];
-  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(f?.banner?.field || 'tokens.line'),
+  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(f?.banner?.field || '#3a3226'),
     roughness: 1, side: THREE.DoubleSide, envMapIntensity: 0.25 });
   sigilCache.set(faction, mat);
   if (f?.sigil && typeof Image !== 'undefined') {
@@ -96,7 +99,7 @@ function bannerMaterial(faction, design) {
       tex.anisotropy = 4;
       mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true;
     };
-    img.src = f.sigil + '?v=1';
+    img.src = f.sigil + '?v=2';
   }
   return mat;
 }

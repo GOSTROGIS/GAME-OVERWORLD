@@ -16,7 +16,7 @@ import { initTextures, updateWater, textureStatus, flickerGlow,
 import { buildLife } from './life.js?v=16';
 import { buildSky } from './sky.js?v=1';
 import { createPost } from './post.js?v=2';
-import { buildAmbient } from './ambient.js?v=3';
+import { buildAmbient } from './ambient.js?v=4';
 import { buildWayside } from './wayside.js?v=5';
 import { planProps, loadProps } from './props.js?v=5';
 import { footprint as footprintOf } from './clash.js?v=1';
@@ -25,7 +25,7 @@ import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
 import { openingFrame } from './surfaces.js?v=19';
 import { buildDetail } from './detail.js?v=3';
-import { loadQuarters, buildQuarters } from './quarters.js?v=1';
+import { loadQuarters, buildQuarters } from './quarters.js?v=2';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
 const $ = id => document.getElementById(id);
@@ -302,7 +302,9 @@ async function boot() {
   const ambientSources = quarters.accepted
     .filter(p => p.piece === 'furnace_shrine' || p.piece === 'kiln_row')
     .flatMap(p => (p.piece === 'furnace_shrine' ? [0.4, 3.5] : [1.57])
-      .map(a => ({ x: p.x, y: p.y, r: Math.max(p.w, p.d) / 2, seed: -p.yaw + a })));
+      .map(a => ({ x: p.x, y: p.y, r: Math.max(p.w, p.d) / 2, seed: -p.yaw + a })))
+    .concat((quarters?.accepted || []).filter(p => p.piece === 'pit_vent')
+      .map(p => ({ x: p.x, y: p.y, r: 1.5, vent: true, lift: 0.7 })));
   const ambient = buildAmbient(ctx, { colliders, sources: ambientSources, touch });
   scene.add(ambient.group);
   // Wayside points of interest across the open country (wayside.js).
