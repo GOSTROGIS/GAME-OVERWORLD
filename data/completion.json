@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "about": "District completion, scored by tools/completion.py from the repository. Weights: quarter 25, style 15, workplaces 10, residents 20, lairs 10, roofs 10, verified 10. Par is 80.",
- "overall": 44.2,
+ "overall": 48.5,
  "par": 80,
  "weights": {
   "quarter": 25,
@@ -47,13 +47,11 @@
     "workplaces": 1.0,
     "residents": 1.0,
     "lairs": 1.0,
-    "roofs": 0.0,
+    "roofs": 1.0,
     "verified": 1.0
    },
-   "todo": [
-    "roofs"
-   ],
-   "percent": 90,
+   "todo": [],
+   "percent": 100,
    "status": "par"
   },
   {
@@ -87,13 +85,11 @@
     "workplaces": 1.0,
     "residents": 1.0,
     "lairs": 1.0,
-    "roofs": 0.0,
+    "roofs": 1.0,
     "verified": 1.0
    },
-   "todo": [
-    "roofs"
-   ],
-   "percent": 90,
+   "todo": [],
+   "percent": 100,
    "status": "par"
   },
   {
@@ -188,14 +184,13 @@
     "workplaces": 1.0,
     "residents": 0.5,
     "lairs": 1.0,
-    "roofs": 0.0,
+    "roofs": 1.0,
     "verified": 1.0
    },
    "todo": [
-    "residents",
-    "roofs"
+    "residents"
    ],
-   "percent": 80,
+   "percent": 90,
    "status": "par"
   },
   {
@@ -221,14 +216,13 @@
     "workplaces": 1.0,
     "residents": 0.5,
     "lairs": 1.0,
-    "roofs": 0.0,
+    "roofs": 1.0,
     "verified": 1.0
    },
    "todo": [
-    "residents",
-    "roofs"
+    "residents"
    ],
-   "percent": 80,
+   "percent": 90,
    "status": "par"
   },
   {
@@ -269,15 +263,14 @@
     "workplaces": 0.0,
     "residents": 0.0,
     "lairs": 1.0,
-    "roofs": 0.0,
+    "roofs": 1.0,
     "verified": 1.0
    },
    "todo": [
     "workplaces",
-    "residents",
-    "roofs"
+    "residents"
    ],
-   "percent": 60,
+   "percent": 70,
    "status": "in-progress"
   },
   {
@@ -356,13 +349,11 @@
     "workplaces": 1.0,
     "residents": 1.0,
     "lairs": 1.0,
-    "roofs": 0.0,
+    "roofs": 1.0,
     "verified": 1.0
    },
-   "todo": [
-    "roofs"
-   ],
-   "percent": 90,
+   "todo": [],
+   "percent": 100,
    "status": "par"
   },
   {
@@ -377,13 +368,11 @@
     "workplaces": 1.0,
     "residents": 1.0,
     "lairs": 1.0,
-    "roofs": 0.0,
+    "roofs": 1.0,
     "verified": 1.0
    },
-   "todo": [
-    "roofs"
-   ],
-   "percent": 90,
+   "todo": [],
+   "percent": 100,
    "status": "par"
   },
   {
@@ -398,13 +387,11 @@
     "workplaces": 1.0,
     "residents": 1.0,
     "lairs": 1.0,
-    "roofs": 0.0,
+    "roofs": 1.0,
     "verified": 1.0
    },
-   "todo": [
-    "roofs"
-   ],
-   "percent": 90,
+   "todo": [],
+   "percent": 100,
    "status": "par"
   },
   {
@@ -473,14 +460,13 @@
     "workplaces": 1.0,
     "residents": 0.5,
     "lairs": 1.0,
-    "roofs": 0.0,
+    "roofs": 1.0,
     "verified": 1.0
    },
    "todo": [
-    "residents",
-    "roofs"
+    "residents"
    ],
-   "percent": 80,
+   "percent": 90,
    "status": "par"
   },
   {
@@ -495,14 +481,13 @@
     "workplaces": 1.0,
     "residents": 0.5,
     "lairs": 1.0,
-    "roofs": 0.0,
+    "roofs": 1.0,
     "verified": 1.0
    },
    "todo": [
-    "residents",
-    "roofs"
+    "residents"
    ],
-   "percent": 80,
+   "percent": 90,
    "status": "par"
   },
   {
@@ -538,14 +523,13 @@
     "workplaces": 1.0,
     "residents": 0.5,
     "lairs": 1.0,
-    "roofs": 0.0,
+    "roofs": 1.0,
     "verified": 1.0
    },
    "todo": [
-    "residents",
-    "roofs"
+    "residents"
    ],
-   "percent": 80,
+   "percent": 90,
    "status": "par"
   },
   {
@@ -625,14 +609,13 @@
     "workplaces": 1.0,
     "residents": 0.5,
     "lairs": 1.0,
-    "roofs": 0.0,
+    "roofs": 1.0,
     "verified": 1.0
    },
    "todo": [
-    "residents",
-    "roofs"
+    "residents"
    ],
-   "percent": 80,
+   "percent": 90,
    "status": "par"
   },
   {
@@ -647,15 +630,14 @@
     "workplaces": 0.0,
     "residents": 0.0,
     "lairs": 1.0,
-    "roofs": 0.0,
+    "roofs": 1.0,
     "verified": 1.0
    },
    "todo": [
     "workplaces",
-    "residents",
-    "roofs"
+    "residents"
    ],
-   "percent": 60,
+   "percent": 70,
    "status": "in-progress"
   },
   {
@@ -719,14 +701,13 @@
     "workplaces": 1.0,
     "residents": 0.5,
     "lairs": 1.0,
-    "roofs": 0.0,
+    "roofs": 1.0,
     "verified": 1.0
    },
    "todo": [
-    "residents",
-    "roofs"
+    "residents"
    ],
-   "percent": 80,
+   "percent": 90,
    "status": "par"
   }
  ]
