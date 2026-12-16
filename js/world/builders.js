@@ -215,6 +215,11 @@ export function buildBuildings(ctx, buildings) {
                     bucket.vi, bucket.vi + 2, bucket.vi + 3);
     bucket.vi += 4;
   };
+  // Both windings: for small added parts whose facing varies.
+  const quad2 = (bucket, c, uvs, tint) => {
+    quad(bucket, c, uvs, tint);
+    quad(bucket, [c[1], c[0], c[3], c[2]], [uvs[1], uvs[0], uvs[3], uvs[2]], tint);
+  };
   const tri = (bucket, corners, uvs, tint) => {
     corners.forEach((c, ci) => {
       bucket.pos.push(c[0], c[1], -c[2]);
@@ -380,6 +385,48 @@ export function buildBuildings(ctx, buildings) {
         const w = 0.7 + hash2(px, py, 66) * 1.3, hh = 0.6 + hash2(px, py, 67) * 1.1;
         chunk(cb, px, py, top - 0.1, w, hh, hash2(px, py, 68) * 3,
               [0.62, 0.58, 0.55], fallbackTiling('rust_streak_iron'));
+      }
+      // Sawtooth north-light roofs on big halls (Dec 2026): rows of
+      // glazed uprights under sloped tin. The way real mills roof a
+      // wide span, and it breaks the box silhouette.
+      if (plan.ux !== undefined && area > 380 && plan.rect > 0.78
+          && decay.roofState !== 'collapsed') {
+        const P = (a, bb, h) => [plan.ux * a + plan.vx * bb, h, plan.uy * a + plan.vy * bb];
+        const roofY = Math.min(...topAt.map(t => t.h)) - 0.02;
+        const toothW = 5.5, toothH = 2.0;
+        const tinB = buckets.get('roof_tin#saw'), glassD = buckets.get('glow:darkGlass'),
+              glassL = buckets.get('glow:window'), frameB = buckets.get('rust_metal#saw');
+        const tinTint = roofTint.map(c => c * 0.9);
+        const a0 = plan.aMin + 0.6, a1 = plan.aMax - 0.6;
+        for (let b0 = plan.bMin + 0.6; b0 + toothW <= plan.bMax - 0.3; b0 += toothW) {
+          const b1 = b0 + toothW;
+          const sagT = decay.level * 0.25;
+          // sloped tin from the top of the glazing down to the next valley
+          quad(tinB, [P(a0, b1, roofY), P(a1, b1, roofY), P(a1, b0, roofY + toothH - sagT), P(a0, b0, roofY + toothH - sagT)],
+            [[a0 / 3, 0], [a1 / 3, 0], [a1 / 3, toothW / 3], [a0 / 3, toothW / 3]], tinTint);
+          // glazed upright, in panes; a few lit, many dark or broken
+          const panes = Math.max(2, Math.round((a1 - a0) / 1.6));
+          for (let k = 0; k < panes; k++) {
+            const pa = a0 + (a1 - a0) * k / panes, pb = a0 + (a1 - a0) * (k + 1) / panes;
+            const r = hash2(pa + b0, b.cy, 155);
+            const gb = r < 0.12 ? glassL : glassD;
+            const g = [P(pa + 0.1, b0 - 0.01, roofY + 0.2), P(pb - 0.1, b0 - 0.01, roofY + 0.2),
+                       P(pb - 0.1, b0 - 0.01, roofY + toothH - sagT - 0.15), P(pa + 0.1, b0 - 0.01, roofY + toothH - sagT - 0.15)];
+            quad(gb, g, [[0, 0], [1, 0], [1, 1], [0, 1]], [1, 1, 1]);
+            quad(gb, [g[1], g[0], g[3], g[2]], [[0, 0], [1, 0], [1, 1], [0, 1]], [1, 1, 1]);
+            // mullion
+            const m0 = P(pb - 0.1, b0 - 0.03, roofY), m1 = P(pb + 0.1, b0 - 0.03, roofY);
+            const m2 = P(pb + 0.1, b0 - 0.03, roofY + toothH - sagT), m3 = P(pb - 0.1, b0 - 0.03, roofY + toothH - sagT);
+            quad(frameB, [m0, m1, m2, m3], [[0, 0], [0.1, 0], [0.1, 1], [0, 1]], [0.3, 0.26, 0.22]);
+            quad(frameB, [m1, m0, m3, m2], [[0, 0], [0.1, 0], [0.1, 1], [0, 1]], [0.3, 0.26, 0.22]);
+          }
+          // triangular cheeks closing each tooth at both ends
+          for (const aE of [a0, a1]) {
+            const tri3 = [P(aE, b0, roofY), P(aE, b1, roofY), P(aE, b0, roofY + toothH - sagT)];
+            tri(frameB, tri3, [[0, 0], [1, 0], [0, 0.5]], [0.34, 0.3, 0.26]);
+            tri(frameB, [tri3[1], tri3[0], tri3[2]], [[1, 0], [0, 0], [0, 0.5]], [0.34, 0.3, 0.26]);
+          }
+        }
       }
     } else {
       const { ux, uy, vx, vy, aMin, aMax, bMin, bMax } = plan;
@@ -848,6 +895,36 @@ export function buildBuildings(ctx, buildings) {
           [[u0, (mid0 - b.ground) / wallTile], [u1, (mid1 - b.ground) / wallTile],
            [u1, (th1 - b.ground) / wallTile], [u0, (th0 - b.ground) / wallTile]],
           [tMid, tMid, wallTint.map(c => c * shade), wallTint.map(c => c * shade)]);
+        if (plan.flat && th0 > gb + 3) {
+          // Coping: a projecting cap along the wall top, so a flat
+          // roofline has a lip and a shadow line instead of a box edge.
+          const copB = buckets.get('worn_stone#coping');
+          const o = 0.16, ch = 0.32;
+          const c0 = [tx0 + nx * o, th0 - ch, ty0 + ny * o], c1 = [tx1 + nx * o, th1 - ch, ty1 + ny * o];
+          const c2 = [tx1 + nx * o, th1 + 0.08, ty1 + ny * o], c3 = [tx0 + nx * o, th0 + 0.08, ty0 + ny * o];
+          const i2 = [tx1 - nx * 0.05, th1 + 0.08, ty1 - ny * 0.05], i3 = [tx0 - nx * 0.05, th0 + 0.08, ty0 - ny * 0.05];
+          const copT = wallTint.map(c => c * 0.78);
+          quad2(copB, [c0, c1, c2, c3], [[u0, 0], [u1, 0], [u1, 0.12], [u0, 0.12]], copT);
+          quad2(copB, [c3, c2, i2, i3], [[u0, 0], [u1, 0], [u1, 0.08], [u0, 0.08]], copT.map(c => c * 1.1));
+          quad2(copB, [[tx0, th0 - ch, ty0], [tx1, th1 - ch, ty1], c1, c0], [[u0, 0], [u1, 0], [u1, 0.06], [u0, 0.06]], copT.map(c => c * 0.5));
+        }
+        if (plan.flat && s > 0 && th0 > gb + 5) {
+          // Tapered buttress at every bay line: deep at the foot,
+          // thin under the coping.
+          const btB = buckets.get(wallSurface + '#buttress');
+          const hw = 0.32, d0 = 0.62, d1 = 0.14, topB = th0 - 0.45;
+          const dx = (x1 - x0), dy = (y1 - y0), dl = Math.hypot(dx, dy) || 1;
+          const ex = dx / dl * hw, ey = dy / dl * hw;
+          const L0 = [x0 - ex, gb, y0 - ey], R0 = [x0 + ex, gb, y0 + ey];
+          const L1 = [tx0 - ex, topB, ty0 - ey], R1 = [tx0 + ex, topB, ty0 + ey];
+          const out = (p, d) => [p[0] + nx * d, p[1], p[2] + ny * d];
+          const bT = wallTint.map(c => c * shade * 0.92);
+          const vT = (topB - b.ground) / wallTile;
+          quad2(btB, [out(L0, d0), out(R0, d0), out(R1, d1), out(L1, d1)], [[0, 0], [0.2, 0], [0.2, vT], [0, vT]], bT);
+          quad2(btB, [L0, out(L0, d0), out(L1, d1), L1], [[0, 0], [0.2, 0], [0.2, vT], [0, vT]], bT.map(c => c * 0.8));
+          quad2(btB, [out(R0, d0), R0, R1, out(R1, d1)], [[0, 0], [0.2, 0], [0.2, vT], [0, vT]], bT.map(c => c * 0.8));
+          quad2(btB, [out(L1, d1), out(R1, d1), R1, L1], [[0, 0], [0.2, 0], [0.2, 0.05], [0, 0.05]], bT.map(c => c * 1.1));
+        }
         // grime/mould patch climbing from the foot or under eave
         if (hash2(b.cx + i * 7 + s * 3, b.cy, 82) < 0.25 + decay.level * 0.55) {
           const gb2 = buckets.get('grime_mold_decal');
