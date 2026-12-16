@@ -10,9 +10,9 @@ import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
-import * as B from './builders.js?v=28';
+import * as B from './builders.js?v=31';
 import { initTextures, updateWater, textureStatus, flickerGlow,
-         NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial } from './materials.js?v=24';
+         NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial } from './materials.js?v=25';
 import { buildLife } from './life.js?v=16';
 import { buildSky } from './sky.js?v=1';
 import { createPost } from './post.js?v=2';
@@ -70,7 +70,11 @@ async function boot() {
   const nearBounds = cfg.dense
     ? { x0: cfg.spawn.x - R0, x1: cfg.spawn.x + R0, y0: cfg.spawn.y - R0, y1: cfg.spawn.y + R0 }
     : { x0: -R0, x1: R0, y0: -R0, y1: R0 };
-  const groundTruth = new MeshSurface(region.heightAt, nearBounds, 257);
+  // Desktop draws the walkable ground at ~12.5 m cells (shorelines
+  // and crests follow the land instead of 25 m facets); touch keeps
+  // 257. Walk mesh and drawn mesh share one grid, triangle-exact.
+  const nearN = (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches) ? 257 : 513;
+  const groundTruth = new MeshSurface(region.heightAt, nearBounds, nearN);
   const heightAt = (x, y) => groundTruth.heightAt(x, y);
   // Water knows its true depth everywhere in the play square.
   setWaterGround(heightAt, { x0: nearBounds.x0 ?? nearBounds.xMin, y0: nearBounds.y0 ?? nearBounds.yMin,
@@ -192,9 +196,9 @@ async function boot() {
   const near = B.buildTerrain(ctx, cfg.dense
     ? { x0: cfg.spawn.x - R, x1: cfg.spawn.x + R,
         y0: cfg.spawn.y - R, y1: cfg.spawn.y + R }
-    : { x0: -R, x1: R, y0: -R, y1: R }, 257);
+    : { x0: -R, x1: R, y0: -R, y1: R }, nearN);
   const far = B.buildTerrain(ctx,
-    { x0: hf.xMin, x1: hf.xMax, y0: hf.yMin, y1: hf.yMax }, 129, 2.5);
+    { x0: hf.xMin, x1: hf.xMax, y0: hf.yMin, y1: hf.yMax }, 129, 2.5, nearBounds);
   scene.add(far, near);
   // Water table: one plane at the river level over the play square.
   // The shader reads the true ground depth, so water appears exactly

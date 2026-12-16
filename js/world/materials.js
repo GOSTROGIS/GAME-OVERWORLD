@@ -334,6 +334,47 @@ export function glowMaterial(kind) {
   return matCache.get(key);
 }
 
+// Window panes (Dec 2026): a lit window was one flat emissive
+// quad, which read as a coloured slab up close. The pane
+// variant draws the cross mullion, a frame lip, grime that
+// gathers toward the edges, and light that pools low the way
+// a hearth or a lamp on a sill lights a room. Opening UVs run
+// 0..0.5 by 0..0.7 (builders.js), normalised here.
+export function glowPaneMaterial(kind) {
+  const key = 'glow|' + kind + '|pane';
+  if (!matCache.has(key)) {
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(GLOW[kind] ?? 0xffffff)
+      .multiplyScalar(GLOW_HDR[kind] ?? 1), side: THREE.DoubleSide, toneMapped: false });
+    m.defines = { USE_UV: '' };
+    const dark = kind === 'darkGlass' ? '1.0' : '0.0';
+    m.onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          vec2 pp = clamp(vUv / vec2(0.5, 0.7), 0.0, 1.0);
+          float bx = 1.0 - smoothstep(0.022, 0.04, abs(pp.x - 0.5));
+          float by = 1.0 - smoothstep(0.018, 0.034, abs(pp.y - 0.56));
+          float lip = 1.0 - smoothstep(0.0, 0.05, min(min(pp.x, 1.0 - pp.x), min(pp.y, 1.0 - pp.y)));
+          float bars = max(max(bx, by), lip);
+          float edge = smoothstep(0.0, 0.22, min(min(pp.x, 1.0 - pp.x), min(pp.y, 1.0 - pp.y)));
+          float streak = sin(pp.x * 31.0 + pp.y * 7.0) * sin(pp.x * 13.0 - pp.y * 23.0);
+          float grime = (0.5 + 0.5 * edge) * (0.9 + 0.1 * streak);
+          if (${dark} > 0.5) {
+            float sheen = smoothstep(0.08, 0.0, abs(pp.x + pp.y * 0.6 - 0.75)) * 0.06;
+            diffuseColor.rgb = diffuseColor.rgb * grime + vec3(0.7, 0.8, 0.7) * sheen;
+          } else {
+            float pool = mix(1.25, 0.38, smoothstep(0.0, 0.95, pp.y));
+            float side = 0.72 + 0.28 * sin(pp.x * 3.14159);
+            diffuseColor.rgb *= pool * side * grime;
+          }
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.025, 0.02, 0.016), bars * 0.94);
+        }`);
+    };
+    m.customProgramCacheKey = () => 'pane-' + dark;
+    matCache.set(key, m);
+  }
+  return matCache.get(key);
+}
+
 // Noxious air: one colour for sky and fog so distance melts
 // into the same sickly green the sky shows. Exp2 density
 // 0.0060: 60 m ~12%, 100 m ~30%, 150 m ~56%, 200 m ~76% —
@@ -473,8 +514,10 @@ export const fogFactorAt = d => 1 - Math.exp(-NOXIOUS_AIR.density * d);
 export function flickerGlow(t) {
   swayTime.value = t;
   const set = (kind, f) => {
-    const m = matCache.get('glow|' + kind);
-    if (m) m.color.setHex(GLOW[kind]).multiplyScalar(f * (GLOW_HDR[kind] ?? 1));
+    for (const k of ['glow|' + kind, 'glow|' + kind + '|pane']) {
+      const m = matCache.get(k);
+      if (m) m.color.setHex(GLOW[kind]).multiplyScalar(f * (GLOW_HDR[kind] ?? 1));
+    }
   };
   set('window', 0.92 + 0.08 * Math.sin(t * 7.3) * Math.sin(t * 3.1));
   set('rushlight', 0.88 + 0.16 * Math.sin(t * 11.0 + Math.sin(t * 5.7) * 2));

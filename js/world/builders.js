@@ -19,9 +19,9 @@ import * as THREE from 'three';
 import earcut from 'earcut';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
-  lanternMaterial, fallbackTiling, glowMaterial, clothMaterial,
+  lanternMaterial, fallbackTiling, glowMaterial, glowPaneMaterial, clothMaterial,
   softDiscTexture, wireMaterial,
-} from './materials.js?v=24';
+} from './materials.js?v=25';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
@@ -88,7 +88,7 @@ class Buckets {
       if (!b.vi) continue;
       const surface = key.split('#')[0];
       const material = surface.startsWith('glow:')
-        ? glowMaterial(surface.slice(5))
+        ? (key.endsWith('#pane') ? glowPaneMaterial(surface.slice(5)) : glowMaterial(surface.slice(5)))
         : surface === 'cloth' ? clothMaterial()
         : surfaceMaterial(surface, { ao });
       const mesh = new THREE.Mesh(
@@ -109,7 +109,7 @@ const tintOf = (color, strength) => tintFromLinear(color.r, color.g, color.b, st
 // Planar world-metre UVs; aSplat weights from height/slope/patch;
 // aTint from territory + shore. Colour keeps the original flat
 // palette so the untextured fallback is the world as it was.
-export function buildTerrain(ctx, bounds, n, drop = 0) {
+export function buildTerrain(ctx, bounds, n, drop = 0, hole = null) {
   const { heightAt, territory } = ctx;
   const pos = [], col = [], uv = [], splat = [], tint = [], idx = [];
   const cLow = new THREE.Color(0x5c6644), cForest = new THREE.Color(0x33482e),
@@ -122,7 +122,13 @@ export function buildTerrain(ctx, bounds, n, drop = 0) {
     const x = bounds.x0 + (bounds.x1 - bounds.x0) * c / (n - 1);
     const y = bounds.y1 - (bounds.y1 - bounds.y0) * r / (n - 1);
     const h = heightAt(x, y);
-    pos.push(x, h - drop, -y);
+    // Far country under the walkable square: its coarse samples
+    // cut across ridges above the finer near mesh and showed as a
+    // dark strip along every crest. Inside the near square (inset
+    // two far cells) the far mesh is sunk well out of sight.
+    const sunk = hole && x > hole.x0 + 2 * spacing && x < hole.x1 - 2 * spacing
+      && y > hole.y0 + 2 * spacing && y < hole.y1 - 2 * spacing ? 120 : 0;
+    pos.push(x, h - drop - sunk, -y);
     uv.push(x, y);
     if (h < ctx.waterLevel + 0.4) tmp.copy(cBed).lerp(cShore, 0.35);
     else if (h < ctx.waterLevel + 3) tmp.copy(cShore).lerp(cLow, (h - ctx.waterLevel) / 3);
@@ -643,9 +649,14 @@ export function buildBuildings(ctx, buildings) {
       // shadow line instead of a paper-thin triangle.
       const bargeB = buckets.get('timber_beam#barge');
       const bargeTint = roofTint.map(c => c * 0.7);
-      for (const end of [aMin - over * 0.6, aMax + over * 0.6]) {
+      // Only where the slope beside the board is still there: on a
+      // collapsed or holed end the board stood alone in the air.
+      const roofHoldsHere = decay.roofState === 'sound' || decay.roofState === 'weathered';
+      for (const end of (roofHoldsHere ? [aMin - over * 0.6, aMax + over * 0.6] : [])) {
         const out = end < (aMin + aMax) / 2 ? -1 : 1;
+        const sEnd = out < 0 ? 0 : segs - 1;
         for (const sideB of [-1, 1]) {
+          if (patches.some(p => p.side === sideB && sEnd >= p.s0 && sEnd <= p.s1)) continue;
           const bE = sideB < 0 ? bMin - over : bMax + over;
           const yTop = eave + rise - ridgeDrop(end), yLow = eave - ridgeDrop(end) * 0.5;
           const lo = pt(end, bE, yLow), hi = pt(end, bMid, yTop);
@@ -972,9 +983,9 @@ export function buildBuildings(ctx, buildings) {
           const litP = decay.wallState === 'collapsed' ? 0.02 : 0.20;
           const inner = isDoor ? buckets.get('rotting_wood#door')
             : roll < boardedP ? buckets.get('rotting_wood#boarded')
-            : roll < boardedP + litP * 0.35 ? buckets.get('glow:blood')
-            : roll < boardedP + litP ? buckets.get('glow:window')
-            : buckets.get('glow:darkGlass');
+            : roll < boardedP + litP * 0.35 ? buckets.get('glow:blood#pane')
+            : roll < boardedP + litP ? buckets.get('glow:window#pane')
+            : buckets.get('glow:darkGlass#pane');
           quad(inner,
             [corner(-ow / 2, sill, off + 0.015), corner(ow / 2, sill, off + 0.015),
              corner(ow / 2, sill + oh, off + 0.015), corner(-ow / 2, sill + oh, off + 0.015)],
