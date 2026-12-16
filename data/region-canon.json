@@ -1,0 +1,1211 @@
+{
+ "salt-watch": {
+  "title": "Salt Watch Gate",
+  "factions": [
+   "bitter_guard"
+  ],
+  "canonRegions": [
+   "Salt Watch"
+  ],
+  "people": [],
+  "enemies": []
+ },
+ "ninth-mile": {
+  "title": "Ninth Mile Inn",
+  "factions": [
+   "mile_widows"
+  ],
+  "canonRegions": [
+   "The Graven Road"
+  ],
+  "people": [],
+  "enemies": []
+ },
+ "blind-serai": {
+  "title": "Blind Serai",
+  "factions": [
+   "brine_caravan"
+  ],
+  "canonRegions": [
+   "Salt Waste"
+  ],
+  "people": [],
+  "enemies": []
+ },
+ "far-mile": {
+  "title": "Far Mile Depot",
+  "factions": [
+   "unwritten_roads"
+  ],
+  "canonRegions": [
+   "Graven March"
+  ],
+  "people": [
+   {
+    "id": "eris_holt",
+    "name": "Eris Holt",
+    "role": "Boundary walker",
+    "faction": null
+   },
+   {
+    "id": "perrin_lark",
+    "name": "Perrin Lark",
+    "role": "Stone letterer",
+    "faction": null
+   },
+   {
+    "id": "siv_harrow",
+    "name": "Siv Harrow",
+    "role": "Ditch cutter",
+    "faction": null
+   },
+   {
+    "id": "iben_rusk",
+    "name": "Iben Rusk",
+    "role": "Grave gardener",
+    "faction": null
+   },
+   {
+    "id": "rhea_oat",
+    "name": "Rhea Oat",
+    "role": "Wool sorter",
+    "faction": null
+   },
+   {
+    "id": "noll_brace",
+    "name": "Noll Brace",
+    "role": "Burial cart repairer",
+    "faction": null
+   },
+   {
+    "id": "tilla_dane",
+    "name": "Tilla Dane",
+    "role": "Turnip seller",
+    "faction": null
+   },
+   {
+    "id": "amos_bracken",
+    "name": "Amos Bracken",
+    "role": "Dry-wall builder",
+    "faction": null
+   },
+   {
+    "id": "jana_vetch",
+    "name": "Jana Vetch",
+    "role": "Stray dog caller",
+    "faction": null
+   },
+   {
+    "id": "kell_oren",
+    "name": "Kell Oren",
+    "role": "Hay measurer",
+    "faction": null
+   }
+  ],
+  "enemies": [
+   {
+    "id": "mound_knocker",
+    "name": "Mound Knocker"
+   },
+   {
+    "id": "barrow_breaker",
+    "name": "Barrow Breaker"
+   },
+   {
+    "id": "cairn_rack",
+    "name": "Cairn Rack"
+   },
+   {
+    "id": "rutted_ripper",
+    "name": "Rutted Ripper"
+   },
+   {
+    "id": "shale_pincer",
+    "name": "Shale Pincer"
+   },
+   {
+    "id": "fence_runner",
+    "name": "Fence Runner"
+   },
+   {
+    "id": "wreath_sifter",
+    "name": "Wreath Sifter"
+   },
+   {
+    "id": "coffin_clicker",
+    "name": "Coffin Clicker"
+   },
+   {
+    "id": "ditchfold_creeper",
+    "name": "Ditchfold Creeper"
+   },
+   {
+    "id": "standing_stone_walker",
+    "name": "Standing Stone Walker"
+   }
+  ]
+ },
+ "mirror-salt": {
+  "title": "Mirror-Salt Court",
+  "factions": [
+   "glass_witnesses",
+   "black_signal"
+  ],
+  "canonRegions": [
+   "Mirror-Salt Waste"
+  ],
+  "people": [],
+  "enemies": []
+ },
+ "white-wells": {
+  "title": "White Wells",
+  "factions": [
+   "white_wells"
+  ],
+  "canonRegions": [
+   "Salt Waste Frontier"
+  ],
+  "people": [
+   {
+    "id": "tarin_foss",
+    "name": "Tarin Foss",
+    "role": "Brine sampler",
+    "faction": null
+   },
+   {
+    "id": "ola_kern",
+    "name": "Ola Kern",
+    "role": "Salt shoe cutter",
+    "faction": null
+   },
+   {
+    "id": "brami_dove",
+    "name": "Brami Dove",
+    "role": "Shade seller",
+    "faction": null
+   },
+   {
+    "id": "esme_clast",
+    "name": "Esme Clast",
+    "role": "Mirage diarist",
+    "faction": null
+   },
+   {
+    "id": "rik_vial",
+    "name": "Rik Vial",
+    "role": "Dew trapper",
+    "faction": null
+   },
+   {
+    "id": "nara_shale",
+    "name": "Nara Shale",
+    "role": "Salt slab singer",
+    "faction": null
+   },
+   {
+    "id": "pavo_silt",
+    "name": "Pavo Silt",
+    "role": "Well lip mason",
+    "faction": null
+   },
+   {
+    "id": "yara_speargrass",
+    "name": "Yara Speargrass",
+    "role": "Cactus grafter",
+    "faction": null
+   },
+   {
+    "id": "dov_hearn",
+    "name": "Dov Hearn",
+    "role": "Sun-clock carrier",
+    "faction": null
+   },
+   {
+    "id": "uma_serr",
+    "name": "Uma Serr",
+    "role": "Night-road guide",
+    "faction": null
+   }
+  ],
+  "enemies": [
+   {
+    "id": "crust_stepper",
+    "name": "Crust Stepper"
+   },
+   {
+    "id": "dune_flask_beetle",
+    "name": "Dune Flask Beetle"
+   },
+   {
+    "id": "whitepan_viper",
+    "name": "Whitepan Viper"
+   },
+   {
+    "id": "sunsplit_glider",
+    "name": "Sunsplit Glider"
+   },
+   {
+    "id": "drywell_skink",
+    "name": "Drywell Skink"
+   },
+   {
+    "id": "rattle_husk",
+    "name": "Rattle Husk"
+   },
+   {
+    "id": "thirst_wicker",
+    "name": "Thirst Wicker"
+   },
+   {
+    "id": "gnomon_stalker",
+    "name": "Gnomon Stalker"
+   },
+   {
+    "id": "salt_lather_jackal",
+    "name": "Salt Lather Jackal"
+   },
+   {
+    "id": "oasis_blister",
+    "name": "Oasis Blister"
+   }
+  ]
+ },
+ "court-common": {
+  "title": "Court Common",
+  "factions": [
+   "pelt_court"
+  ],
+  "canonRegions": [
+   "The Graven Road"
+  ],
+  "people": [
+   {
+    "id": "asha_burr",
+    "name": "Asha Burr",
+    "role": "Wayside cobbler",
+    "faction": null
+   },
+   {
+    "id": "borin_dace",
+    "name": "Borin Dace",
+    "role": "Road wheel seller",
+    "faction": null
+   },
+   {
+    "id": "clara_tuff",
+    "name": "Clara Tuff",
+    "role": "Milestone washer",
+    "faction": null
+   },
+   {
+    "id": "dilan_mire",
+    "name": "Dilan Mire",
+    "role": "Pack bell caster",
+    "faction": null
+   },
+   {
+    "id": "mera_glade",
+    "name": "Mera Glade",
+    "role": "Cold tea carrier",
+    "faction": null
+   },
+   {
+    "id": "tollin_fern",
+    "name": "Tollin Fern",
+    "role": "Saddle padding picker",
+    "faction": null
+   },
+   {
+    "id": "romi_hay",
+    "name": "Romi Hay",
+    "role": "Wayhouse sheet dyer",
+    "faction": null
+   },
+   {
+    "id": "galen_sedge",
+    "name": "Galen Sedge",
+    "role": "Roadside flute seller",
+    "faction": null
+   },
+   {
+    "id": "yetta_crowl",
+    "name": "Yetta Crowl",
+    "role": "Map pin maker",
+    "faction": null
+   },
+   {
+    "id": "soren_rooke",
+    "name": "Soren Rooke",
+    "role": "Cart awning painter",
+    "faction": null
+   }
+  ],
+  "enemies": [
+   {
+    "id": "rut_antler",
+    "name": "Rut Antler"
+   },
+   {
+    "id": "wheelcap_weevil",
+    "name": "Wheelcap Weevil"
+   },
+   {
+    "id": "axle_crook",
+    "name": "Axle Crook"
+   },
+   {
+    "id": "milepost_mimic",
+    "name": "Milepost Mimic"
+   },
+   {
+    "id": "thistle_charger",
+    "name": "Thistle Charger"
+   },
+   {
+    "id": "road_ribbon_serpent",
+    "name": "Road Ribbon Serpent"
+   },
+   {
+    "id": "cartshade_harrier",
+    "name": "Cartshade Harrier"
+   },
+   {
+    "id": "saddleburr_clinger",
+    "name": "Saddleburr Clinger"
+   },
+   {
+    "id": "gravel_fan_moth",
+    "name": "Gravel Fan Moth"
+   },
+   {
+    "id": "wayside_shoveller",
+    "name": "Wayside Shoveller"
+   }
+  ]
+ },
+ "unclaimed-fields": {
+  "title": "Unclaimed Fields",
+  "factions": [
+   "grave_tithe"
+  ],
+  "canonRegions": [
+   "Graven March"
+  ],
+  "people": [],
+  "enemies": []
+ },
+ "white-meridian": {
+  "title": "White Meridian",
+  "factions": [
+   "noon_exiles"
+  ],
+  "canonRegions": [
+   "White Meridian"
+  ],
+  "people": [],
+  "enemies": []
+ },
+ "ebb-strand": {
+  "title": "Ebb Strand",
+  "factions": [
+   "tide_mothers"
+  ],
+  "canonRegions": [
+   "Veil Coast"
+  ],
+  "people": [],
+  "enemies": []
+ },
+ "smothered-kiln": {
+  "title": "Smothered Kiln",
+  "factions": [
+   "ninth_hour",
+   "cinder_vigil"
+  ],
+  "canonRegions": [
+   "Smothered Kiln"
+  ],
+  "people": [],
+  "enemies": []
+ },
+ "innermost-village": {
+  "title": "Innermost Village",
+  "factions": [
+   "charnel_night"
+  ],
+  "canonRegions": [
+   "Dunmire"
+  ],
+  "people": [],
+  "enemies": []
+ },
+ "last-bed": {
+  "title": "Last Bed Hospice",
+  "factions": [
+   "order_of_the_last_bed"
+  ],
+  "canonRegions": [
+   "Hollow Abbey"
+  ],
+  "people": [],
+  "enemies": []
+ },
+ "dunmire-ferry": {
+  "title": "Dunmire Ferry",
+  "factions": [
+   "reed_sisters"
+  ],
+  "canonRegions": [
+   "Dunmire"
+  ],
+  "people": [
+   {
+    "id": "etta_gorse",
+    "name": "Etta Gorse",
+    "role": "Eel smoker",
+    "faction": null
+   },
+   {
+    "id": "lev_mote",
+    "name": "Lev Mote",
+    "role": "Ferry bailer",
+    "faction": null
+   },
+   {
+    "id": "orsa_glint",
+    "name": "Orsa Glint",
+    "role": "Rush weaver",
+    "faction": null
+   },
+   {
+    "id": "deni_hush",
+    "name": "Deni Hush",
+    "role": "Leech counter",
+    "faction": null
+   },
+   {
+    "id": "vera_hull",
+    "name": "Vera Hull",
+    "role": "Net dyer",
+    "faction": null
+   },
+   {
+    "id": "las_marr",
+    "name": "Las Marr",
+    "role": "Footbridge tester",
+    "faction": null
+   },
+   {
+    "id": "pol_dew",
+    "name": "Pol Dew",
+    "role": "Bog lantern tender",
+    "faction": null
+   },
+   {
+    "id": "iona_ness",
+    "name": "Iona Ness",
+    "role": "Peat brick cutter",
+    "faction": null
+   },
+   {
+    "id": "jori_wale",
+    "name": "Jori Wale",
+    "role": "River comb maker",
+    "faction": null
+   },
+   {
+    "id": "maud_weir",
+    "name": "Maud Weir",
+    "role": "Wader stitcher",
+    "faction": null
+   }
+  ],
+  "enemies": [
+   {
+    "id": "reedjaw_skulker",
+    "name": "Reedjaw Skulker"
+   },
+   {
+    "id": "bog_lantern_fly",
+    "name": "Bog Lantern Fly"
+   },
+   {
+    "id": "mire_bucket_crab",
+    "name": "Mire Bucket Crab"
+   },
+   {
+    "id": "eelgrass_strangler",
+    "name": "Eelgrass Strangler"
+   },
+   {
+    "id": "mudbell_toad",
+    "name": "Mudbell Toad"
+   },
+   {
+    "id": "rush_loom_spider",
+    "name": "Rush Loom Spider"
+   },
+   {
+    "id": "sedge_hook_heron",
+    "name": "Sedge Hook Heron"
+   },
+   {
+    "id": "blackwater_slink",
+    "name": "Blackwater Slink"
+   },
+   {
+    "id": "peatback_groundling",
+    "name": "Peatback Groundling"
+   },
+   {
+    "id": "drownlight_drifter",
+    "name": "Drownlight Drifter"
+   }
+  ]
+ },
+ "gloamharbor": {
+  "title": "Gloamharbor",
+  "factions": [
+   "drowned_pilots"
+  ],
+  "canonRegions": [
+   "Gloamharbor"
+  ],
+  "people": [
+   {
+    "id": "ludo_quay",
+    "name": "Ludo Quay",
+    "role": "Locker keeper",
+    "faction": null
+   },
+   {
+    "id": "tess_drail",
+    "name": "Tess Drail",
+    "role": "Hull tapper",
+    "faction": null
+   },
+   {
+    "id": "sana_blot",
+    "name": "Sana Blot",
+    "role": "Flag washer",
+    "faction": null
+   },
+   {
+    "id": "faron_lusk",
+    "name": "Faron Lusk",
+    "role": "Dock tally singer",
+    "faction": null
+   },
+   {
+    "id": "wenna_slip",
+    "name": "Wenna Slip",
+    "role": "Bunk curtain maker",
+    "faction": null
+   },
+   {
+    "id": "gerrit_pool",
+    "name": "Gerrit Pool",
+    "role": "Bilge perfumer",
+    "faction": null
+   },
+   {
+    "id": "iris_jut",
+    "name": "Iris Jut",
+    "role": "Anchor rubbings seller",
+    "faction": null
+   },
+   {
+    "id": "viko_plank",
+    "name": "Viko Plank",
+    "role": "Gangway carpenter",
+    "faction": null
+   },
+   {
+    "id": "enna_hake",
+    "name": "Enna Hake",
+    "role": "Quayside midwife",
+    "faction": null
+   },
+   {
+    "id": "solvi_reel",
+    "name": "Solvi Reel",
+    "role": "Lift cable splicer",
+    "faction": null
+   }
+  ],
+  "enemies": [
+   {
+    "id": "rope_rat_kinglet",
+    "name": "Rope Rat Kinglet"
+   },
+   {
+    "id": "ballast_brawler",
+    "name": "Ballast Brawler"
+   },
+   {
+    "id": "docklamp_mosquito",
+    "name": "Docklamp Mosquito"
+   },
+   {
+    "id": "chainclaw_lobster",
+    "name": "Chainclaw Lobster"
+   },
+   {
+    "id": "coil_sail_adder",
+    "name": "Coil Sail Adder"
+   },
+   {
+    "id": "bilge_glutton",
+    "name": "Bilge Glutton"
+   },
+   {
+    "id": "slipway_gull",
+    "name": "Slipway Gull"
+   },
+   {
+    "id": "pulley_widow",
+    "name": "Pulley Widow"
+   },
+   {
+    "id": "foghorn_wailer",
+    "name": "Foghorn Wailer"
+   },
+   {
+    "id": "hull_rasp",
+    "name": "Hull Rasp"
+   }
+  ]
+ },
+ "rime-lantern": {
+  "title": "Rime Lantern Coast",
+  "factions": [
+   "rime_watch"
+  ],
+  "canonRegions": [
+   "Veil Coast Frontier"
+  ],
+  "people": [
+   {
+    "id": "brina_shoal",
+    "name": "Brina Shoal",
+    "role": "Shell button driller",
+    "faction": null
+   },
+   {
+    "id": "tomis_reef",
+    "name": "Tomis Reef",
+    "role": "Kelp paper maker",
+    "faction": null
+   },
+   {
+    "id": "sae_dune",
+    "name": "Sae Dune",
+    "role": "Shingle listener",
+    "faction": null
+   },
+   {
+    "id": "orrel_lash",
+    "name": "Orrel Lash",
+    "role": "Crab pot mender",
+    "faction": null
+   },
+   {
+    "id": "hetty_greyfin",
+    "name": "Hetty Greyfin",
+    "role": "Tide baker",
+    "faction": null
+   },
+   {
+    "id": "faye_lorn",
+    "name": "Faye Lorn",
+    "role": "Shore chart seller",
+    "faction": null
+   },
+   {
+    "id": "aden_gull",
+    "name": "Aden Gull",
+    "role": "Rope waxer",
+    "faction": null
+   },
+   {
+    "id": "marnie_bale",
+    "name": "Marnie Bale",
+    "role": "Sail salvager",
+    "faction": null
+   },
+   {
+    "id": "kito_varn",
+    "name": "Kito Varn",
+    "role": "Fog mirror cleaner",
+    "faction": null
+   },
+   {
+    "id": "vaila_dray",
+    "name": "Vaila Dray",
+    "role": "Beach glass grader",
+    "faction": null
+   }
+  ],
+  "enemies": [
+   {
+    "id": "spur_shell_hound",
+    "name": "Spur Shell Hound"
+   },
+   {
+    "id": "tide_tassel",
+    "name": "Tide Tassel"
+   },
+   {
+    "id": "keel_cat",
+    "name": "Keel Cat"
+   },
+   {
+    "id": "shoreline_auger",
+    "name": "Shoreline Auger"
+   },
+   {
+    "id": "paddlejaw_diver",
+    "name": "Paddlejaw Diver"
+   },
+   {
+    "id": "kelp_cloak_crane",
+    "name": "Kelp Cloak Crane"
+   },
+   {
+    "id": "shingle_snatcher",
+    "name": "Shingle Snatcher"
+   },
+   {
+    "id": "rip_current_eel",
+    "name": "Rip Current Eel"
+   },
+   {
+    "id": "brineglass_limpet",
+    "name": "Brineglass Limpet"
+   },
+   {
+    "id": "surf_scraper",
+    "name": "Surf Scraper"
+   }
+  ]
+ },
+ "hollow-abbey": {
+  "title": "Hollow Abbey",
+  "factions": [
+   "exact_word"
+  ],
+  "canonRegions": [
+   "Hollow Abbey"
+  ],
+  "people": [
+   {
+    "id": "dell_oriel",
+    "name": "Dell Oriel",
+    "role": "Page dryer",
+    "faction": null
+   },
+   {
+    "id": "runa_folden",
+    "name": "Runa Folden",
+    "role": "Candle-end gatherer",
+    "faction": null
+   },
+   {
+    "id": "ivo_nesset",
+    "name": "Ivo Nesset",
+    "role": "Organ tuner",
+    "faction": null
+   },
+   {
+    "id": "gwena_moss",
+    "name": "Gwena Moss",
+    "role": "Courtyard herbalist",
+    "faction": null
+   },
+   {
+    "id": "pal_aster",
+    "name": "Pal Aster",
+    "role": "Bench joiner",
+    "faction": null
+   },
+   {
+    "id": "sel_ard",
+    "name": "Sel Ard",
+    "role": "Roof slate sorter",
+    "faction": null
+   },
+   {
+    "id": "taney_bell",
+    "name": "Taney Bell",
+    "role": "Curtain darnster",
+    "faction": null
+   },
+   {
+    "id": "rem_vell",
+    "name": "Rem Vell",
+    "role": "Map illuminator",
+    "faction": null
+   },
+   {
+    "id": "ysol_knot",
+    "name": "Ysol Knot",
+    "role": "Bell-rope tester",
+    "faction": null
+   },
+   {
+    "id": "dara_quin",
+    "name": "Dara Quin",
+    "role": "Name restorer",
+    "faction": null
+   }
+  ],
+  "enemies": [
+   {
+    "id": "margin_nibbler",
+    "name": "Margin Nibbler"
+   },
+   {
+    "id": "chapel_echo",
+    "name": "Chapel Echo"
+   },
+   {
+    "id": "organ_pipe_viper",
+    "name": "Organ Pipe Viper"
+   },
+   {
+    "id": "vault_waxwing",
+    "name": "Vault Waxwing"
+   },
+   {
+    "id": "vellum_spinner",
+    "name": "Vellum Spinner"
+   },
+   {
+    "id": "cloister_burrower",
+    "name": "Cloister Burrower"
+   },
+   {
+    "id": "bell_dust_bat",
+    "name": "Bell Dust Bat"
+   },
+   {
+    "id": "folio_stalker",
+    "name": "Folio Stalker"
+   },
+   {
+    "id": "pew_rail_ram",
+    "name": "Pew Rail Ram"
+   },
+   {
+    "id": "chantry_threadworm",
+    "name": "Chantry Threadworm"
+   }
+  ]
+ },
+ "cinderward": {
+  "title": "Cinderward",
+  "factions": [
+   "cinder_compact",
+   "brass_ward"
+  ],
+  "canonRegions": [
+   "Cinderward"
+  ],
+  "people": [
+   {
+    "id": "eska_rill",
+    "name": "Eska Rill",
+    "role": "Kiln glazer",
+    "faction": null
+   },
+   {
+    "id": "cor_rindle",
+    "name": "Cor Rindle",
+    "role": "Glass sweeper",
+    "faction": null
+   },
+   {
+    "id": "tova_lye",
+    "name": "Tova Lye",
+    "role": "Soap maker",
+    "faction": null
+   },
+   {
+    "id": "inder_clay",
+    "name": "Inder Clay",
+    "role": "Crucible patcher",
+    "faction": null
+   },
+   {
+    "id": "anis_bask",
+    "name": "Anis Bask",
+    "role": "Tile painter",
+    "faction": null
+   },
+   {
+    "id": "odo_spur",
+    "name": "Odo Spur",
+    "role": "Rail greaser",
+    "faction": null
+   },
+   {
+    "id": "zera_wicklow",
+    "name": "Zera Wicklow",
+    "role": "Soot ink mixer",
+    "faction": null
+   },
+   {
+    "id": "hett_sorn",
+    "name": "Hett Sorn",
+    "role": "Mould splitter",
+    "faction": null
+   },
+   {
+    "id": "nima_cinder",
+    "name": "Nima Cinder",
+    "role": "Cool-room steward",
+    "faction": null
+   },
+   {
+    "id": "keir_cobb",
+    "name": "Keir Cobb",
+    "role": "Ember porter",
+    "faction": null
+   }
+  ],
+  "enemies": [
+   {
+    "id": "scoria_mauler",
+    "name": "Scoria Mauler"
+   },
+   {
+    "id": "flue_siphon",
+    "name": "Flue Siphon"
+   },
+   {
+    "id": "slag_tapper",
+    "name": "Slag Tapper"
+   },
+   {
+    "id": "kilnwhistle_runner",
+    "name": "Kilnwhistle Runner"
+   },
+   {
+    "id": "glaze_needle",
+    "name": "Glaze Needle"
+   },
+   {
+    "id": "frit_skimmer",
+    "name": "Frit Skimmer"
+   },
+   {
+    "id": "ash_ladle_golem",
+    "name": "Ash Ladle Golem"
+   },
+   {
+    "id": "crucible_scuttler",
+    "name": "Crucible Scuttler"
+   },
+   {
+    "id": "cinder_sieve_worm",
+    "name": "Cinder Sieve Worm"
+   },
+   {
+    "id": "ventwing_rook",
+    "name": "Ventwing Rook"
+   }
+  ]
+ },
+ "washhouse-row": {
+  "title": "Washhouse Row",
+  "factions": [
+   "the_afterward"
+  ],
+  "canonRegions": [
+   "Hearthmere Underways"
+  ],
+  "people": [
+   {
+    "id": "damar_root",
+    "name": "Damar Root",
+    "role": "Drain tile finder",
+    "faction": null
+   },
+   {
+    "id": "pia_loam",
+    "name": "Pia Loam",
+    "role": "Mushroom cave cook",
+    "faction": null
+   },
+   {
+    "id": "elior_thimble",
+    "name": "Elior Thimble",
+    "role": "Grate pin maker",
+    "faction": null
+   },
+   {
+    "id": "juna_hem",
+    "name": "Juna Hem",
+    "role": "Water-mark reader",
+    "faction": null
+   },
+   {
+    "id": "fira_clove",
+    "name": "Fira Clove",
+    "role": "Cellar cat minder",
+    "faction": null
+   },
+   {
+    "id": "otto_lint",
+    "name": "Otto Lint",
+    "role": "Brick seam listener",
+    "faction": null
+   },
+   {
+    "id": "lissi_dell",
+    "name": "Lissi Dell",
+    "role": "Stair lamp painter",
+    "faction": null
+   },
+   {
+    "id": "rolm_thaw",
+    "name": "Rolm Thaw",
+    "role": "Ice cellar porter",
+    "faction": null
+   },
+   {
+    "id": "evan_truss",
+    "name": "Evan Truss",
+    "role": "Beam inspector",
+    "faction": null
+   },
+   {
+    "id": "neve_wren",
+    "name": "Neve Wren",
+    "role": "Tunnel ribbon marker",
+    "faction": null
+   }
+  ],
+  "enemies": [
+   {
+    "id": "grate_shadow",
+    "name": "Grate Shadow"
+   },
+   {
+    "id": "copper_pipe_crawler",
+    "name": "Copper Pipe Crawler"
+   },
+   {
+    "id": "mortar_slug",
+    "name": "Mortar Slug"
+   },
+   {
+    "id": "sump_jaw",
+    "name": "Sump Jaw"
+   },
+   {
+    "id": "mildew_lantern",
+    "name": "Mildew Lantern"
+   },
+   {
+    "id": "threadbare_mouser",
+    "name": "Threadbare Mouser"
+   },
+   {
+    "id": "slate_vein_skitter",
+    "name": "Slate Vein Skitter"
+   },
+   {
+    "id": "understep_flitter",
+    "name": "Understep Flitter"
+   },
+   {
+    "id": "brick_dust_borer",
+    "name": "Brick Dust Borer"
+   },
+   {
+    "id": "floodchain_haunt",
+    "name": "Floodchain Haunt"
+   }
+  ]
+ },
+ "rushlight-fen": {
+  "title": "Rushlight Fen",
+  "factions": [
+   "fen_post"
+  ],
+  "canonRegions": [
+   "Warden Reed"
+  ],
+  "people": [],
+  "enemies": []
+ },
+ "sluice-chapel": {
+  "title": "Sluice Chapel",
+  "factions": [
+   "lock_brethren"
+  ],
+  "canonRegions": [
+   "Sluice Chapel"
+  ],
+  "people": [],
+  "enemies": []
+ },
+ "anchor-field": {
+  "title": "Anchor Field",
+  "factions": [
+   "chain_divers"
+  ],
+  "canonRegions": [
+   "Anchor Field"
+  ],
+  "people": [],
+  "enemies": []
+ },
+ "pale-measure": {
+  "title": "Pale Measure",
+  "factions": [
+   "lucent_synod",
+   "pale_assize"
+  ],
+  "canonRegions": [
+   "Pale Measure"
+  ],
+  "people": [],
+  "enemies": []
+ },
+ "_unplaced": {
+  "factions": [
+   "ember_ledger",
+   "bell_wardens",
+   "league_of_remaining_hands",
+   "root_choir",
+   "ash_porters"
+  ],
+  "people": 10,
+  "enemies": [
+   "cinder_snout",
+   "shutter_gnawer",
+   "hearth_draft",
+   "bread_mite_swarm",
+   "rooftile_lurker",
+   "chimney_kite",
+   "tinder_prowler",
+   "pump_leech",
+   "sootpot_brute",
+   "tallow_flutter"
+  ],
+  "note": "Hearthmere (ember_ledger, bell_wardens, league_of_remaining_hands, its 10 people and 10 enemies), Rootshade (root_choir) and Ember Gate (ash_porters) have no walk region yet."
+ },
+ "cairnmarket": {
+  "title": "Cairnmarket",
+  "factions": [
+   "penny_mourners"
+  ],
+  "canonRegions": [
+   "Cairnmarket"
+  ],
+  "people": [],
+  "enemies": []
+ }
+}
