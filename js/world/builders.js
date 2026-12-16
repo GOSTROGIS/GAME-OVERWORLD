@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=52';
+} from './surfaces.js?v=53';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1868,6 +1868,33 @@ const ORNAMENT_KINDS = {
     const g = roundedBox(0.07, 0.11, 0.02, 0.006); g.translate(-0.05, 0, 0.55); parts.push(g);
     const h = roundedBox(0.07, 0.11, 0.02, 0.006); h.translate(0.05, 0, 0.55); parts.push(h);
     return [merge(parts), surfaceMaterial('mud', { vertexColors: false })];
+  },
+  // The Choir Beneath the Roots: a listening bowl on each ridge, a
+  // fringe of hanging roots under each gable.
+  ridge_bowl: () => {
+    const p = softCylinder(0.02, 0.02, 0.2, 6, 0.004); p.translate(0, 0.1, 0);
+    const b = new THREE.SphereGeometry(0.11, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); b.translate(0, 0.3, 0);
+    return [merge([p, b]), surfaceMaterial('tarnished_brass', { vertexColors: false })];
+  },
+  gable_roots: () => {
+    const parts = [];
+    for (let k = 0; k < 6; k++) {
+      const len = 0.18 + ((k * 7) % 5) * 0.05;
+      const r = softCylinder(0.008, 0.012, len, 5, 0.002); r.translate(-0.15 + k * 0.06, -len / 2, 0.54); parts.push(r);
+    }
+    return [merge(parts), surfaceMaterial('rotting_wood', { vertexColors: false })];
+  },
+  // The Porters of the Ember Gate: an ash basket on each ridge, a
+  // story notch-board on each gable (one notch for every story paid).
+  ridge_basket: () => {
+    const b = softCylinder(0.1, 0.08, 0.12, 10, 0.006); b.translate(0, 0.08, 0);
+    return [b, surfaceMaterial('thatch', { vertexColors: false })];
+  },
+  notch_board: () => {
+    const parts = [];
+    const bd = roundedBox(0.3, 0.12, 0.02, 0.004); bd.translate(0, 0, 0.53); parts.push(bd);
+    for (let k = 0; k < 6; k++) { const n = roundedBox(0.012, 0.08, 0.012, 0.002); n.translate(-0.12 + k * 0.048, 0, 0.545); parts.push(n); }
+    return [merge(parts), surfaceMaterial('kiln_black_brick', { vertexColors: false })];
   },
 };
 function buildOrnaments(orn) {

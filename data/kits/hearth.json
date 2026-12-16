@@ -93,7 +93,7 @@
         { "shape": "cyl", "size": [0.14, 0.03, 0.14], "at": [-0.24, 0.86, -0.1], "surface": "tarnished_brass" },
         { "shape": "cyl", "size": [0.14, 0.03, 0.14], "at": [-0.06, 0.86, -0.1], "surface": "tarnished_brass" },
         { "shape": "cyl", "size": [0.14, 0.03, 0.14], "at": [0.12, 0.86, -0.1], "surface": "tarnished_brass" },
-        { "shape": "box", "size": [0.3, 0.2, 0.3], "at": [0.5, 0.95, 0.1], "surface": "kiln_black_brick" },
+        { "shape": "box", "size": [0.3, 0.2, 0.3], "at": [0.5, 0.95, 0.1], "surface": "blackened_metal" },
         { "shape": "box", "size": [0.12, 0.12, 0.12], "at": [0.5, 1.11, 0.1], "surface": "ember_seam" },
         { "shape": "box", "size": [0.5, 0.06, 0.35], "at": [0, 0.88, 0.2], "surface": "blackened_metal" }
       ]
@@ -265,11 +265,11 @@
         { "shape": "box", "size": [0.16, 2.3, 0.16], "at": [0, 1.45, 0], "surface": "rust_streak_iron" },
         { "shape": "box", "size": [0.9, 0.08, 0.2], "at": [0, 2.64, 0], "surface": "rust_streak_iron" },
         { "shape": "box", "size": [0.26, 0.34, 0.26], "at": [-0.3, 2.85, 0], "surface": "ember_seam" },
-        { "shape": "box", "size": [0.06, 0.36, 0.3], "at": [-0.46, 2.86, 0], "surface": "kiln_black_brick" },
-        { "shape": "box", "size": [0.06, 0.36, 0.3], "at": [-0.14, 2.86, 0], "surface": "kiln_black_brick" },
+        { "shape": "box", "size": [0.06, 0.36, 0.3], "at": [-0.46, 2.86, 0], "surface": "blackened_metal" },
+        { "shape": "box", "size": [0.06, 0.36, 0.3], "at": [-0.14, 2.86, 0], "surface": "blackened_metal" },
         { "shape": "box", "size": [0.26, 0.34, 0.26], "at": [0.3, 2.85, 0], "surface": "ember_seam" },
-        { "shape": "box", "size": [0.06, 0.36, 0.3], "at": [0.14, 2.86, 0], "surface": "kiln_black_brick" },
-        { "shape": "box", "size": [0.06, 0.36, 0.3], "at": [0.46, 2.86, 0], "surface": "kiln_black_brick" }
+        { "shape": "box", "size": [0.06, 0.36, 0.3], "at": [0.14, 2.86, 0], "surface": "blackened_metal" },
+        { "shape": "box", "size": [0.06, 0.36, 0.3], "at": [0.46, 2.86, 0], "surface": "blackened_metal" }
       ]
     },
     "glove_table": {
@@ -312,7 +312,7 @@
         { "shape": "box", "size": [0.08, 0.97, 0.08], "at": [-0.6, 0.49, 0.25], "surface": "timber_planks" },
         { "shape": "box", "size": [0.08, 0.97, 0.08], "at": [0.6, 0.49, -0.25], "surface": "timber_planks" },
         { "shape": "box", "size": [0.08, 0.97, 0.08], "at": [0.6, 0.49, 0.25], "surface": "timber_planks" },
-        { "shape": "box", "size": [0.8, 0.14, 0.5], "at": [0, 1.12, 0], "surface": "kiln_black_brick" },
+        { "shape": "box", "size": [0.8, 0.14, 0.5], "at": [0, 1.12, 0], "surface": "blackened_metal" },
         { "shape": "box", "size": [0.7, 0.02, 0.44], "at": [0, 1.2, 0], "surface": "salt_white_stone" },
         { "shape": "box", "size": [0.24, 0.3, 0.24], "at": [0.5, 1.2, -0.1], "surface": "ember_seam" },
         { "shape": "box", "size": [0.4, 0.6, 0.4], "at": [0, 0.3, 0.7], "surface": "timber_planks" }
@@ -386,10 +386,10 @@
         { "shape": "box", "size": [0.06, 2.0, 0.06], "at": [-0.2, 1.2, 0], "surface": "rotting_wood" },
         { "shape": "box", "size": [0.06, 2.0, 0.06], "at": [0.1, 1.2, 0], "surface": "rotting_wood" },
         { "shape": "box", "size": [0.06, 2.0, 0.06], "at": [0.4, 1.2, 0], "surface": "rotting_wood" },
-        { "shape": "dome", "size": [0.36, 0.26, 0.36], "at": [-0.5, 2.2, 0], "surface": "kiln_black_brick" },
-        { "shape": "dome", "size": [0.36, 0.26, 0.36], "at": [-0.2, 2.2, 0], "surface": "kiln_black_brick" },
-        { "shape": "dome", "size": [0.36, 0.26, 0.36], "at": [0.1, 2.2, 0], "surface": "kiln_black_brick" },
-        { "shape": "dome", "size": [0.36, 0.26, 0.36], "at": [0.4, 2.2, 0], "surface": "kiln_black_brick" },
+        { "shape": "dome", "size": [0.36, 0.26, 0.36], "at": [-0.5, 2.2, 0], "surface": "blackened_metal" },
+        { "shape": "dome", "size": [0.36, 0.26, 0.36], "at": [-0.2, 2.2, 0], "surface": "blackened_metal" },
+        { "shape": "dome", "size": [0.36, 0.26, 0.36], "at": [0.1, 2.2, 0], "surface": "blackened_metal" },
+        { "shape": "dome", "size": [0.36, 0.26, 0.36], "at": [0.4, 2.2, 0], "surface": "blackened_metal" },
         { "shape": "dome", "size": [0.6, 0.5, 0.5], "at": [0.7, 0.2, 0.05], "surface": "mud" }
       ]
     },
@@ -470,9 +470,9 @@
       "w": 2.6, "d": 1.0, "h": 1.6, "collider": "footprint",
       "parts": [
         { "shape": "box", "size": [2.0, 0.15, 1.0], "at": [0, 0.07, 0], "surface": "timber_planks" },
-        { "shape": "dome", "size": [0.6, 0.6, 0.5], "at": [-0.65, 0.15, 0], "surface": "kiln_black_brick" },
-        { "shape": "dome", "size": [0.6, 0.6, 0.5], "at": [0, 0.15, 0], "surface": "kiln_black_brick" },
-        { "shape": "dome", "size": [0.6, 0.6, 0.5], "at": [0.65, 0.15, 0], "surface": "kiln_black_brick" },
+        { "shape": "dome", "size": [0.6, 0.6, 0.5], "at": [-0.65, 0.15, 0], "surface": "blackened_metal" },
+        { "shape": "dome", "size": [0.6, 0.6, 0.5], "at": [0, 0.15, 0], "surface": "blackened_metal" },
+        { "shape": "dome", "size": [0.6, 0.6, 0.5], "at": [0.65, 0.15, 0], "surface": "blackened_metal" },
         { "shape": "box", "size": [0.16, 1.6, 0.16], "at": [1.25, 0.8, 0], "surface": "rotting_wood" },
         { "shape": "box", "size": [0.6, 0.4, 0.04], "at": [1.25, 1.4, 0.1], "surface": "salt_white_stone" }
       ]
@@ -517,7 +517,7 @@
       "label": "Cold hearth", "faction": "hearth_kind", "role": "lair",
       "w": 5.0, "d": 4.0, "h": 2.6, "collider": "footprint",
       "parts": [
-        { "shape": "box", "size": [5.0, 0.2, 4.0], "at": [0, 0.1, 0], "surface": "kiln_black_brick" },
+        { "shape": "box", "size": [5.0, 0.2, 4.0], "at": [0, 0.1, 0], "surface": "blackened_metal" },
         { "shape": "box", "size": [3.6, 2.4, 0.8], "at": [0, 1.4, -1.2], "surface": "brick" },
         { "shape": "box", "size": [1.6, 1.2, 0.2], "at": [0, 0.8, -0.72], "surface": "blackened_metal" },
         { "shape": "box", "size": [0.06, 1.0, 0.06], "at": [-0.6, 0.7, -0.55], "surface": "rust_streak_iron" },

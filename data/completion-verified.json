@@ -25,7 +25,9 @@
   "court-common",
   "unclaimed-fields",
   "washhouse-row",
-  "hearthmere"
+  "hearthmere",
+  "rootshade",
+  "ember-gate"
  ],
  "verified": [
   "bitter_guard",
@@ -58,6 +60,8 @@
   "the_afterward",
   "ember_ledger",
   "bell_wardens",
-  "league_of_remaining_hands"
+  "league_of_remaining_hands",
+  "root_choir",
+  "ash_porters"
  ]
 }

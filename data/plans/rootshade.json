@@ -1,0 +1,111 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "roots",
+    "steampunk"
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4,
+  "quarters": [
+    {
+      "faction": "root_choir",
+      "name": "The Lift Head",
+      "radius": 300,
+      "anchors": [
+        {
+          "t": "historic",
+          "k": "gallery",
+          "point": true,
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        }
+      ],
+      "hero": "root_lift_head",
+      "recipe": [
+        [
+          "listening_bowl",
+          6,
+          "hero",
+          14,
+          24,
+          "hero"
+        ],
+        [
+          "listening_bowl",
+          10,
+          "hero",
+          28,
+          220,
+          "road"
+        ],
+        [
+          "pear_bed",
+          3,
+          "hero",
+          18,
+          90,
+          "road"
+        ],
+        [
+          "graft_bench",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "brannoc_graft"
+          }
+        ],
+        [
+          "pear_bed",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "ysmay_pearwell"
+          }
+        ],
+        [
+          "fruit_stall",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "corrin_blind"
+          }
+        ],
+        [
+          "lift_winch",
+          1,
+          "hero",
+          12,
+          40,
+          "road",
+          {
+            "worker": "hale_winder"
+          }
+        ],
+        [
+          "song_bowls",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "merewen_hush"
+          }
+        ]
+      ]
+    }
+  ]
+}

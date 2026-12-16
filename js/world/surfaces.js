@@ -958,6 +958,16 @@ export const FACTION_STYLE = {
     ridge: ['twin_lamp'], gable: ['glove_plate'],
     growth: { sedge: [[0.40, 0.44, 0.32], [0.36, 0.40, 0.30], [0.44, 0.48, 0.36]],
       mix: [0.03, 0.05, 0.05, 0.09, 0.07], rings: 0.02, deadFireweed: false } },
+  root_choir: { pool: [['rotting_wood', 0.45], ['moss_stone', 0.75], ['timber_planks', 1.0]],
+    accent: 'mud', accentP: 0.08, roof: null,
+    ridge: ['ridge_bowl'], gable: ['gable_roots'],
+    growth: { sedge: [[0.34, 0.46, 0.30], [0.30, 0.42, 0.26], [0.38, 0.50, 0.32]],
+      mix: [0.06, 0.06, 0.07, 0.12, 0.08], rings: 0.04, deadFireweed: false } },
+  ash_porters: { pool: [['kiln_black_brick', 0.35], ['brick', 0.7], ['rotting_wood', 1.0]],
+    accent: 'ember_brick', accentP: 0.07, roof: null,
+    ridge: ['ridge_basket'], gable: ['notch_board'],
+    growth: { sedge: [[0.46, 0.46, 0.38], [0.42, 0.42, 0.34], [0.50, 0.50, 0.42]],
+      mix: [0.02, 0.04, 0.04, 0.07, 0.05], rings: 0.02, deadFireweed: true } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

@@ -27,7 +27,7 @@ import math
 from kitgen import box, cyl, part, piece, write_kit
 
 ROLL, BELL, LEAGUE, WILD = 'ember_ledger', 'bell_wardens', 'league_of_remaining_hands', 'hearth_kind'
-BRICK, PLASTER, BOARD, SOOT = 'brick', 'dilapidated_plaster', 'rotting_wood', 'kiln_black_brick'
+BRICK, PLASTER, BOARD, SOOT = 'brick', 'dilapidated_plaster', 'rotting_wood', 'blackened_metal'
 IRON, BRASS, CHALK, PLANK = 'rust_streak_iron', 'tarnished_brass', 'salt_white_stone', 'timber_planks'
 STONE, LAMP, WATER, DIRT = 'worn_stone', 'ember_seam', 'cold_seam', 'ash_dirt'
 ROOF, BEAM, THATCH, MUD, CLOTH = 'broken_roof', 'timber_beam', 'thatch', 'mud', 'banner'

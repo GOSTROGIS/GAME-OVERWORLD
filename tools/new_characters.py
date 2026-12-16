@@ -545,6 +545,59 @@ PEOPLE['league_of_remaining_hands'] = [
 ]
 
 
+DISTRICTS['root_choir'] = ('Rootshade', 'rootshade', 'The Choir Beneath the Roots',
+                          'Beneath Rootshade a garden grows upside down. The harvesters sing into the hanging roots '
+                          'to find which fruits have ripened in the dark.')
+DISTRICTS['ash_porters'] = ('Ember Gate', 'ember-gate', 'Porters of the Ember Gate',
+                           'A porter carries an injured worker through the gate in a basket of cool ash. The fee is '
+                           'one story told to the crew on the way.')
+
+PEOPLE['root_choir'] = [
+    ('brannoc_graft', 'Brannoc Graft', 'Graft nurse', 'graft_bench',
+     'stooped and gentle, a grafting knife on a thong, raffia ties looped over one wrist, soil under every nail',
+     'Joins new wood to the hanging stock by touch alone, and talks to each graft as he binds it.',
+     'bent over the bench, binding a graft with raffia'),
+    ('ysmay_pearwell', 'Ysmay Pearwell', 'Dark-pear grower', 'pear_bed',
+     'a broad straw hat she never needs below, a sack apron, eyes pale from years in the dark',
+     'Raises pear stock in the beds above before it goes down, and swears the fruit below knows her by her step.',
+     'kneeling at the bed, testing a pear with her thumb'),
+    ('corrin_blind', 'Corrin Blind', 'Blind fruit buyer', 'fruit_stall',
+     'a cloth tied over both eyes by choice, a long coat with deep pockets, a purse of small coins on a cord',
+     'Buys the dark fruit sight unseen by its sound in the bowl, and will not buy any fruit that has spoken a name.',
+     'holding a fruit to his ear behind the stall'),
+    ('hale_winder', 'Hale Winder', 'Lift operator', 'lift_winch',
+     'thick-armed, a leather cap, chain grease to the elbows, a brass whistle on a cord',
+     'Winds the harvesters down and up again, and counts the songs coming up the shaft to know everyone is still singing.',
+     'both hands on the winch handle, listening down the shaft'),
+    ('merewen_hush', 'Merewen Hush', 'Choir mistress', 'song_bowls',
+     'a long dark shawl, a tuning bowl tucked into her sash, rings of root-stain round her fingers',
+     'Teaches the harvesters which note to sing for which fruit, and has stopped teaching the note the roots answer with.',
+     'striking a bowl and holding it near her ear'),
+]
+PEOPLE['ash_porters'] = [
+    ('tobiah_carrow', 'Tobiah Carrow', 'Basket weaver', 'weaving_frame',
+     'sun-browned and wiry, willow rods tucked behind both ears, a leather thumb guard, grey ash on the knees',
+     'Weaves the long carrying baskets, and weaves a story knot into each rim for the first patient it will carry.',
+     'at the frame, working a willow rod through the weave'),
+    ('dellah_cool', 'Dellah Cool', 'Basket liner', 'lining_bench',
+     'a canvas smock grey with ash, a wide scoop at the belt, a cloth over mouth and nose',
+     'Lines each basket with ash cooled exactly right, and can tell by the hand whether a bed will soothe or burn.',
+     'smoothing ash into a basket with the flat of her hand'),
+    ('ivo_gatewright', 'Ivo Gatewright', 'Toll collector', 'toll_booth',
+     'a heavy coat with brass toll tokens sewn down the lapels, a ledger slate, a voice worn hoarse',
+     'Collects the gate\'s one fee, a story, and writes down only the first line of each so no story is told twice.',
+     'leaning from the booth window, slate in hand'),
+    ('sorrel_grade', 'Sorrel Grade', 'Ash grader', 'ash_sieve',
+     'goggles of smoked glass pushed up, a sieve paddle, forearms dusted to a dull silver',
+     'Grades the ash fine, coarse and hot before it reaches the baskets, and keeps the hot grade for the Vigil.',
+     'shaking the sieve over the frame'),
+    ('ahren_lowe', 'Ahren Lowe', 'Gate midwife', 'midwife_cot',
+     'a clean apron over an ash-grey dress, a lantern on a hook at the hip, calm hands',
+     'Delivers the children born in the gate passage, and is the one porters send for when a basket comes back speaking.',
+     'kneeling by the cot, adjusting the lantern'),
+]
+
+
 RIG = ("Root, Spine, Head, Thigh.-1, Shin.-1, Foot.-1, Thigh.1, Shin.1, Foot.1, "
        "Arm.-1, Forearm.-1, Hand.-1, Arm.1, Forearm.1, Hand.1")
 

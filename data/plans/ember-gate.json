@@ -1,0 +1,110 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "ashgate",
+    "steampunk"
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4,
+  "quarters": [
+    {
+      "faction": "ash_porters",
+      "name": "The Ember Gate",
+      "radius": 300,
+      "anchors": [
+        {
+          "t": "historic",
+          "k": "historic-environment",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        }
+      ],
+      "hero": "ember_gate",
+      "recipe": [
+        [
+          "ash_basket",
+          6,
+          "hero",
+          14,
+          24,
+          "hero"
+        ],
+        [
+          "ash_basket",
+          10,
+          "hero",
+          28,
+          220,
+          "road"
+        ],
+        [
+          "brick_hods",
+          2,
+          "hero",
+          20,
+          140,
+          "road"
+        ],
+        [
+          "weaving_frame",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "tobiah_carrow"
+          }
+        ],
+        [
+          "lining_bench",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "dellah_cool"
+          }
+        ],
+        [
+          "toll_booth",
+          1,
+          "hero",
+          14,
+          60,
+          "road",
+          {
+            "worker": "ivo_gatewright"
+          }
+        ],
+        [
+          "ash_sieve",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "sorrel_grade"
+          }
+        ],
+        [
+          "midwife_cot",
+          1,
+          "hero",
+          20,
+          150,
+          "road",
+          {
+            "worker": "ahren_lowe"
+          }
+        ]
+      ]
+    }
+  ]
+}
