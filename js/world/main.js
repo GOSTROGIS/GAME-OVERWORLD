@@ -9,7 +9,7 @@ import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
-import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
+import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=7';
 import * as B from './builders.js?v=71';
 import { initTextures, updateWater, textureStatus, flickerGlow,
          NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=33';

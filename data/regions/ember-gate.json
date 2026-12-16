@@ -1,0 +1,56 @@
+{
+ "region": "ember-gate",
+ "title": "Ember Gate — head of Howe Sound",
+ "bbox": [
+  49.615,
+  -123.32,
+  49.805,
+  -123.03
+ ],
+ "origin": {
+  "lat": 49.626392,
+  "lon": -123.206005
+ },
+ "settlements": [
+  {
+   "name": "Britannia Beach",
+   "lat": 49.626392,
+   "lon": -123.206005,
+   "inworld": "Ember Gate"
+  },
+  {
+   "name": "Squamish",
+   "lat": 49.6980743,
+   "lon": -123.155861,
+   "inworld": "Hearthmere"
+  },
+  {
+   "name": "Brackendale",
+   "lat": 49.766667,
+   "lon": -123.15,
+   "inworld": "Rootshade"
+  }
+ ],
+ "respect": "Sḵwx̱wú7mesh Úxwumixw (Squamish Nation) territory; geography and built form are skeleton only, inhabitants and names original.",
+ "counts": {
+  "buildings": 7373,
+  "roads": 4148,
+  "waterPolygons": 172,
+  "waterLines": 2134,
+  "coastline": 28,
+  "forestPolygons": 412
+ },
+ "heightmap": {
+  "grid": 640
+ },
+ "files": {
+  "data/regions/ember-gate-skeleton.json": "59d91af9c1f9946059c2602572939c570e3454eaa99360362c1f663aab12467c",
+  "data/regions/ember-gate-heightmap.json": "5001a0b32ac51c1e2700fad20a31e99776ea7244ffe825f55f19520fe1793af7"
+ },
+ "layers": [
+  {
+   "name": "buildings/roads/water/forest skeleton",
+   "source": "OpenStreetMap (ODbL), re-centred from data/proof-howe-sound.json by tools/derive_howe_regions.py"
+  }
+ ]
+}

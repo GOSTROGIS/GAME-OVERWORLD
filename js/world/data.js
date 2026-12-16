@@ -80,6 +80,17 @@ export const REGIONS = {
   'cinderward': { slug: 'cinderward', title: 'Cinderward',
     tagline: 'Rust on every rail. The hospice bell is iron.', faction: 'Cinderward', playRadius: 3200, trees: 0.4,
     spawn: { x: -203, y: -6, yaw: 2.75 }, waterLevel: 410 },
+  // Head of Howe Sound: three regions re-centred from the proof
+  // skeleton by tools/derive_howe_regions.py.
+  hearthmere: { slug: 'hearthmere', title: 'Hearthmere',
+    tagline: 'Every hearth is counted. Some still answer.', faction: 'Hearthmere', playRadius: 3200, trees: 0.8,
+    spawn: { x: -48, y: 266, yaw: 0.5 }, waterLevel: 0.5 },
+  rootshade: { slug: 'rootshade', title: 'Rootshade',
+    tagline: 'The roots sing under the river flats.', faction: 'Rootshade', playRadius: 3200, trees: 1,
+    spawn: { x: -200, y: -150, yaw: 0.6 }, waterLevel: 0.5 },
+  'ember-gate': { slug: 'ember-gate', title: 'Ember Gate',
+    tagline: 'Ash comes down the mountain in sacks.', faction: 'Ember Gate', playRadius: 3200, trees: 0.8,
+    spawn: { x: 150, y: -50, yaw: 4.7 }, waterLevel: 0.5 },
   // Dense cities (rollout 21-25): chunk packs, not whole skeletons.
   // Spawn = densest residential street, yaw facing the building cone.
   'washhouse-row': { slug: 'washhouse-row', title: 'Washhouse Row',

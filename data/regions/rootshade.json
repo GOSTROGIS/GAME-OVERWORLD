@@ -1,0 +1,56 @@
+{
+ "region": "rootshade",
+ "title": "Rootshade — head of Howe Sound",
+ "bbox": [
+  49.615,
+  -123.32,
+  49.805,
+  -123.03
+ ],
+ "origin": {
+  "lat": 49.766667,
+  "lon": -123.15
+ },
+ "settlements": [
+  {
+   "name": "Britannia Beach",
+   "lat": 49.626392,
+   "lon": -123.206005,
+   "inworld": "Ember Gate"
+  },
+  {
+   "name": "Squamish",
+   "lat": 49.6980743,
+   "lon": -123.155861,
+   "inworld": "Hearthmere"
+  },
+  {
+   "name": "Brackendale",
+   "lat": 49.766667,
+   "lon": -123.15,
+   "inworld": "Rootshade"
+  }
+ ],
+ "respect": "Sḵwx̱wú7mesh Úxwumixw (Squamish Nation) territory; geography and built form are skeleton only, inhabitants and names original.",
+ "counts": {
+  "buildings": 7373,
+  "roads": 4148,
+  "waterPolygons": 172,
+  "waterLines": 2134,
+  "coastline": 28,
+  "forestPolygons": 412
+ },
+ "heightmap": {
+  "grid": 640
+ },
+ "files": {
+  "data/regions/rootshade-skeleton.json": "33b9a3390d000240b51c5e197f3a30fb5267d8e4127bae4d6ebd7a867f5fd0fa",
+  "data/regions/rootshade-heightmap.json": "5001a0b32ac51c1e2700fad20a31e99776ea7244ffe825f55f19520fe1793af7"
+ },
+ "layers": [
+  {
+   "name": "buildings/roads/water/forest skeleton",
+   "source": "OpenStreetMap (ODbL), re-centred from data/proof-howe-sound.json by tools/derive_howe_regions.py"
+  }
+ ]
+}

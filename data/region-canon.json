@@ -1174,15 +1174,89 @@
   "people": [],
   "enemies": []
  },
- "_unplaced": {
+ "cairnmarket": {
+  "title": "Cairnmarket",
+  "factions": [
+   "penny_mourners"
+  ],
+  "canonRegions": [
+   "Cairnmarket"
+  ],
+  "people": [],
+  "enemies": []
+ },
+ "hearthmere": {
+  "title": "Hearthmere",
   "factions": [
    "ember_ledger",
    "bell_wardens",
-   "league_of_remaining_hands",
-   "root_choir",
-   "ash_porters"
+   "league_of_remaining_hands"
   ],
-  "people": 10,
+  "canonRegions": [
+   "Hearthmere"
+  ],
+  "people": [
+   {
+    "id": "alma_tern",
+    "name": "Alma Tern",
+    "role": "Oven mason",
+    "faction": null
+   },
+   {
+    "id": "joss_ell",
+    "name": "Joss Ell",
+    "role": "Window mender",
+    "faction": null
+   },
+   {
+    "id": "mira_croft",
+    "name": "Mira Croft",
+    "role": "Seed lender",
+    "faction": null
+   },
+   {
+    "id": "fenn_kiver",
+    "name": "Fenn Kiver",
+    "role": "Domestic chimney sweep",
+    "faction": null
+   },
+   {
+    "id": "una_dorr",
+    "name": "Una Dorr",
+    "role": "Night baker",
+    "faction": null
+   },
+   {
+    "id": "halric_penn",
+    "name": "Halric Penn",
+    "role": "Letter reader",
+    "faction": null
+   },
+   {
+    "id": "bess_arn",
+    "name": "Bess Arn",
+    "role": "Pump keeper",
+    "faction": null
+   },
+   {
+    "id": "cato_cress",
+    "name": "Cato Cress",
+    "role": "Rag buyer",
+    "faction": null
+   },
+   {
+    "id": "leda_pike",
+    "name": "Leda Pike",
+    "role": "Bird doctor",
+    "faction": null
+   },
+   {
+    "id": "noam_flint",
+    "name": "Noam Flint",
+    "role": "Charcoal seller",
+    "faction": null
+   }
+  ],
   "enemies": [
    "cinder_snout",
    "shutter_gnawer",
@@ -1194,16 +1268,26 @@
    "pump_leech",
    "sootpot_brute",
    "tallow_flutter"
-  ],
-  "note": "Hearthmere (ember_ledger, bell_wardens, league_of_remaining_hands, its 10 people and 10 enemies), Rootshade (root_choir) and Ember Gate (ash_porters) have no walk region yet."
+  ]
  },
- "cairnmarket": {
-  "title": "Cairnmarket",
+ "rootshade": {
+  "title": "Rootshade",
   "factions": [
-   "penny_mourners"
+   "root_choir"
   ],
   "canonRegions": [
-   "Cairnmarket"
+   "Rootshade"
+  ],
+  "people": [],
+  "enemies": []
+ },
+ "ember-gate": {
+  "title": "Ember Gate",
+  "factions": [
+   "ash_porters"
+  ],
+  "canonRegions": [
+   "Ember Gate"
   ],
   "people": [],
   "enemies": []
