@@ -17,11 +17,12 @@
 
 import * as THREE from 'three';
 import earcut from 'earcut';
+import { pointInPolygon } from './collision.js';
 import {
   surfaceMaterial, terrainMaterial, waterMaterial, canopyMaterial,
   lanternMaterial, fallbackTiling, glowMaterial, glowPaneMaterial, clothMaterial,
   softDiscTexture, wireMaterial,
-} from './materials.js?v=25';
+} from './materials.js?v=26';
 import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
@@ -1654,6 +1655,79 @@ export function buildOpeningFrame(ctx) {
 
 // ---- Water (sections 4 + 9): surfaces at the river level ----
 // Planar UV in 26 m tiles for the scrolling normal (materials.js).
+// Ponds and lakes above the river table (Dec 2026). Each one gets
+// its own level from its banks: the lowest bank point, or a little
+// over the middle of its bed when the bed is flat, so the shoreline
+// is where the ground actually rises out of it. Anything at or
+// under the river table is left to the table itself.
+export function planPonds(ctx, polygons) {
+  const out = [];
+  for (const poly of polygons) {
+    if (!poly || poly.length < 3) continue;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    if (x1 - x0 < 4 || y1 - y0 < 4) continue;
+    let bankMin = Infinity;
+    for (let i = 0; i < poly.length; i++) {
+      const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length];
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
+      for (let k = 0; k < n; k++) bankMin = Math.min(bankMin,
+        ctx.heightAt(ax + (bx - ax) * k / n, ay + (by - ay) * k / n));
+    }
+    const inner = [];
+    for (let gx = 0.5; gx < 6; gx++) for (let gy = 0.5; gy < 6; gy++) {
+      const x = x0 + (x1 - x0) * gx / 6, y = y0 + (y1 - y0) * gy / 6;
+      if (pointInPolygon(x, y, poly)) inner.push(ctx.heightAt(x, y));
+    }
+    inner.sort((a, b) => a - b);
+    const bedMid = inner.length ? inner[Math.floor(inner.length / 2)] : bankMin;
+    // Water cannot stand on a hillside: a sloping bed with no bank
+    // holding it in gets no pond (it read as a sheet on the slope).
+    // A flat bed (lake surfaced flat in the elevation data) fills
+    // just over its floor; a real basin fills to its lowest bank.
+    const spread = inner.length ? inner[inner.length - 1] - inner[0] : 99;
+    let level;
+    if (spread < 0.8 && bankMin > bedMid - 0.3) level = bedMid + 0.35;
+    else {
+      level = Math.min(bankMin, bedMid + 1.2);
+      if (level < bedMid + 0.3) continue;
+    }
+    if (level < ctx.waterLevel + 0.5) continue;
+    out.push({ poly, level });
+  }
+  return out;
+}
+export function buildPonds(ctx, polygons, makeMaterial) {
+  const plans = planPonds(ctx, polygons);
+  if (!plans.length) return null;
+  const group = new THREE.Group();
+  for (const { poly: p0, level } of plans) {
+    let poly = p0, signed = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const p = poly[i], q = poly[(i + 1) % poly.length];
+      signed += p[0] * q[1] - q[0] * p[1];
+    }
+    if (signed < 0) poly = [...poly].reverse();
+    // grown 2 m outward: the shoreline comes from the depth fade
+    // where the bank rises, not from the polygon's cut edge
+    let cx = 0, cy = 0; poly.forEach(([x, y]) => { cx += x; cy += y; });
+    cx /= poly.length; cy /= poly.length;
+    const grown = poly.map(([x, y]) => { const d = Math.hypot(x - cx, y - cy) || 1;
+      return [x + (x - cx) / d * 2, y + (y - cy) / d * 2]; });
+    const flat = []; grown.forEach(p => flat.push(p[0], p[1]));
+    const tris = earcut(flat);
+    const pos = []; grown.forEach(([x, y]) => pos.push(x, level, -y));
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(tris);
+    const m = new THREE.Mesh(g, makeMaterial(level - ctx.waterLevel));
+    m.renderOrder = 3;
+    m.userData.surface = 'water:pond';
+    group.add(m);
+  }
+  return group;
+}
+
 export function buildWater(ctx, polygons, lines) {
   const pos = [], uv = [], idx = [];
   let vi = 0;
@@ -1915,13 +1989,19 @@ export function buildUtilities(ctx, lines, points) {
       const a = l.p[i], b = l.p[i + 1];
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (len > 900 || len < 2) continue;
-      const steps = Math.max(2, Math.min(10, Math.ceil(len / 16)));
+      // 6 m samples, each lifted over the highest ground around it:
+      // 16 m+ chords cut into crests and the wire lay on the hill.
+      const steps = Math.max(2, Math.min(150, Math.ceil(len / 6)));
       const sag = Math.min(2.6, len * 0.045);
       let prev = null;
       for (let s = 0; s <= steps; s++) {
         const f = s / steps;
         const x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
-        const h = groundY([x, y]) + lift - Math.sin(Math.PI * f) * sag;
+        const hs = 0.5 / steps;
+        const gMax = Math.max(groundY([x, y]),
+          groundY([a[0] + (b[0] - a[0]) * Math.max(0, f - hs), a[1] + (b[1] - a[1]) * Math.max(0, f - hs)]),
+          groundY([a[0] + (b[0] - a[0]) * Math.min(1, f + hs), a[1] + (b[1] - a[1]) * Math.min(1, f + hs)]));
+        const h = gMax + lift - Math.sin(Math.PI * f) * sag;
         if (prev) spanLines[l.t].push(prev[0], prev[1], prev[2], x, h, -y);
         prev = [x, h, -y];
       }

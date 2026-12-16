@@ -10,9 +10,9 @@ import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
-import * as B from './builders.js?v=31';
+import * as B from './builders.js?v=34';
 import { initTextures, updateWater, textureStatus, flickerGlow,
-         NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial } from './materials.js?v=25';
+         NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=26';
 import { buildLife } from './life.js?v=16';
 import { buildSky } from './sky.js?v=1';
 import { createPost } from './post.js?v=2';
@@ -394,7 +394,8 @@ async function boot() {
       // Water is the one water table below (it shows wherever the
       // ground dips under the river level). Polygon meshes stay off:
       // they left gaps in rivers and drew hill ponds under the ground.
-      void LOD.water;
+      // Ponds above the river get their own level (planPonds).
+      add(B.buildPonds(ctx, buckets.waterPolys.get(k) || [], pondMaterial), LOD.water);
       add(B.buildForest(ctx, buckets.forest.get(k) || []), LOD.forest);
       add(B.buildUtilities(ctx, buckets.utilLines.get(k) || [],
         buckets.utilPoints.get(k) || []), LOD.utilities);

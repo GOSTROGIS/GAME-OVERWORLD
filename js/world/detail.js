@@ -15,7 +15,7 @@
 // the trees stand, fences and curbs along real road segments.
 
 import * as THREE from 'three';
-import { surfaceMaterial, softDiscTexture, addSway as sway } from './materials.js?v=25';
+import { surfaceMaterial, softDiscTexture, addSway as sway } from './materials.js?v=26';
 import { hash2, patchNoise } from './surfaces.js?v=19';
 
 const NEAR_R = 64, MID_R = 160, CELL = 4, MID_CELL = 8;

@@ -565,8 +565,22 @@ const waterUniforms = {
 };
 export function waterMaterial() {
   if (waterMat) return waterMat;
-  waterMat = new THREE.ShaderMaterial({
-    uniforms: waterUniforms, transparent: true, depthWrite: false,
+  waterMat = makeWater({ ...waterUniforms, uLevelOff: { value: 0 } });
+  (waterMat.userData ??= {}).surface = 'water';
+  return waterMat;
+}
+// A pond standing above the river: the same water, its surface
+// levelOff metres above the river table, so the baked depth is
+// read against its own level. Uniforms other than the level are
+// shared objects, so time and sun move every pond with the river.
+export function pondMaterial(levelOff) {
+  const m = makeWater({ ...waterUniforms, uLevelOff: { value: levelOff } });
+  (m.userData ??= {}).surface = 'water';
+  return m;
+}
+function makeWater(uniforms) {
+  return new THREE.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false,
     vertexShader: /* glsl */`
       varying vec3 vW;
       void main() {
@@ -575,7 +589,7 @@ export function waterMaterial() {
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */`
-      uniform float uTime, uHasHeight, uWaterLevel, uFogDensity;
+      uniform float uTime, uHasHeight, uWaterLevel, uFogDensity, uLevelOff;
       uniform sampler2D uHeight;
       uniform vec4 uHBounds;
       uniform vec3 uSunDir, uShallow, uDeep, uFoam, uHorizon, uZenith, uSunColor, uFogColor;
@@ -630,7 +644,7 @@ export function waterMaterial() {
           vec2 uv = vec2((p.x - uHBounds.x) / (uHBounds.z - uHBounds.x),
                          (-p.y - uHBounds.y) / (uHBounds.w - uHBounds.y));
           depth = all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)))
-            ? -groundRel(uv) : -1.0;   // outside the baked square: dry
+            ? uLevelOff - groundRel(uv) : -1.0;   // outside the baked square: dry
         }
         // Meander the waterline: terrain triangles are flat, so the
         // raw shore is a straight cut. Noise shifts the shallows only.
@@ -654,8 +668,6 @@ export function waterMaterial() {
         gl_FragColor = vec4(col, alpha);
       }`,
   });
-  (waterMat.userData ??= {}).surface = 'water';
-  return waterMat;
 }
 // Bake the ground under the play square into a float texture so the
 // water shader knows its depth everywhere.
