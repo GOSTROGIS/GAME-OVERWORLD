@@ -19,12 +19,12 @@ const DEG = Math.PI / 180;
 
 export async function loadQuarters(slug) {
   try {
-    const r = await fetch(`data/quarters/${slug}.json?v=6`);
+    const r = await fetch(`data/quarters/${slug}.json?v=7`);
     if (!r.ok) return null;
     const q = await r.json();
     const pieces = {};
     for (const k of q.kits || ['steampunk']) {
-      const kr = await fetch(`data/kits/${k}.json?v=7`);
+      const kr = await fetch(`data/kits/${k}.json?v=8`);
       if (kr.ok) Object.assign(pieces, (await kr.json()).pieces);
     }
     const design = await fetch('data/faction-design.json?v=2')

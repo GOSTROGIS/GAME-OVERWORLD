@@ -1,0 +1,216 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "fen",
+    "steampunk"
+  ],
+  "quarters": [
+    {
+      "faction": "reed_sisters",
+      "name": "The Drowned Parish",
+      "radius": 340,
+      "anchors": [
+        {
+          "t": "transport",
+          "k": "pier",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "hydro",
+          "k": "natural:water",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "landuse",
+          "k": "residential",
+          "pick": "nearest-spawn"
+        }
+      ],
+      "hero": "fever_house",
+      "recipe": [
+        [
+          "extra_place",
+          8,
+          "hero",
+          14,
+          22,
+          "hero"
+        ],
+        [
+          "extra_place",
+          10,
+          "hero",
+          26,
+          200,
+          "road"
+        ],
+        [
+          "bog_lantern_post",
+          6,
+          "hero",
+          30,
+          180,
+          "road"
+        ],
+        [
+          "eel_smoker",
+          1,
+          "hero",
+          22,
+          110,
+          "road",
+          {
+            "worker": "etta_gorse"
+          }
+        ],
+        [
+          "bail_skiff",
+          1,
+          "hero",
+          22,
+          110,
+          "road",
+          {
+            "worker": "lev_mote"
+          }
+        ],
+        [
+          "rush_loom",
+          1,
+          "hero",
+          22,
+          110,
+          "road",
+          {
+            "worker": "orsa_glint"
+          }
+        ],
+        [
+          "leech_jars",
+          1,
+          "hero",
+          22,
+          110,
+          "road",
+          {
+            "worker": "deni_hush"
+          }
+        ],
+        [
+          "dye_vat",
+          1,
+          "hero",
+          22,
+          110,
+          "road",
+          {
+            "worker": "vera_hull"
+          }
+        ],
+        [
+          "test_footbridge",
+          1,
+          "hero",
+          22,
+          110,
+          "road",
+          {
+            "worker": "las_marr"
+          }
+        ],
+        [
+          "bog_lantern_post",
+          1,
+          "hero",
+          22,
+          110,
+          "road",
+          {
+            "worker": "pol_dew"
+          }
+        ],
+        [
+          "peat_stack",
+          1,
+          "hero",
+          22,
+          110,
+          "road",
+          {
+            "worker": "iona_ness"
+          }
+        ],
+        [
+          "comb_bench",
+          1,
+          "hero",
+          22,
+          110,
+          "road",
+          {
+            "worker": "jori_wale"
+          }
+        ],
+        [
+          "wader_rack",
+          1,
+          "hero",
+          22,
+          110,
+          "road",
+          {
+            "worker": "maud_weir"
+          }
+        ],
+        [
+          "reed_den",
+          1,
+          "hero",
+          170,
+          320,
+          "hero",
+          {
+            "lair": [
+              "reedjaw_skulker",
+              "rush_loom_spider",
+              "sedge_hook_heron",
+              "peatback_groundling"
+            ]
+          }
+        ],
+        [
+          "reed_den",
+          1,
+          "hero",
+          170,
+          320,
+          "hero",
+          {
+            "lair": [
+              "eelgrass_strangler",
+              "mudbell_toad",
+              "mire_bucket_crab"
+            ]
+          }
+        ],
+        [
+          "mire_pool",
+          1,
+          "hero",
+          150,
+          320,
+          "hero",
+          {
+            "lair": [
+              "blackwater_slink",
+              "bog_lantern_fly",
+              "drownlight_drifter"
+            ]
+          }
+        ]
+      ]
+    }
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4
+}

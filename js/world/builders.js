@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=30';
+} from './surfaces.js?v=31';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1342,6 +1342,21 @@ const ORNAMENT_KINDS = {
     const cloth = roundedBox(0.95, 1.5, 0.03, 0.012); cloth.translate(0, -0.17, 0);
     return [merge([arm, rod, cloth]), surfaceMaterial('linen_plaster', { vertexColors: false })];
   },
+  // Sisters of the Drowned Parish: a bound sheaf of reed laid astride
+  // the ridge against the wind, and a small ferry bell on the gable
+  // with a cold light inside it for whoever comes in by water.
+  reed_sheaf: () => {
+    const sheaf = softCylinder(0.16, 0.2, 1.3, 10, 0.05); sheaf.rotateX(Math.PI / 2); sheaf.translate(0, 0.12, 0);
+    const ties = [-0.4, 0.4].map(z => { const t = new THREE.TorusGeometry(0.19, 0.03, 6, 16); t.translate(0, 0.12, z); return t; });
+    return [merge([sheaf, ...ties]), surfaceMaterial('thatch', { vertexColors: false })];
+  },
+  ferry_bell: () => {
+    const bell = lathe([[0, 0.02], [0.08, 0.02], [0.13, -0.08], [0.15, -0.26], [0.21, -0.38], [0, -0.38]], 16);
+    bell.translate(0, 0.55, 0.1);
+    const arm = roundedBox(0.07, 0.07, 0.6, 0.02); arm.translate(0, 0.6, 0.27);
+    return [merge([bell, arm]), surfaceMaterial('heavy_rust', { vertexColors: false })];
+  },
+  ferry_glow: () => { const s = new THREE.SphereGeometry(0.06, 10, 8); s.translate(0, 0.22, 0.1); return [s, glowMaterial('pale')]; },
 };
 function buildOrnaments(orn) {
   const g = new THREE.Group();

@@ -750,6 +750,15 @@ export const FACTION_STYLE = {
     ridge: ['pearl_finial', 'pearl_glow'], gable: ['shroud_drape'],
     growth: { sedge: [[0.70, 0.68, 0.48], [0.62, 0.62, 0.46], [0.76, 0.72, 0.54]],
       mix: [0.06, 0.05, 0.04, 0.03, 0.12], rings: 0.02 } },
+  // Dunmire Ferry: stilt-house timber gone black with damp, tarred
+  // plank and slumped stone, reed sheaves tied over the ridges and a
+  // ferry bell on the gable. Blackwater growth: dark rank sedge,
+  // dock and bramble thick at the channel edges, pale fungi on rot.
+  reed_sisters: { pool: [['rotting_wood', 0.5], ['moss_timber', 0.78], ['ruined_stone', 1.0]],
+    accent: 'heavy_rust', accentP: 0.1, roof: null,
+    ridge: ['reed_sheaf'], gable: ['ferry_bell', 'ferry_glow'],
+    growth: { sedge: [[0.40, 0.44, 0.30], [0.34, 0.40, 0.28], [0.48, 0.48, 0.34]],
+      mix: [0.03, 0.18, 0.02, 0.18, 0.14], rings: 0.015 } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {
