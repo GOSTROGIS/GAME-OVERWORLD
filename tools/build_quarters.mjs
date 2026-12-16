@@ -147,7 +147,8 @@ const FACTION_NAMES = Object.fromEntries(read(path.join(ROOT, 'data/factions.jso
 const cfgText = fs.readFileSync(path.join(ROOT, 'js/world/data.js'), 'utf8');
 const cfgLine = cfgText.match(new RegExp(`['"]?${slug}['"]?\\s*:\\s*\\{[^}]*spawn:\\s*\\{\\s*x:\\s*(-?[\\d.]+),\\s*y:\\s*(-?[\\d.]+)[^}]*\\}[^}]*waterLevel:\\s*(-?[\\d.]+)`, 's'));
 if (!cfgLine) throw new Error('region config not found in data.js');
-const spawn = { x: +cfgLine[1], y: +cfgLine[2] };
+const yawMatch = cfgText.match(new RegExp(`['"]?${slug}['"]?\\s*:\\s*\\{[^}]*spawn:\\s*\\{[^}]*yaw:\\s*(-?[\\d.]+)`, 's'));
+const spawn = { x: +cfgLine[1], y: +cfgLine[2], yaw: yawMatch ? +yawMatch[1] : 0 };
 const waterLevel = +cfgLine[3];
 
 const [S, W, N, E] = hm.bbox;
@@ -275,6 +276,13 @@ function pickAnchor(q) {
       if (got) { q.anchor = a; return got; }
     }
     throw new Error(`no anchor of ${JSON.stringify(q.anchors.map(a => a.t + '/' + a.k))} in play`);
+  }
+  if (q.anchor.t === 'spawn') {
+    // No funnel feature in play: the quarter grows from open ground a
+    // set distance ahead of the arrival point, the town's own centre.
+    const d = q.anchor.ahead ?? 120, yaw = spawn.yaw || 0;
+    const x = spawn.x + Math.sin(yaw) * d, y = spawn.y + Math.cos(yaw) * d;
+    return { p: [[x - 70, y - 70], [x + 70, y - 70], [x + 70, y + 70], [x - 70, y + 70]], c: [x, y], a: 0 };
   }
   if (q.anchor.point) {
     // A point feature (a contaminated site, an adit): the quarter grows

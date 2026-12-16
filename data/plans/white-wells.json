@@ -1,0 +1,198 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "salt",
+    "steampunk"
+  ],
+  "quarters": [
+    {
+      "faction": "white_wells",
+      "name": "The Cistern Court",
+      "radius": 340,
+      "anchors": [
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        }
+      ],
+      "hero": "cistern_court",
+      "recipe": [
+        [
+          "thirst_cairn",
+          9,
+          "hero",
+          13,
+          20,
+          "hero"
+        ],
+        [
+          "thirst_cairn",
+          12,
+          "hero",
+          24,
+          220,
+          "road"
+        ],
+        [
+          "brine_bench",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "tarin_foss"
+          }
+        ],
+        [
+          "shoe_last",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "ola_kern"
+          }
+        ],
+        [
+          "shade_canopy",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "brami_dove"
+          }
+        ],
+        [
+          "diary_stool",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "esme_clast"
+          }
+        ],
+        [
+          "dew_net",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "rik_vial"
+          }
+        ],
+        [
+          "salt_slab",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "nara_shale"
+          }
+        ],
+        [
+          "well_lip",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "pavo_silt"
+          }
+        ],
+        [
+          "graft_bed",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "yara_speargrass"
+          }
+        ],
+        [
+          "sun_clock",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "dov_hearn"
+          }
+        ],
+        [
+          "night_lamp",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "uma_serr"
+          }
+        ],
+        [
+          "salt_hollow",
+          1,
+          "hero",
+          150,
+          330,
+          "hero",
+          {
+            "lair": [
+              "crust_stepper",
+              "salt_lather_jackal",
+              "whitepan_viper",
+              "rattle_husk"
+            ]
+          }
+        ],
+        [
+          "dry_well",
+          1,
+          "hero",
+          150,
+          330,
+          "hero",
+          {
+            "lair": [
+              "drywell_skink",
+              "dune_flask_beetle",
+              "thirst_wicker"
+            ]
+          }
+        ],
+        [
+          "salt_hollow",
+          1,
+          "hero",
+          130,
+          330,
+          "hero",
+          {
+            "lair": [
+              "sunsplit_glider",
+              "gnomon_stalker",
+              "oasis_blister"
+            ]
+          }
+        ]
+      ]
+    }
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4
+}

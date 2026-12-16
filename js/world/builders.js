@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=33';
+} from './surfaces.js?v=34';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1387,6 +1387,19 @@ const ORNAMENT_KINDS = {
     const shutter = s => { const g = roundedBox(0.36, 0.7, 0.04, 0.01); g.translate(s * 0.19, 0, 0.5); return g; };
     const arm = roundedBox(0.06, 0.06, 0.5, 0.015); arm.translate(0, 0.38, 0.27);
     return [merge([shutter(1), shutter(-1), arm]), surfaceMaterial('gold_trim_wood', { vertexColors: false })];
+  },
+  // Keepers of the White Wells: a tin ration cup staked on the ridge,
+  // and a pouch of white stones hung at the gable to buy back a thirst.
+  ration_cup: () => {
+    const stake = softCylinder(0.02, 0.025, 0.4, 6, 0.008); stake.translate(0, 0.2, 0);
+    const cup = lathe([[0, 0.4], [0.09, 0.4], [0.1, 0.52], [0.11, 0.6], [0.0, 0.6]], 12);
+    return [merge([stake, cup]), surfaceMaterial('tarnished_brass', { vertexColors: false })];
+  },
+  stone_pouch: () => {
+    const arm = roundedBox(0.06, 0.06, 0.55, 0.015); arm.translate(0, 0.45, 0.28);
+    const cord = softCylinder(0.012, 0.012, 0.35, 6, 0.004); cord.translate(0, 0.28, 0);
+    const bag = new THREE.SphereGeometry(0.16, 12, 8); bag.scale(1, 1.25, 1); bag.translate(0, -0.05, 0);
+    return [merge([arm, cord, bag]), surfaceMaterial('linen_plaster', { vertexColors: false })];
   },
 };
 function buildOrnaments(orn) {

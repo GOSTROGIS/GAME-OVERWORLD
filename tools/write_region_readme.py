@@ -24,7 +24,8 @@ def main(slug, kitgen, *notes):
              f'{"One faction quarter" if len(quarters) == 1 else f"{len(quarters)} faction quarters"} on the {title} walk region:', '']
     for q in quarters:
         lines.append(f'- **{q["name"]}** ({q.get("factionName", q["faction"])}, {plan["kits"][0]} kit), '
-                     f'anchored on {q["anchor"]["layer"].split("/")[1].replace("_", " ")} in the layers funnel.')
+                     + ('anchored on open ground ahead of the arrival point.' if q['anchor']['layer'].startswith('spawn/')
+                        else f'anchored on {q["anchor"]["layer"].split("/")[1].replace("_", " ")} in the layers funnel.'))
     lines += ['', 'Every placement was settled on the triangle-exact ground and passed the clash gate on both walk grids: 513 for desktop and 257 for touch.', '',
               '## Files', '', '| File | Use |', '|---|---|',
               f'| `bundle.json` | Source of truth for the exports: {len(b["placements"])} placements, {len(b["pieces"])} kit pieces, a {t["nx"]}x{t["ny"]} terrain patch at {t["step"]} m, origin offset |',

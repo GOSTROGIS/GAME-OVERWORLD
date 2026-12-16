@@ -16,7 +16,7 @@
 //   t: power telecom gas water sewer rushlight
 //   k: pole mast cabinet vent valve standpipe hydrant manhole lamp
 
-import { hash2 } from './surfaces.js?v=33';
+import { hash2 } from './surfaces.js?v=34';
 
 export const NETWORK_TYPES = ['power', 'telecom', 'gas', 'water', 'sewer', 'rushlight'];
 

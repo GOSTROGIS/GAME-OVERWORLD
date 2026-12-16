@@ -777,6 +777,15 @@ export const FACTION_STYLE = {
     ridge: ['clause_book'], gable: ['clause_shutter'],
     growth: { sedge: [[0.66, 0.62, 0.42], [0.58, 0.58, 0.40], [0.72, 0.66, 0.46]],
       mix: [0.08, 0.06, 0.12, 0.12, 0.06], rings: 0.02 } },
+  // White Wells: sun-cracked render, slumped stone and spalling
+  // concrete gone chalky with salt, a ration cup on the ridges and a
+  // pouch of white stones on the gables. Dry pan growth: bleached
+  // straw sedge, dead fireweed and thistle, almost no fungus.
+  white_wells: { pool: [['dilapidated_plaster', 0.4], ['ruined_stone', 0.7], ['spalling_concrete', 1.0]],
+    accent: 'salt_white_stone', accentP: 0.12, roof: null,
+    ridge: ['ration_cup'], gable: ['stone_pouch'],
+    growth: { sedge: [[0.76, 0.70, 0.52], [0.70, 0.64, 0.48], [0.80, 0.74, 0.58]],
+      mix: [0.10, 0.02, 0.16, 0.04, 0.01], rings: 0.025, deadFireweed: true } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {
