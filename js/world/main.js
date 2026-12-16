@@ -10,7 +10,7 @@ import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=6';
-import * as B from './builders.js?v=56';
+import * as B from './builders.js?v=58';
 import { initTextures, updateWater, textureStatus, flickerGlow,
          NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=32';
 import { buildLife } from './life.js?v=20';
@@ -24,9 +24,9 @@ import { footprint as footprintOf } from './clash.js?v=1';
 import { networkCensus } from './networks.js?v=2';
 import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
-import { openingFrame } from './surfaces.js?v=38';
+import { openingFrame } from './surfaces.js?v=39';
 import { buildDetail } from './detail.js?v=11';
-import { loadQuarters, buildQuarters } from './quarters.js?v=16';
+import { loadQuarters, buildQuarters } from './quarters.js?v=17';
 import { loadActors } from './actors.js?v=1';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';
@@ -163,7 +163,7 @@ async function boot() {
   // bright hemisphere with a warm (not dark-brown) ground bounce,
   // a soft ambient, and an IBL environment the PBR surfaces'
   // envMapIntensity can actually use.
-  const hemi = new THREE.HemisphereLight(0xc4d6ae, 0x37302a, 1.25);
+  const hemi = new THREE.HemisphereLight(0xc4d6ae, 0x8a7f66, 1.25);
   const amb = new THREE.AmbientLight(0x7a6a9e, 0.34);
   scene.add(hemi, amb);
   const pmrem = new THREE.PMREMGenerator(renderer);

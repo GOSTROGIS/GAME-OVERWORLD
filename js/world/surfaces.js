@@ -820,6 +820,14 @@ export const FACTION_STYLE = {
     ridge: ['cairn_stack'], gable: ['penny_disc'],
     growth: { sedge: [[0.64, 0.60, 0.50], [0.58, 0.56, 0.46], [0.70, 0.64, 0.54]],
       mix: [0.05, 0.05, 0.12, 0.05, 0.09], rings: 0.018, deadFireweed: true } },
+  // Salt Watch Gate: stone and spalling concrete, a salt cone in a brass
+  // dish on each ridge, crossed tasting spoons on each gable. Salt-road
+  // verges: bleached sedge, salt-burnt dock, little that flowers.
+  bitter_guard: { pool: [['ruined_stone', 0.45], ['spalling_concrete', 0.8], ['dilapidated_plaster', 1.0]],
+    accent: 'salt_white_stone', accentP: 0.08, roof: null,
+    ridge: ['salt_cone', 'salt_heap'], gable: ['tasting_spoons'],
+    growth: { sedge: [[0.70, 0.68, 0.58], [0.64, 0.62, 0.52], [0.74, 0.70, 0.60]],
+      mix: [0.03, 0.10, 0.05, 0.03, 0.06], rings: 0.012, deadFireweed: true } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

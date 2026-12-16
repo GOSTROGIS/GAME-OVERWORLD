@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=38';
+} from './surfaces.js?v=39';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -508,8 +508,13 @@ export function buildBuildings(ctx, buildings) {
       const slopeLen = Math.hypot(plan.width / 2 + over, rise);
       // Fascia sometimes wears the faction accent (penny gold trim
       // in Cairnmarket, brass/rivet or obsidian in kit country).
-      const fasciaTint = hash2(b.cx, b.cy, 69) < 0.3
+      // Floored: the fascia faces sideways, gets only fill light, and
+      // at roofTint x 0.55 a rotten roof's fascia read as a black band
+      // across the whole eave.
+      const fasciaRaw = hash2(b.cx, b.cy, 69) < 0.3
         ? accentTint.map(c => c * 0.8) : roofTint.map(c => c * 0.55);
+      const fasciaLum = 0.2126 * fasciaRaw[0] + 0.7152 * fasciaRaw[1] + 0.0722 * fasciaRaw[2];
+      const fasciaTint = fasciaRaw.map(c => c + Math.max(0, 0.34 - fasciaLum));
       const segs = Math.max(2, Math.ceil((plan.length + 2 * over) / 4));
       // Course rows baked into vertex tint: the slope is split
       // into shingle/thatch courses, each row's lower lip dark
@@ -1078,7 +1083,9 @@ export function buildBuildings(ctx, buildings) {
         if (hash2(b.cx + i * 3 + s * 5, b.cy, 86) < 0.35 + decay.level * 0.6) {
           const gb3 = buckets.get('grime_mold_decal');
           const eTop = Math.min(th0, th1) - 0.08;
-          const drop = 1.0 + hash2(x1, y1, 87) * (1.4 + decay.level * 2.2);
+          // kept to a band under the gutter: a deeper drop read as a black
+          // slab over the whole upper storey (opaque decal, dark texture)
+          const drop = 0.6 + hash2(x1, y1, 87) * (0.6 + decay.level * 0.8);
           const eBot = Math.max(gb + 0.5, eTop - drop);
           if (eTop - eBot > 0.5)
             quad(gb3,
@@ -1086,7 +1093,7 @@ export function buildBuildings(ctx, buildings) {
                [x1 + nx * 0.035, eTop, y1 + ny * 0.035], [x0 + nx * 0.035, eTop, y0 + ny * 0.035]],
               [[0, 0.9], [Math.hypot(x1 - x0, y1 - y0) / 2.4, 0.9],
                [Math.hypot(x1 - x0, y1 - y0) / 2.4, 0.9 + (eTop - eBot) / 1.6], [0, 0.9 + (eTop - eBot) / 1.6]],
-              [0.42, 0.44, 0.36]);
+              [0.74, 0.77, 0.66]);
         }
         if (hash2(b.cx + i * 7 + s * 3, b.cy, 82) < 0.5 + decay.level * 0.5) {
           const gb2 = buckets.get('grime_mold_decal');
@@ -1459,6 +1466,21 @@ const ORNAMENT_KINDS = {
   penny_disc: () => {
     const d = softCylinder(0.2, 0.2, 0.04, 18, 0.01); d.rotateX(Math.PI / 2); d.translate(0, 0, 0.5);
     return [d, surfaceMaterial('tarnished_brass', { vertexColors: false })];
+  },
+  // Bitter Guard: a cone of tested salt in a brass dish on the ridge, and
+  // a pair of crossed tasting spoons on the gable.
+  salt_cone: () => {
+    const dish = softCylinder(0.16, 0.12, 0.05, 14, 0.01); dish.translate(0, 0.025, 0);
+    return [dish, surfaceMaterial('tarnished_brass', { vertexColors: false })];
+  },
+  salt_heap: () => {
+    const c = new THREE.ConeGeometry(0.12, 0.16, 12); c.translate(0, 0.13, 0);
+    return [c, surfaceMaterial('salt_white_stone', { vertexColors: false })];
+  },
+  tasting_spoons: () => {
+    const a = roundedBox(0.05, 0.42, 0.03, 0.012); a.rotateZ(0.6); a.translate(0, 0, 0.5);
+    const b = roundedBox(0.05, 0.42, 0.03, 0.012); b.rotateZ(-0.6); b.translate(0, 0, 0.52);
+    return [merge([a, b]), surfaceMaterial('tarnished_brass', { vertexColors: false })];
   },
 };
 function buildOrnaments(orn) {
