@@ -112,6 +112,11 @@ const PLANS = {
           ['pipe_run', 2, 'group:frost_cistern', 5, 14, 'road'],
           ['ash_cart', 2, 'group:frost_cistern', 4, 10, 'road'],
           ['tally_board', 1, 'hero', 9, 15, 'hero'],
+          // the Vigil's own keepers at their stations
+          ['blanket_rack', 1, 'group:kiln_bed', 5, 14, 'road', { worker: 'luthra_sift' }],
+          ['kiln_bed', 1, 'hero', 20, 48, 'hero', { worker: 'corm_ashby' }],
+          ['clay_bath', 1, 'group:kiln_bed', 5, 13, 'hero', { worker: 'nettie_slake' }],
+          ['tally_board', 1, 'hero', 16, 40, 'road', { worker: 'harl_kettle' }],
         ] },
       { faction: 'ninth_hour', name: 'The Pit', radius: 300,
         anchor: { t: 'hazards', k: 'quarry', pick: 'nearest-spawn', heroAt: 'centre' },
@@ -125,6 +130,11 @@ const PLANS = {
           ['pit_vent', 5, 'hero', 18, 75, 'hero'],
           ['cable_drift', 6, 'group:signal_mast', 3, 16, 'road'],
           ['breath_ledger', 2, 'group:signal_mast', 4, 10, 'road'],
+          // the Pit's officers at their stations
+          ['ninth_bell', 1, 'hero', 36, 70, 'hero', { worker: 'vathriel' }],
+          ['breath_ledger', 1, 'hero', 10, 22, 'hero', { worker: 'osmund_quill' }],
+          ['pit_vent', 1, 'hero', 18, 75, 'hero', { worker: 'ysolde_vent' }],
+          ['signal_mast', 1, 'hero', 30, 95, 'road', { worker: 'brother_cant' }],
         ] },
     ],
     seam: [['tally_board', 'cinder_vigil'], ['breath_ledger', 'ninth_hour'],

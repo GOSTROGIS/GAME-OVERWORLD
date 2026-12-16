@@ -31,7 +31,7 @@
     ],
     "areaM2": 0
    },
-   "pieces": 29
+   "pieces": 33
   },
   {
    "faction": "ninth_hour",
@@ -51,7 +51,7 @@
     ],
     "areaM2": 190637
    },
-   "pieces": 37
+   "pieces": 41
   }
  ],
  "placements": [
@@ -449,7 +449,67 @@
    "groundMax": 12.692
   },
   {
-   "id": "cinder_vigil:banner_pole:28",
+   "id": "cinder_vigil:blanket_rack:28",
+   "piece": "blanket_rack",
+   "faction": "cinder_vigil",
+   "x": -1597.37,
+   "y": -269.25,
+   "yaw": 2.7118,
+   "w": 6,
+   "d": 0.6,
+   "h": 2.3,
+   "base": 14.008,
+   "groundMin": 14.128,
+   "groundMax": 14.568,
+   "worker": "luthra_sift"
+  },
+  {
+   "id": "cinder_vigil:kiln_bed:29",
+   "piece": "kiln_bed",
+   "faction": "cinder_vigil",
+   "x": -1570.82,
+   "y": -251.43,
+   "yaw": -3.0533,
+   "w": 6.4,
+   "d": 4.4,
+   "h": 1.3,
+   "base": 13.38,
+   "groundMin": 13.5,
+   "groundMax": 14.054,
+   "worker": "corm_ashby"
+  },
+  {
+   "id": "cinder_vigil:clay_bath:30",
+   "piece": "clay_bath",
+   "faction": "cinder_vigil",
+   "x": -1576.8,
+   "y": -253.97,
+   "yaw": -2.7334,
+   "w": 2.6,
+   "d": 2.6,
+   "h": 1,
+   "base": 13.825,
+   "groundMin": 13.945,
+   "groundMax": 14.166,
+   "worker": "nettie_slake"
+  },
+  {
+   "id": "cinder_vigil:tally_board:31",
+   "piece": "tally_board",
+   "faction": "cinder_vigil",
+   "x": -1550.87,
+   "y": -262.36,
+   "yaw": 2.9047,
+   "w": 1.8,
+   "d": 0.5,
+   "h": 2.3,
+   "base": 12.078,
+   "groundMin": 12.198,
+   "groundMax": 12.324,
+   "worker": "harl_kettle"
+  },
+  {
+   "id": "cinder_vigil:banner_pole:32",
    "piece": "banner_pole",
    "faction": "cinder_vigil",
    "x": -1739.12,
@@ -464,7 +524,7 @@
    "banner": "cinder_vigil"
   },
   {
-   "id": "ninth_hour:inverted_chapel:29",
+   "id": "ninth_hour:inverted_chapel:33",
    "piece": "inverted_chapel",
    "faction": "ninth_hour",
    "x": -1578,
@@ -479,7 +539,7 @@
    "landmark": true
   },
   {
-   "id": "ninth_hour:ninth_bell:30",
+   "id": "ninth_hour:ninth_bell:34",
    "piece": "ninth_bell",
    "faction": "ninth_hour",
    "x": -1558.8,
@@ -493,7 +553,7 @@
    "groundMax": 24.06
   },
   {
-   "id": "ninth_hour:ash_effigy:31",
+   "id": "ninth_hour:ash_effigy:35",
    "piece": "ash_effigy",
    "faction": "ninth_hour",
    "x": -1591.03,
@@ -507,7 +567,7 @@
    "groundMax": 26.201
   },
   {
-   "id": "ninth_hour:ash_effigy:32",
+   "id": "ninth_hour:ash_effigy:36",
    "piece": "ash_effigy",
    "faction": "ninth_hour",
    "x": -1564.35,
@@ -521,7 +581,7 @@
    "groundMax": 24.572
   },
   {
-   "id": "ninth_hour:ash_effigy:33",
+   "id": "ninth_hour:ash_effigy:37",
    "piece": "ash_effigy",
    "faction": "ninth_hour",
    "x": -1590.2,
@@ -535,7 +595,7 @@
    "groundMax": 26.093
   },
   {
-   "id": "ninth_hour:ash_effigy:34",
+   "id": "ninth_hour:ash_effigy:38",
    "piece": "ash_effigy",
    "faction": "ninth_hour",
    "x": -1565.44,
@@ -549,7 +609,7 @@
    "groundMax": 24.748
   },
   {
-   "id": "ninth_hour:ash_effigy:35",
+   "id": "ninth_hour:ash_effigy:39",
    "piece": "ash_effigy",
    "faction": "ninth_hour",
    "x": -1590.94,
@@ -563,7 +623,7 @@
    "groundMax": 26.03
   },
   {
-   "id": "ninth_hour:ash_effigy:36",
+   "id": "ninth_hour:ash_effigy:40",
    "piece": "ash_effigy",
    "faction": "ninth_hour",
    "x": -1564.89,
@@ -577,7 +637,7 @@
    "groundMax": 24.823
   },
   {
-   "id": "ninth_hour:ash_effigy:37",
+   "id": "ninth_hour:ash_effigy:41",
    "piece": "ash_effigy",
    "faction": "ninth_hour",
    "x": -1591.18,
@@ -591,7 +651,7 @@
    "groundMax": 25.941
   },
   {
-   "id": "ninth_hour:signal_mast:38",
+   "id": "ninth_hour:signal_mast:42",
    "piece": "signal_mast",
    "faction": "ninth_hour",
    "x": -1544.8,
@@ -605,7 +665,7 @@
    "groundMax": 23.971
   },
   {
-   "id": "ninth_hour:signal_mast:39",
+   "id": "ninth_hour:signal_mast:43",
    "piece": "signal_mast",
    "faction": "ninth_hour",
    "x": -1610.99,
@@ -619,7 +679,7 @@
    "groundMax": 26.566
   },
   {
-   "id": "ninth_hour:signal_mast:40",
+   "id": "ninth_hour:signal_mast:44",
    "piece": "signal_mast",
    "faction": "ninth_hour",
    "x": -1545.48,
@@ -633,7 +693,7 @@
    "groundMax": 24.203
   },
   {
-   "id": "ninth_hour:halo_ring_post:41",
+   "id": "ninth_hour:halo_ring_post:45",
    "piece": "halo_ring_post",
    "faction": "ninth_hour",
    "x": -1593.6,
@@ -647,7 +707,7 @@
    "groundMax": 25.865
   },
   {
-   "id": "ninth_hour:halo_ring_post:42",
+   "id": "ninth_hour:halo_ring_post:46",
    "piece": "halo_ring_post",
    "faction": "ninth_hour",
    "x": -1562.89,
@@ -661,7 +721,7 @@
    "groundMax": 25.125
   },
   {
-   "id": "ninth_hour:halo_ring_post:43",
+   "id": "ninth_hour:halo_ring_post:47",
    "piece": "halo_ring_post",
    "faction": "ninth_hour",
    "x": -1586.02,
@@ -675,7 +735,7 @@
    "groundMax": 24.813
   },
   {
-   "id": "ninth_hour:halo_ring_post:44",
+   "id": "ninth_hour:halo_ring_post:48",
    "piece": "halo_ring_post",
    "faction": "ninth_hour",
    "x": -1581.49,
@@ -689,7 +749,7 @@
    "groundMax": 26.123
   },
   {
-   "id": "ninth_hour:halo_ring_post:45",
+   "id": "ninth_hour:halo_ring_post:49",
    "piece": "halo_ring_post",
    "faction": "ninth_hour",
    "x": -1591.35,
@@ -703,7 +763,7 @@
    "groundMax": 25.511
   },
   {
-   "id": "ninth_hour:halo_ring_post:46",
+   "id": "ninth_hour:halo_ring_post:50",
    "piece": "halo_ring_post",
    "faction": "ninth_hour",
    "x": -1565.24,
@@ -717,7 +777,7 @@
    "groundMax": 25.358
   },
   {
-   "id": "ninth_hour:breath_ledger:47",
+   "id": "ninth_hour:breath_ledger:51",
    "piece": "breath_ledger",
    "faction": "ninth_hour",
    "x": -1568.3,
@@ -731,7 +791,7 @@
    "groundMax": 25.344
   },
   {
-   "id": "ninth_hour:breath_ledger:48",
+   "id": "ninth_hour:breath_ledger:52",
    "piece": "breath_ledger",
    "faction": "ninth_hour",
    "x": -1589.61,
@@ -745,7 +805,7 @@
    "groundMax": 25.539
   },
   {
-   "id": "ninth_hour:breath_ledger:49",
+   "id": "ninth_hour:breath_ledger:53",
    "piece": "breath_ledger",
    "faction": "ninth_hour",
    "x": -1566.71,
@@ -759,7 +819,7 @@
    "groundMax": 25.03
   },
   {
-   "id": "ninth_hour:breath_ledger:50",
+   "id": "ninth_hour:breath_ledger:54",
    "piece": "breath_ledger",
    "faction": "ninth_hour",
    "x": -1564.51,
@@ -773,7 +833,7 @@
    "groundMax": 25.041
   },
   {
-   "id": "ninth_hour:pit_vent:51",
+   "id": "ninth_hour:pit_vent:55",
    "piece": "pit_vent",
    "faction": "ninth_hour",
    "x": -1589.12,
@@ -787,7 +847,7 @@
    "groundMax": 24.785
   },
   {
-   "id": "ninth_hour:pit_vent:52",
+   "id": "ninth_hour:pit_vent:56",
    "piece": "pit_vent",
    "faction": "ninth_hour",
    "x": -1571.07,
@@ -801,7 +861,7 @@
    "groundMax": 25.785
   },
   {
-   "id": "ninth_hour:pit_vent:53",
+   "id": "ninth_hour:pit_vent:57",
    "piece": "pit_vent",
    "faction": "ninth_hour",
    "x": -1582.74,
@@ -815,7 +875,7 @@
    "groundMax": 24.548
   },
   {
-   "id": "ninth_hour:pit_vent:54",
+   "id": "ninth_hour:pit_vent:58",
    "piece": "pit_vent",
    "faction": "ninth_hour",
    "x": -1575.4,
@@ -829,7 +889,7 @@
    "groundMax": 25.981
   },
   {
-   "id": "ninth_hour:pit_vent:55",
+   "id": "ninth_hour:pit_vent:59",
    "piece": "pit_vent",
    "faction": "ninth_hour",
    "x": -1578.21,
@@ -843,7 +903,7 @@
    "groundMax": 24.288
   },
   {
-   "id": "ninth_hour:cable_drift:56",
+   "id": "ninth_hour:cable_drift:60",
    "piece": "cable_drift",
    "faction": "ninth_hour",
    "x": -1545.89,
@@ -857,7 +917,7 @@
    "groundMax": 24.364
   },
   {
-   "id": "ninth_hour:cable_drift:57",
+   "id": "ninth_hour:cable_drift:61",
    "piece": "cable_drift",
    "faction": "ninth_hour",
    "x": -1610.12,
@@ -871,7 +931,7 @@
    "groundMax": 26.328
   },
   {
-   "id": "ninth_hour:cable_drift:58",
+   "id": "ninth_hour:cable_drift:62",
    "piece": "cable_drift",
    "faction": "ninth_hour",
    "x": -1549.84,
@@ -885,7 +945,7 @@
    "groundMax": 24.163
   },
   {
-   "id": "ninth_hour:cable_drift:59",
+   "id": "ninth_hour:cable_drift:63",
    "piece": "cable_drift",
    "faction": "ninth_hour",
    "x": -1541.26,
@@ -899,7 +959,7 @@
    "groundMax": 24.08
   },
   {
-   "id": "ninth_hour:cable_drift:60",
+   "id": "ninth_hour:cable_drift:64",
    "piece": "cable_drift",
    "faction": "ninth_hour",
    "x": -1613.31,
@@ -913,7 +973,7 @@
    "groundMax": 26.903
   },
   {
-   "id": "ninth_hour:cable_drift:61",
+   "id": "ninth_hour:cable_drift:65",
    "piece": "cable_drift",
    "faction": "ninth_hour",
    "x": -1542.02,
@@ -927,7 +987,7 @@
    "groundMax": 23.585
   },
   {
-   "id": "ninth_hour:breath_ledger:62",
+   "id": "ninth_hour:breath_ledger:66",
    "piece": "breath_ledger",
    "faction": "ninth_hour",
    "x": -1548.51,
@@ -941,7 +1001,7 @@
    "groundMax": 24.467
   },
   {
-   "id": "ninth_hour:breath_ledger:63",
+   "id": "ninth_hour:breath_ledger:67",
    "piece": "breath_ledger",
    "faction": "ninth_hour",
    "x": -1606.48,
@@ -955,37 +1015,97 @@
    "groundMax": 26.336
   },
   {
-   "id": "ninth_hour:banner_pole:64",
-   "piece": "banner_pole",
+   "id": "ninth_hour:ninth_bell:68",
+   "piece": "ninth_bell",
    "faction": "ninth_hour",
-   "x": -1593.18,
-   "y": -727.55,
+   "x": -1608.68,
+   "y": -711.77,
    "yaw": -2.3651,
-   "w": 1.6,
-   "d": 0.5,
-   "h": 7,
-   "base": 26.304,
-   "groundMin": 26.424,
-   "groundMax": 26.464,
-   "banner": "ninth_hour"
+   "w": 6,
+   "d": 3.2,
+   "h": 7.7,
+   "base": 26.936,
+   "groundMin": 27.056,
+   "groundMax": 27.284,
+   "worker": "vathriel"
   },
   {
-   "id": "ninth_hour:banner_pole:65",
+   "id": "ninth_hour:breath_ledger:69",
+   "piece": "breath_ledger",
+   "faction": "ninth_hour",
+   "x": -1568.29,
+   "y": -751.3,
+   "yaw": 0.8637,
+   "w": 2,
+   "d": 1.2,
+   "h": 1.7,
+   "base": 24.436,
+   "groundMin": 24.556,
+   "groundMax": 24.64,
+   "worker": "osmund_quill"
+  },
+  {
+   "id": "ninth_hour:pit_vent:70",
+   "piece": "pit_vent",
+   "faction": "ninth_hour",
+   "x": -1603.48,
+   "y": -724.81,
+   "yaw": -2.1908,
+   "w": 3,
+   "d": 3,
+   "h": 0.8,
+   "base": 26.708,
+   "groundMin": 26.828,
+   "groundMax": 26.985,
+   "worker": "ysolde_vent"
+  },
+  {
+   "id": "ninth_hour:signal_mast:71",
+   "piece": "signal_mast",
+   "faction": "ninth_hour",
+   "x": -1537.88,
+   "y": -766.67,
+   "yaw": 0,
+   "w": 3,
+   "d": 3,
+   "h": 15.6,
+   "base": 22.04,
+   "groundMin": 22.16,
+   "groundMax": 22.458,
+   "worker": "brother_cant"
+  },
+  {
+   "id": "ninth_hour:banner_pole:72",
    "piece": "banner_pole",
    "faction": "ninth_hour",
-   "x": -1576.21,
-   "y": -763.01,
-   "yaw": 0.0894,
+   "x": -1597.96,
+   "y": -733.46,
+   "yaw": -2.0166,
    "w": 1.6,
    "d": 0.5,
    "h": 7,
-   "base": 24.25,
-   "groundMin": 24.37,
-   "groundMax": 24.452,
+   "base": 26.359,
+   "groundMin": 26.479,
+   "groundMax": 26.508,
    "banner": "ninth_hour"
   },
   {
-   "id": "cinder_vigil:tally_board:66",
+   "id": "ninth_hour:banner_pole:73",
+   "piece": "banner_pole",
+   "faction": "ninth_hour",
+   "x": -1557.25,
+   "y": -750.78,
+   "yaw": 1.2121,
+   "w": 1.6,
+   "d": 0.5,
+   "h": 7,
+   "base": 23.949,
+   "groundMin": 24.069,
+   "groundMax": 24.137,
+   "banner": "ninth_hour"
+  },
+  {
+   "id": "cinder_vigil:tally_board:74",
    "piece": "tally_board",
    "faction": "cinder_vigil",
    "x": -1680.74,
@@ -999,7 +1119,7 @@
    "groundMax": 28.838
   },
   {
-   "id": "ninth_hour:breath_ledger:67",
+   "id": "ninth_hour:breath_ledger:75",
    "piece": "breath_ledger",
    "faction": "ninth_hour",
    "x": -1678.35,
@@ -1013,7 +1133,7 @@
    "groundMax": 32.197
   },
   {
-   "id": "cinder_vigil:clay_bath:68",
+   "id": "cinder_vigil:clay_bath:76",
    "piece": "clay_bath",
    "faction": "cinder_vigil",
    "x": -1682.83,
@@ -1029,6 +1149,6 @@
  ],
  "gate": {
   "violations": 0,
-  "candidatesRejected": 2378
+  "candidatesRejected": 2392
  }
 }

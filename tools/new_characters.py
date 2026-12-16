@@ -444,6 +444,52 @@ PEOPLE['grave_tithe'] = [
      'reading a letter by the desk lamp, pen poised over a ledger'),
 ]
 
+DISTRICTS['cinder_vigil'] = ('Smothered Kiln', 'smothered-kiln', 'The Cinder Vigil',
+                             'They sleep in turns on the kiln floor; when the bricks warm, they wake and call for another '
+                             'cart of ash. A kiln-floor dormitory under low arches, the kiln they keep cold beside it.')
+DISTRICTS['ninth_hour'] = ('Smothered Kiln', 'smothered-kiln', 'The Ninth Hour',
+                           'Twenty demons kneel beneath inverted iron halos; at the ninth stroke they sing a black mass '
+                           "in patients' voices. An inverted chapel in the pit below the kiln.")
+
+PEOPLE['cinder_vigil'] = [
+    ('luthra_sift', 'Luthra Sift', 'Bride of the night watch', 'blanket_rack',
+     'ash-grey wedding veil worn as a hood, a quilted sleeping coat, a needle and black thread at the collar, '
+     'bare feet calloused from warm brick',
+     'Keeps the blankets and wakes the sleepers, and has been stitching the same vow into her veil every night since the Compact sent the ring.',
+     'folding a blanket off the rack, veil drawn back'),
+    ('corm_ashby', 'Corm Ashby', 'Grave shepherd', 'kiln_bed',
+     'heavy and slow, a crook of fired clay, a fleece over the shoulders gone grey with ash, eyes red-rimmed',
+     'Walks the kiln beds counting sleepers the way a shepherd counts sheep, and knows which ones will not wake.',
+     'leaning on the clay crook beside a kiln bed'),
+    ('nettie_slake', 'Nettie Slake', 'Clay-bath attendant', 'clay_bath',
+     'sleeves rolled, forearms grey with slip, a wooden paddle, a cloth tied over hair and mouth',
+     'Mixes the cold clay the burnt are laid in, and sings the Vigil\'s count under her breath while it sets.',
+     'stirring the bath with the paddle'),
+    ('harl_kettle', 'Harl Kettle', 'Wall listener', 'tally_board',
+     'thin, one ear pressed flat from years at the brick, a chalk stub, a long coat stiff with ash',
+     'Listens at the crack for the Pit\'s vows and chalks each one on the tally board, whether he wants to or not.',
+     'ear to the wall, chalk raised to the board'),
+]
+PEOPLE['ninth_hour'] = [
+    ('vathriel', 'Vathriel', 'Celebrant of the inverted mass', 'ninth_bell',
+     'tall and gaunt, a cassock worn back to front, an inverted iron halo hung below the chin, '
+     'grey skin cracked like fired clay, long fingers',
+     'Rings the ninth stroke, and sings the mass in the voice of whichever patient the Saints failed last.',
+     'hand on the bell rope, head bowed beneath the halo'),
+    ('osmund_quill', 'Osmund Quill', 'Signature clerk of the Pit', 'breath_ledger',
+     'hunched, an ink-black tongue, a quill grown from one finger, a ledger chained to the waist, horn stubs filed flat',
+     'Collects the signatures the Pit is owed, and keeps the twenty the Black Signal offered in a page of their own.',
+     'writing in the ledger with the finger quill'),
+    ('ysolde_vent', 'Ysolde Vent', 'Breath collector', 'pit_vent',
+     'veiled in soot, glass jars hung from a yoke, cracked iron halo worn upside down, bare clawed feet',
+     'Catches the breaths that rise from the vents in jars and seals each one with a patient\'s name.',
+     'holding a jar over the vent, lid in the other hand'),
+    ('brother_cant', 'Brother Cant', 'Reader of appeals', 'signal_mast',
+     'wiry, a wedding sash over a hospice gown, a bundle of appeals tied with cable, eyes milk-white',
+     'Reads the appeals that come down the cables aloud to the kneeling twenty, and decides which ones the Pit will hear.',
+     'reading from an unrolled appeal at the mast foot'),
+]
+
 RIG = ("Root, Spine, Head, Thigh.-1, Shin.-1, Foot.-1, Thigh.1, Shin.1, Foot.1, "
        "Arm.-1, Forearm.-1, Hand.-1, Arm.1, Forearm.1, Hand.1")
 
