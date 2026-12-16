@@ -47,7 +47,18 @@
         ],
         [
           "nursery_wall",
-          3,
+          1,
+          "hero",
+          26,
+          80,
+          "road",
+          {
+            "worker": "ammon_lath"
+          }
+        ],
+        [
+          "nursery_wall",
+          2,
           "hero",
           26,
           80,
@@ -55,7 +66,18 @@
         ],
         [
           "limb_rack",
-          4,
+          1,
+          "hero",
+          24,
+          95,
+          "road",
+          {
+            "worker": "veda_spareling"
+          }
+        ],
+        [
+          "limb_rack",
+          3,
           "hero",
           24,
           95,
@@ -63,7 +85,18 @@
         ],
         [
           "reed_press",
-          3,
+          1,
+          "hero",
+          30,
+          120,
+          "road",
+          {
+            "worker": "crane_osier"
+          }
+        ],
+        [
+          "reed_press",
+          2,
           "hero",
           30,
           120,
@@ -71,7 +104,18 @@
         ],
         [
           "copy_desk",
-          3,
+          1,
+          "group:reed_press",
+          4,
+          10,
+          "road",
+          {
+            "worker": "lune_marrowby"
+          }
+        ],
+        [
+          "copy_desk",
+          2,
           "group:reed_press",
           4,
           10,

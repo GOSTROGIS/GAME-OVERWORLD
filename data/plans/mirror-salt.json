@@ -46,7 +46,18 @@
         ],
         [
           "shorthand_desk",
-          2,
+          1,
+          "hero",
+          20,
+          120,
+          "road",
+          {
+            "worker": "orla_facet"
+          }
+        ],
+        [
+          "shorthand_desk",
+          1,
           "hero",
           20,
           120,
@@ -54,7 +65,18 @@
         ],
         [
           "silversmith_bench",
-          2,
+          1,
+          "hero",
+          20,
+          130,
+          "road",
+          {
+            "worker": "teo_burnish"
+          }
+        ],
+        [
+          "silversmith_bench",
+          1,
           "hero",
           20,
           130,
@@ -62,7 +84,18 @@
         ],
         [
           "mirror_cabinet",
-          2,
+          1,
+          "hero",
+          20,
+          130,
+          "road",
+          {
+            "worker": "mina_vow"
+          }
+        ],
+        [
+          "mirror_cabinet",
+          1,
           "hero",
           20,
           130,
@@ -111,7 +144,18 @@
         ],
         [
           "conductor_podium",
-          2,
+          1,
+          "hero",
+          18,
+          120,
+          "road",
+          {
+            "worker": "ashe_volley"
+          }
+        ],
+        [
+          "conductor_podium",
+          1,
           "hero",
           18,
           120,
@@ -119,7 +163,18 @@
         ],
         [
           "singing_cage",
-          2,
+          1,
+          "hero",
+          18,
+          130,
+          "road",
+          {
+            "worker": "sorrel_keen"
+          }
+        ],
+        [
+          "singing_cage",
+          1,
           "hero",
           18,
           130,
@@ -127,7 +182,18 @@
         ],
         [
           "hand_rig",
-          2,
+          1,
+          "hero",
+          18,
+          130,
+          "road",
+          {
+            "worker": "hob_tether"
+          }
+        ],
+        [
+          "hand_rig",
+          1,
           "hero",
           18,
           130,
@@ -135,7 +201,18 @@
         ],
         [
           "signature_ledger",
-          2,
+          1,
+          "hero",
+          16,
+          110,
+          "road",
+          {
+            "worker": "ines_marrow"
+          }
+        ],
+        [
+          "signature_ledger",
+          1,
           "hero",
           16,
           110,

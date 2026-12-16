@@ -314,7 +314,8 @@
    "h": 2.7,
    "base": 32.197,
    "groundMin": 32.317,
-   "groundMax": 32.391
+   "groundMax": 32.391,
+   "worker": "gil_hawser"
   },
   {
    "id": "chain_divers:storm_net:20",
@@ -342,7 +343,8 @@
    "h": 1.5,
    "base": 31.982,
    "groundMin": 32.102,
-   "groundMax": 32.193
+   "groundMax": 32.193,
+   "worker": "bryn_sounding"
   },
   {
    "id": "chain_divers:freight_table:22",
@@ -370,7 +372,8 @@
    "h": 4,
    "base": 29.163,
    "groundMin": 29.283,
-   "groundMax": 29.814
+   "groundMax": 29.814,
+   "worker": "idris_vane"
   },
   {
    "id": "chain_divers:weather_mast:24",
@@ -398,7 +401,8 @@
    "h": 2.35,
    "base": 27.421,
    "groundMin": 27.541,
-   "groundMax": 28.873
+   "groundMax": 28.873,
+   "worker": "mags_tarrow"
   },
   {
    "id": "chain_divers:night_skiff:26",

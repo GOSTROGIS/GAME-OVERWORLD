@@ -278,7 +278,8 @@
    "h": 1.1,
    "base": 1298.617,
    "groundMin": 1298.737,
-   "groundMax": 1298.771
+   "groundMax": 1298.771,
+   "worker": "orla_facet"
   },
   {
    "id": "glass_witnesses:shorthand_desk:16",
@@ -306,7 +307,8 @@
    "h": 1.7,
    "base": 1298.635,
    "groundMin": 1298.755,
-   "groundMax": 1298.791
+   "groundMax": 1298.791,
+   "worker": "teo_burnish"
   },
   {
    "id": "glass_witnesses:silversmith_bench:18",
@@ -334,7 +336,8 @@
    "h": 2.2,
    "base": 1298.716,
    "groundMin": 1298.836,
-   "groundMax": 1298.864
+   "groundMax": 1298.864,
+   "worker": "mina_vow"
   },
   {
    "id": "glass_witnesses:mirror_cabinet:20",
@@ -590,7 +593,8 @@
    "h": 2.2,
    "base": 1306.572,
    "groundMin": 1306.692,
-   "groundMax": 1306.754
+   "groundMax": 1306.754,
+   "worker": "ashe_volley"
   },
   {
    "id": "black_signal:conductor_podium:38",
@@ -618,7 +622,8 @@
    "h": 2.5,
    "base": 1304.602,
    "groundMin": 1304.722,
-   "groundMax": 1304.803
+   "groundMax": 1304.803,
+   "worker": "sorrel_keen"
   },
   {
    "id": "black_signal:singing_cage:40",
@@ -646,7 +651,8 @@
    "h": 1.8,
    "base": 1307.872,
    "groundMin": 1307.992,
-   "groundMax": 1308.069
+   "groundMax": 1308.069,
+   "worker": "hob_tether"
   },
   {
    "id": "black_signal:hand_rig:42",
@@ -674,7 +680,8 @@
    "h": 1.2,
    "base": 1307.201,
    "groundMin": 1307.321,
-   "groundMax": 1307.367
+   "groundMax": 1307.367,
+   "worker": "ines_marrow"
   },
   {
    "id": "black_signal:signature_ledger:44",

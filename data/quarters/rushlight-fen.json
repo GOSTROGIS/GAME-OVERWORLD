@@ -370,7 +370,8 @@
    "h": 1.1,
    "base": 0.108,
    "groundMin": 0.228,
-   "groundMax": 0.313
+   "groundMax": 0.313,
+   "worker": "wick_sallow"
   },
   {
    "id": "fen_post:lamp_filling:24",
@@ -398,7 +399,8 @@
    "h": 1.8,
    "base": 0.541,
    "groundMin": 0.661,
-   "groundMax": 0.786
+   "groundMax": 0.786,
+   "worker": "hessa_reedle"
   },
   {
    "id": "fen_post:word_sieve:26",
@@ -426,7 +428,8 @@
    "h": 2.3,
    "base": 0.532,
    "groundMin": 0.652,
-   "groundMax": 0.8
+   "groundMax": 0.8,
+   "worker": "obed_marl"
   },
   {
    "id": "fen_post:seal_table:28",
@@ -454,7 +457,8 @@
    "h": 1.2,
    "base": 0.759,
    "groundMin": 0.879,
-   "groundMax": 1.085
+   "groundMax": 1.085,
+   "worker": "tamsin_withy"
   },
   {
    "id": "fen_post:duckboard_stack:30",

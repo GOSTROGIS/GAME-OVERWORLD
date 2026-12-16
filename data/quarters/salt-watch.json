@@ -314,7 +314,8 @@
    "h": 2.2,
    "base": 1596.388,
    "groundMin": 1596.508,
-   "groundMax": 1596.565
+   "groundMax": 1596.565,
+   "worker": "ruth_saltash"
   },
   {
    "id": "bitter_guard:brine_pan:20",
@@ -342,7 +343,8 @@
    "h": 2.5,
    "base": 1596.396,
    "groundMin": 1596.516,
-   "groundMax": 1596.566
+   "groundMax": 1596.566,
+   "worker": "ned_kittering"
   },
   {
    "id": "bitter_guard:mess_stove:22",
@@ -370,7 +372,8 @@
    "h": 1.2,
    "base": 1596.41,
    "groundMin": 1596.53,
-   "groundMax": 1596.609
+   "groundMax": 1596.609,
+   "worker": "ysmay_furrow"
   },
   {
    "id": "bitter_guard:caravan_check:24",
@@ -398,7 +401,8 @@
    "h": 1.8,
    "base": 1596.376,
    "groundMin": 1596.496,
-   "groundMax": 1596.54
+   "groundMax": 1596.54,
+   "worker": "calder_brack"
   },
   {
    "id": "bitter_guard:magistrate_bench:26",

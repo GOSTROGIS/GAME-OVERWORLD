@@ -46,7 +46,18 @@
         ],
         [
           "brine_pan",
-          2,
+          1,
+          "hero",
+          20,
+          130,
+          "road",
+          {
+            "worker": "ruth_saltash"
+          }
+        ],
+        [
+          "brine_pan",
+          1,
           "hero",
           20,
           130,
@@ -54,7 +65,18 @@
         ],
         [
           "mess_stove",
-          2,
+          1,
+          "hero",
+          20,
+          120,
+          "road",
+          {
+            "worker": "ned_kittering"
+          }
+        ],
+        [
+          "mess_stove",
+          1,
           "hero",
           20,
           120,
@@ -62,7 +84,18 @@
         ],
         [
           "caravan_check",
-          2,
+          1,
+          "hero",
+          18,
+          140,
+          "road",
+          {
+            "worker": "ysmay_furrow"
+          }
+        ],
+        [
+          "caravan_check",
+          1,
           "hero",
           18,
           140,
@@ -70,7 +103,18 @@
         ],
         [
           "magistrate_bench",
-          2,
+          1,
+          "hero",
+          22,
+          150,
+          "road",
+          {
+            "worker": "calder_brack"
+          }
+        ],
+        [
+          "magistrate_bench",
+          1,
           "hero",
           22,
           150,

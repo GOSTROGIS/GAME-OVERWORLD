@@ -46,7 +46,18 @@
         ],
         [
           "lamp_filling",
-          2,
+          1,
+          "hero",
+          20,
+          110,
+          "road",
+          {
+            "worker": "wick_sallow"
+          }
+        ],
+        [
+          "lamp_filling",
+          1,
           "hero",
           20,
           110,
@@ -54,7 +65,18 @@
         ],
         [
           "word_sieve",
-          2,
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "hessa_reedle"
+          }
+        ],
+        [
+          "word_sieve",
+          1,
           "hero",
           22,
           120,
@@ -62,7 +84,18 @@
         ],
         [
           "seal_table",
-          2,
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "obed_marl"
+          }
+        ],
+        [
+          "seal_table",
+          1,
           "hero",
           22,
           120,
@@ -70,7 +103,18 @@
         ],
         [
           "duckboard_stack",
-          3,
+          1,
+          "hero",
+          25,
+          160,
+          "road",
+          {
+            "worker": "tamsin_withy"
+          }
+        ],
+        [
+          "duckboard_stack",
+          2,
           "hero",
           25,
           160,

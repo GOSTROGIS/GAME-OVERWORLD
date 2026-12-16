@@ -55,7 +55,18 @@
         ],
         [
           "laundry_copper",
-          3,
+          1,
+          "hero",
+          28,
+          110,
+          "road",
+          {
+            "worker": "bertil_copper"
+          }
+        ],
+        [
+          "laundry_copper",
+          2,
           "hero",
           28,
           110,
@@ -63,7 +74,18 @@
         ],
         [
           "shroud_line",
+          1,
+          "group:laundry_copper",
           5,
+          16,
+          "road",
+          {
+            "worker": "greta_lisle"
+          }
+        ],
+        [
+          "shroud_line",
+          4,
           "group:laundry_copper",
           5,
           16,
@@ -71,7 +93,18 @@
         ],
         [
           "bottle_rack",
-          4,
+          1,
+          "hero",
+          20,
+          90,
+          "road",
+          {
+            "worker": "osk_vial"
+          }
+        ],
+        [
+          "bottle_rack",
+          3,
           "hero",
           20,
           90,

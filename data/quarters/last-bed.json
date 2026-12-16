@@ -412,7 +412,8 @@
    "h": 2.5,
    "base": 11.428,
    "groundMin": 11.548,
-   "groundMax": 11.665
+   "groundMax": 11.665,
+   "worker": "bertil_copper"
   },
   {
    "id": "order_of_the_last_bed:laundry_copper:27",
@@ -454,63 +455,64 @@
    "h": 2.6,
    "base": 11.596,
    "groundMin": 11.716,
-   "groundMax": 11.876
+   "groundMax": 11.876,
+   "worker": "greta_lisle"
   },
   {
    "id": "order_of_the_last_bed:shroud_line:30",
    "piece": "shroud_line",
    "faction": "order_of_the_last_bed",
-   "x": 899.25,
-   "y": 507,
-   "yaw": 1.5708,
+   "x": 894.21,
+   "y": 490.84,
+   "yaw": 0,
    "w": 5.4,
    "d": 0.5,
    "h": 2.6,
-   "base": 11.225,
-   "groundMin": 11.345,
-   "groundMax": 11.504
+   "base": 11.582,
+   "groundMin": 11.702,
+   "groundMax": 11.832
   },
   {
    "id": "order_of_the_last_bed:shroud_line:31",
    "piece": "shroud_line",
    "faction": "order_of_the_last_bed",
-   "x": 906.96,
-   "y": 496.93,
+   "x": 848.45,
+   "y": 481.21,
    "yaw": 0,
    "w": 5.4,
    "d": 0.5,
    "h": 2.6,
-   "base": 11.275,
-   "groundMin": 11.395,
-   "groundMax": 11.516
+   "base": 11.654,
+   "groundMin": 11.774,
+   "groundMax": 11.937
   },
   {
    "id": "order_of_the_last_bed:shroud_line:32",
    "piece": "shroud_line",
    "faction": "order_of_the_last_bed",
-   "x": 837.4,
-   "y": 480.84,
+   "x": 899.6,
+   "y": 505.77,
    "yaw": 0,
    "w": 5.4,
    "d": 0.5,
    "h": 2.6,
-   "base": 11.277,
-   "groundMin": 11.397,
-   "groundMax": 11.593
+   "base": 11.293,
+   "groundMin": 11.413,
+   "groundMax": 11.518
   },
   {
    "id": "order_of_the_last_bed:shroud_line:33",
    "piece": "shroud_line",
    "faction": "order_of_the_last_bed",
-   "x": 898.08,
-   "y": 507.52,
-   "yaw": 1.5708,
+   "x": 906.49,
+   "y": 498.12,
+   "yaw": 0,
    "w": 5.4,
    "d": 0.5,
    "h": 2.6,
-   "base": 11.237,
-   "groundMin": 11.357,
-   "groundMax": 11.516
+   "base": 11.281,
+   "groundMin": 11.401,
+   "groundMax": 11.523
   },
   {
    "id": "order_of_the_last_bed:bottle_rack:34",
@@ -524,7 +526,8 @@
    "h": 1.9,
    "base": 11.344,
    "groundMin": 11.464,
-   "groundMax": 11.565
+   "groundMax": 11.565,
+   "worker": "osk_vial"
   },
   {
    "id": "order_of_the_last_bed:bottle_rack:35",
@@ -629,6 +632,6 @@
  ],
  "gate": {
   "violations": 0,
-  "candidatesRejected": 126
+  "candidatesRejected": 114
  }
 }

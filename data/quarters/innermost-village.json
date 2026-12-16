@@ -328,7 +328,8 @@
    "h": 2,
    "base": 94.88,
    "groundMin": 95,
-   "groundMax": 95.07
+   "groundMax": 95.07,
+   "worker": "ammon_lath"
   },
   {
    "id": "charnel_night:nursery_wall:21",
@@ -370,7 +371,8 @@
    "h": 2.5,
    "base": 95.125,
    "groundMin": 95.245,
-   "groundMax": 95.294
+   "groundMax": 95.294,
+   "worker": "veda_spareling"
   },
   {
    "id": "charnel_night:limb_rack:24",
@@ -426,7 +428,8 @@
    "h": 1.95,
    "base": 95.736,
    "groundMin": 95.856,
-   "groundMax": 95.894
+   "groundMax": 95.894,
+   "worker": "crane_osier"
   },
   {
    "id": "charnel_night:reed_press:28",
@@ -468,35 +471,36 @@
    "h": 2.4,
    "base": 95.686,
    "groundMin": 95.806,
-   "groundMax": 95.842
+   "groundMax": 95.842,
+   "worker": "lune_marrowby"
   },
   {
    "id": "charnel_night:copy_desk:31",
    "piece": "copy_desk",
    "faction": "charnel_night",
-   "x": 153.85,
-   "y": 412.83,
-   "yaw": 1.5612,
+   "x": 66.04,
+   "y": 388.35,
+   "yaw": -1.5804,
    "w": 1.8,
    "d": 1.6,
    "h": 2.4,
-   "base": 95.902,
-   "groundMin": 96.022,
-   "groundMax": 96.045
+   "base": 95.279,
+   "groundMin": 95.399,
+   "groundMax": 95.441
   },
   {
    "id": "charnel_night:copy_desk:32",
    "piece": "copy_desk",
    "faction": "charnel_night",
-   "x": 57.09,
-   "y": 383.07,
-   "yaw": -1.5804,
+   "x": 145.29,
+   "y": 404.49,
+   "yaw": 1.5612,
    "w": 1.8,
    "d": 1.6,
    "h": 2.4,
-   "base": 95.401,
-   "groundMin": 95.521,
-   "groundMax": 95.563
+   "base": 95.754,
+   "groundMin": 95.874,
+   "groundMax": 95.906
   },
   {
    "id": "charnel_night:fold_shrine:33",
@@ -743,6 +747,6 @@
  ],
  "gate": {
   "violations": 0,
-  "candidatesRejected": 103
+  "candidatesRejected": 107
  }
 }

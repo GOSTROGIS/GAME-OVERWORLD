@@ -19,7 +19,7 @@ const DEG = Math.PI / 180;
 
 export async function loadQuarters(slug) {
   try {
-    const r = await fetch(`data/quarters/${slug}.json?v=17`);
+    const r = await fetch(`data/quarters/${slug}.json?v=18`);
     if (!r.ok) return null;
     const q = await r.json();
     const pieces = {};

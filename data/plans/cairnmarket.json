@@ -46,7 +46,18 @@
         ],
         [
           "caning_bench",
-          2,
+          1,
+          "hero",
+          20,
+          120,
+          "road",
+          {
+            "worker": "mattie_cane"
+          }
+        ],
+        [
+          "caning_bench",
+          1,
           "hero",
           20,
           120,
@@ -54,7 +65,18 @@
         ],
         [
           "tea_cart",
-          2,
+          1,
+          "hero",
+          20,
+          120,
+          "road",
+          {
+            "worker": "pell_ashby"
+          }
+        ],
+        [
+          "tea_cart",
+          1,
           "hero",
           20,
           120,
@@ -62,7 +84,18 @@
         ],
         [
           "echo_horn",
-          2,
+          1,
+          "hero",
+          24,
+          140,
+          "road",
+          {
+            "worker": "ivo_hollin"
+          }
+        ],
+        [
+          "echo_horn",
+          1,
           "hero",
           24,
           140,
@@ -70,7 +103,18 @@
         ],
         [
           "veil_table",
-          2,
+          1,
+          "hero",
+          22,
+          150,
+          "road",
+          {
+            "worker": "sabel_thorne"
+          }
+        ],
+        [
+          "veil_table",
+          1,
           "hero",
           22,
           150,

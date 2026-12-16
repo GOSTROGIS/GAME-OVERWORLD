@@ -26,7 +26,7 @@ import { Player } from './player.js';
 import { territoryField } from '../skins.js?v=2';
 import { openingFrame } from './surfaces.js?v=42';
 import { buildDetail } from './detail.js?v=11';
-import { loadQuarters, buildQuarters } from './quarters.js?v=19';
+import { loadQuarters, buildQuarters } from './quarters.js?v=20';
 import { loadActors } from './actors.js?v=1';
 
 const slug = new URLSearchParams(location.search).get('r') || 'cairnmarket';

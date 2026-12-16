@@ -46,7 +46,18 @@
         ],
         [
           "storm_net",
-          2,
+          1,
+          "hero",
+          20,
+          120,
+          "road",
+          {
+            "worker": "gil_hawser"
+          }
+        ],
+        [
+          "storm_net",
+          1,
           "hero",
           20,
           120,
@@ -54,7 +65,18 @@
         ],
         [
           "freight_table",
-          2,
+          1,
+          "hero",
+          20,
+          120,
+          "road",
+          {
+            "worker": "bryn_sounding"
+          }
+        ],
+        [
+          "freight_table",
+          1,
           "hero",
           20,
           120,
@@ -62,7 +84,18 @@
         ],
         [
           "weather_mast",
-          2,
+          1,
+          "hero",
+          24,
+          140,
+          "road",
+          {
+            "worker": "idris_vane"
+          }
+        ],
+        [
+          "weather_mast",
+          1,
           "hero",
           24,
           140,
@@ -70,7 +103,18 @@
         ],
         [
           "night_skiff",
-          2,
+          1,
+          "hero",
+          22,
+          150,
+          "road",
+          {
+            "worker": "mags_tarrow"
+          }
+        ],
+        [
+          "night_skiff",
+          1,
           "hero",
           22,
           150,

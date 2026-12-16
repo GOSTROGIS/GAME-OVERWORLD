@@ -314,7 +314,8 @@
    "h": 1,
    "base": 327.941,
    "groundMin": 328.061,
-   "groundMax": 328.066
+   "groundMax": 328.066,
+   "worker": "mattie_cane"
   },
   {
    "id": "penny_mourners:caning_bench:20",
@@ -342,7 +343,8 @@
    "h": 1.7,
    "base": 327.142,
    "groundMin": 327.262,
-   "groundMax": 327.354
+   "groundMax": 327.354,
+   "worker": "pell_ashby"
   },
   {
    "id": "penny_mourners:tea_cart:22",
@@ -370,7 +372,8 @@
    "h": 3,
    "base": 328.795,
    "groundMin": 328.915,
-   "groundMax": 328.927
+   "groundMax": 328.927,
+   "worker": "ivo_hollin"
   },
   {
    "id": "penny_mourners:echo_horn:24",
@@ -398,7 +401,8 @@
    "h": 1.85,
    "base": 327.999,
    "groundMin": 328.119,
-   "groundMax": 328.209
+   "groundMax": 328.209,
+   "worker": "sabel_thorne"
   },
   {
    "id": "penny_mourners:veil_table:26",
