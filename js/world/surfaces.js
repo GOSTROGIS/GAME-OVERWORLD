@@ -877,6 +877,14 @@ export const FACTION_STYLE = {
     ridge: ['balance_beam'], gable: ['brass_ounces'],
     growth: { sedge: [[0.76, 0.72, 0.58], [0.70, 0.66, 0.54], [0.80, 0.76, 0.62]],
       mix: [0.02, 0.04, 0.05, 0.02, 0.04], rings: 0.008, deadFireweed: true } },
+  // Sluice Chapel: wet stone, riveted plate and moss, a singing pipe on
+  // each ridge and a sluice wheel on each gable. Lock banks: rank green
+  // sedge and fireweed in the damp, bonecap on the wet stone.
+  lock_brethren: { pool: [['ruined_stone', 0.4], ['riveted_plate', 0.65], ['moss_stone', 1.0]],
+    accent: 'rust_streak_iron', accentP: 0.07, roof: null,
+    ridge: ['ridge_pipe'], gable: ['gate_wheel'],
+    growth: { sedge: [[0.46, 0.56, 0.38], [0.40, 0.50, 0.34], [0.52, 0.60, 0.42]],
+      mix: [0.05, 0.08, 0.06, 0.04, 0.10], rings: 0.015, deadFireweed: false } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

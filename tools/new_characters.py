@@ -290,6 +290,35 @@ PEOPLE['pale_assize'] = [
      'laying a merchant\'s rod along the iron standard'),
 ]
 
+DISTRICTS['lock_brethren'] = ('Sluice Chapel', 'sluice-chapel', 'The Lock Brethren',
+                              'The Brethren open the chapel sluices by singing down iron pipes; each gate takes a '
+                              'different note. A wet stone chapel over a lock flight, iron pipes through its roof.')
+
+PEOPLE['lock_brethren'] = [
+    ('anka_mire', 'Anka Mire', 'Voice of the lowest gate', 'precentor_stand',
+     'broad and weathered, a choir smock gone green at the hem over oilskin, a brass speaking cone on a strap, '
+     'throat wrapped in wool against the damp',
+     'Sings the lowest gate open each dawn, and is the only one who knows the drowned boy\'s name that would close it forever.',
+     'leaning into the speaking cone at the head of the pipe, mouth open on a held note'),
+    ('osric_tallow', 'Osric Tallow', 'Hinge oiler', 'hinge_oiling',
+     'leather apron black with grease, oil can on a hook at the hip, sleeves cut off at the elbow, '
+     'cap with a rag tucked under it',
+     'Oils every hinge on the flight by ear, and can hear a dry one from three gates away.',
+     'tipping an oil can into the gate hinge, head cocked to listen'),
+    ('lissa_brine', 'Lissa Brine', 'Water-clock minder', 'water_clock',
+     'long grey coat buttoned to the throat, chalk and slate on a cord, a brass float key on her belt',
+     'Reads the water clock every quarter hour and chalks the level on the chapel door, wet or dry.',
+     'chalking a mark on a slate, eyes on the rising level'),
+    ('dunstan_keel', 'Dunstan Keel', 'Lamp diver', 'lamp_diving',
+     'canvas diving suit rolled to the waist, brass helmet under one arm, lead boots, a sealed lamp on a hose',
+     'Goes down with a sealed lamp to light the lower gates, and once came up with a hymn book no one had lost.',
+     'seated on the rig, lacing a lead boot, helmet beside him'),
+    ('mabyn_reed', 'Mabyn Reed', 'Underwater reader', 'reading_tank',
+     'close-cropped hair, a waxed reading cape, a glass-fronted box on a strap, fingers pale and wrinkled from the water',
+     'Reads letters drowned in the lock aloud to the choir, and keeps the ones addressed to no one.',
+     'bent over the tank, lifting a wet page into the lamplight'),
+]
+
 RIG = ("Root, Spine, Head, Thigh.-1, Shin.-1, Foot.-1, Thigh.1, Shin.1, Foot.1, "
        "Arm.-1, Forearm.-1, Hand.-1, Arm.1, Forearm.1, Hand.1")
 

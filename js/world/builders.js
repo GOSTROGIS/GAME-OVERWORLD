@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=43';
+} from './surfaces.js?v=44';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1706,6 +1706,22 @@ const ORNAMENT_KINDS = {
       const c = softCylinder(r, r, h, 12, 0.008); c.translate(x, -0.185 + h / 2, 0.52); return c;
     });
     return [merge([shelf, ...w]), surfaceMaterial('tarnished_brass', { vertexColors: false })];
+  },
+  // Lock Brethren: a short singing pipe stands on each ridge, its bell
+  // mouth turned out, and a sluice wheel is bolted to each gable.
+  ridge_pipe: () => {
+    const p = softCylinder(0.045, 0.05, 0.5, 8, 0.008); p.translate(0, 0.25, 0);
+    const m = new THREE.ConeGeometry(0.12, 0.18, 12, 1, true); m.rotateX(Math.PI); m.translate(0, 0.56, 0);
+    return [merge([p, m]), surfaceMaterial('rust_streak_iron', { vertexColors: false })];
+  },
+  gate_wheel: () => {
+    const r = new THREE.TorusGeometry(0.2, 0.022, 6, 18); r.translate(0, 0, 0.52);
+    const parts = [r];
+    for (let k = 0; k < 3; k++) {
+      const sp = roundedBox(0.4, 0.025, 0.025, 0.006); sp.rotateZ(k * Math.PI / 3); sp.translate(0, 0, 0.52); parts.push(sp);
+    }
+    const hub = softCylinder(0.05, 0.05, 0.08, 10, 0.01); hub.rotateX(Math.PI / 2); hub.translate(0, 0, 0.5); parts.push(hub);
+    return [merge(parts), surfaceMaterial('rust_streak_iron', { vertexColors: false })];
   },
 };
 function buildOrnaments(orn) {

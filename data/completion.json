@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "about": "District completion, scored by tools/completion.py from the repository. Weights: quarter 25, style 15, workplaces 10, residents 20, lairs 10, roofs 10, verified 10. Par is 80.",
- "overall": 56.7,
+ "overall": 59.4,
  "par": 80,
  "weights": {
   "quarter": 25,
@@ -538,25 +538,19 @@
    "region": "sluice-chapel",
    "walkable": true,
    "parts": {
-    "quarter": 0.0,
-    "style": 0,
-    "workplaces": 0.0,
-    "residents": 0.0,
-    "lairs": 0.0,
-    "roofs": 0.0,
-    "verified": 0.0
+    "quarter": 1.0,
+    "style": 1.0,
+    "workplaces": 1.0,
+    "residents": 0.5,
+    "lairs": 1.0,
+    "roofs": 1.0,
+    "verified": 1.0
    },
    "todo": [
-    "quarter",
-    "style",
-    "workplaces",
-    "residents",
-    "lairs",
-    "roofs",
-    "verified"
+    "residents"
    ],
-   "percent": 0,
-   "status": "untouched"
+   "percent": 90,
+   "status": "par"
   },
   {
    "id": "pale_assize_home",
