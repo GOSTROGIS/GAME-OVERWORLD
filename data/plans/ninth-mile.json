@@ -1,0 +1,123 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "inn",
+    "steampunk"
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4,
+  "quarters": [
+    {
+      "faction": "mile_widows",
+      "name": "Ninth Mile Inn",
+      "radius": 300,
+      "anchors": [
+        {
+          "t": "historic",
+          "k": "monument",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "civic",
+          "k": "community_centre",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "spawn",
+          "k": "arrival",
+          "ahead": 90
+        }
+      ],
+      "hero": "milestone_inn",
+      "recipe": [
+        [
+          "vigil_lamp",
+          6,
+          "hero",
+          16,
+          24,
+          "hero"
+        ],
+        [
+          "vigil_lamp",
+          8,
+          "hero",
+          28,
+          200,
+          "road"
+        ],
+        [
+          "table_setting",
+          1,
+          "hero",
+          18,
+          90,
+          "road",
+          {
+            "worker": "dolly_warmwell"
+          }
+        ],
+        [
+          "dormitory_beds",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "agnes_halfway"
+          }
+        ],
+        [
+          "farrier_forge",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "tobin_nailer"
+          }
+        ],
+        [
+          "blanket_frame",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "hettie_selvage"
+          }
+        ],
+        [
+          "blanket_frame",
+          1,
+          "hero",
+          20,
+          140,
+          "road"
+        ],
+        [
+          "key_board",
+          1,
+          "hero",
+          20,
+          140,
+          "road",
+          {
+            "worker": "silas_bolt"
+          }
+        ],
+        [
+          "dormitory_beds",
+          1,
+          "hero",
+          30,
+          180,
+          "road"
+        ]
+      ]
+    }
+  ]
+}

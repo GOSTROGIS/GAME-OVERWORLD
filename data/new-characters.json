@@ -71,6 +71,11 @@
    "region": "Ebb Strand",
    "walkRegion": "ebb-strand",
    "faction": "The Tide Mothers"
+  },
+  "mile_widows": {
+   "region": "Ninth Mile Inn",
+   "walkRegion": "ninth-mile",
+   "faction": "The Widows of the Ninth Mile"
   }
  },
  "characters": [
@@ -1065,6 +1070,86 @@
    "pose": "pipe to her lips beside the harbour horn, facing the water",
    "status": "proposed",
    "brief": "docs/codex-briefs/morwenna_call.md"
+  },
+  {
+   "id": "dolly_warmwell",
+   "name": "Dolly Warmwell",
+   "role": "Mistress of the empty table",
+   "look": "round and upright, black bombazine dress under a starched white apron, a ring of brass keys at the waist, a mourning brooch of plaited hair, sleeves pushed up",
+   "region": "Ninth Mile Inn",
+   "variant": 0,
+   "factionId": "mile_widows",
+   "story": "Lays the empty table first every night, and keeps the eraser the Survey gave her in her apron pocket, unused.",
+   "faction": "mile_widows",
+   "walkRegion": "ninth-mile",
+   "workplace": "table_setting",
+   "pose": "setting a plate at an empty chair, hand on its back",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/dolly_warmwell.md"
+  },
+  {
+   "id": "agnes_halfway",
+   "name": "Agnes Halfway",
+   "role": "Dormitory keeper",
+   "look": "thin and tireless, grey shawl crossed over the chest, a bundle of folded sheets on one hip, felt slippers",
+   "region": "Ninth Mile Inn",
+   "variant": 0,
+   "factionId": "mile_widows",
+   "story": "Keeps one bed in the dormitory made and turned down for a guest who was due nine years ago.",
+   "faction": "mile_widows",
+   "walkRegion": "ninth-mile",
+   "workplace": "dormitory_beds",
+   "pose": "shaking out a sheet over a cot",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/agnes_halfway.md"
+  },
+  {
+   "id": "tobin_nailer",
+   "name": "Tobin Nailer",
+   "role": "Farrier",
+   "look": "big-shouldered, split leather apron, a horseshoe on a thong round the neck, forearms scarred white",
+   "region": "Ninth Mile Inn",
+   "variant": 0,
+   "factionId": "mile_widows",
+   "story": "Shoes the horses that come in riderless, and nails their shoes on backwards so they walk home.",
+   "faction": "mile_widows",
+   "walkRegion": "ninth-mile",
+   "workplace": "farrier_forge",
+   "pose": "hammering a glowing shoe on the anvil",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/tobin_nailer.md"
+  },
+  {
+   "id": "hettie_selvage",
+   "name": "Hettie Selvage",
+   "role": "Blanket binder",
+   "look": "quick hands, a pincushion strapped to the wrist, black thread wound round the fingers, a widow's cap",
+   "region": "Ninth Mile Inn",
+   "variant": 0,
+   "factionId": "mile_widows",
+   "story": "Binds every inn blanket with a black edge, and stitches the guest's name inside if they never come down to breakfast.",
+   "faction": "mile_widows",
+   "walkRegion": "ninth-mile",
+   "workplace": "blanket_frame",
+   "pose": "stitching the edge of a blanket stretched on the frame",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/hettie_selvage.md"
+  },
+  {
+   "id": "silas_bolt",
+   "name": "Silas Bolt",
+   "role": "Night-key keeper",
+   "look": "stooped, a lantern in one hand, a long coat with a hundred small pockets, spectacles on a ribbon",
+   "region": "Ninth Mile Inn",
+   "variant": 0,
+   "factionId": "mile_widows",
+   "story": "Hands out the night keys and counts them back at dawn, and there is always one more key than there are rooms.",
+   "faction": "mile_widows",
+   "walkRegion": "ninth-mile",
+   "workplace": "key_board",
+   "pose": "lifting a key from its hook, lantern raised",
+   "status": "proposed",
+   "brief": "docs/codex-briefs/silas_bolt.md"
   }
  ]
 }

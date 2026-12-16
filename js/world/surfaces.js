@@ -909,6 +909,14 @@ export const FACTION_STYLE = {
     ridge: ['survey_flag'], gable: ['chalk_mark'],
     growth: { sedge: [[0.58, 0.60, 0.44], [0.52, 0.54, 0.40], [0.64, 0.64, 0.48]],
       mix: [0.03, 0.05, 0.08, 0.04, 0.06], rings: 0.012, deadFireweed: true } },
+  // Ninth Mile Inn: weathered board, limed plaster and road stone, a
+  // night key hung from each ridge and an empty cup on each gable.
+  // Road verge: dusty sedge, dock and dead fireweed in the ruts.
+  mile_widows: { pool: [['timber_planks', 0.45], ['dilapidated_plaster', 0.75], ['worn_stone', 1.0]],
+    accent: 'blackened_metal', accentP: 0.06, roof: null,
+    ridge: ['key_iron'], gable: ['inn_cup'],
+    growth: { sedge: [[0.62, 0.60, 0.46], [0.56, 0.54, 0.42], [0.66, 0.64, 0.50]],
+      mix: [0.02, 0.05, 0.07, 0.03, 0.05], rings: 0.01, deadFireweed: true } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

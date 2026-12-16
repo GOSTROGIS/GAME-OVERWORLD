@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=47';
+} from './surfaces.js?v=48';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1767,6 +1767,20 @@ const ORNAMENT_KINDS = {
     const b = roundedBox(0.4, 0.05, 0.02, 0.006); b.rotateZ(-0.785); b.translate(0, 0, 0.51);
     const r = new THREE.TorusGeometry(0.2, 0.018, 5, 18); r.translate(0, 0, 0.51);
     return [merge([a, b, r]), surfaceMaterial('salt_white_stone', { vertexColors: false })];
+  },
+  // Widows of the Ninth Mile: a big iron night key hung from each ridge,
+  // and an empty cup set on a bracket on each gable for the guest who
+  // never arrived.
+  key_iron: () => {
+    const shank = roundedBox(0.03, 0.34, 0.03, 0.006); shank.translate(0, -0.25, 0);
+    const bow = new THREE.TorusGeometry(0.06, 0.016, 5, 12); bow.translate(0, -0.04, 0);
+    const bit = roundedBox(0.08, 0.06, 0.03, 0.006); bit.translate(0.05, -0.39, 0);
+    return [merge([shank, bow, bit]), surfaceMaterial('blackened_metal', { vertexColors: false })];
+  },
+  inn_cup: () => {
+    const br = roundedBox(0.2, 0.03, 0.14, 0.006); br.translate(0, -0.12, 0.55);
+    const cup = softCylinder(0.05, 0.04, 0.09, 10, 0.006); cup.translate(0, -0.06, 0.56);
+    return [merge([br, cup]), surfaceMaterial('tarnished_brass', { vertexColors: false })];
   },
 };
 function buildOrnaments(orn) {

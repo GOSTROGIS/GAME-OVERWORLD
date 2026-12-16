@@ -383,6 +383,34 @@ PEOPLE['tide_mothers'] = [
      'pipe to her lips beside the harbour horn, facing the water'),
 ]
 
+DISTRICTS['mile_widows'] = ('Ninth Mile Inn', 'ninth-mile', 'The Widows of the Ninth Mile',
+                            'Each inn along the Graven Road keeps a table for travellers who disappeared between '
+                            'milestones, and the Widows serve it before the paying guests. A milestone inn and a halfway dormitory.')
+
+PEOPLE['mile_widows'] = [
+    ('dolly_warmwell', 'Dolly Warmwell', 'Mistress of the empty table', 'table_setting',
+     'round and upright, black bombazine dress under a starched white apron, a ring of brass keys at the waist, '
+     'a mourning brooch of plaited hair, sleeves pushed up',
+     'Lays the empty table first every night, and keeps the eraser the Survey gave her in her apron pocket, unused.',
+     'setting a plate at an empty chair, hand on its back'),
+    ('agnes_halfway', 'Agnes Halfway', 'Dormitory keeper', 'dormitory_beds',
+     'thin and tireless, grey shawl crossed over the chest, a bundle of folded sheets on one hip, felt slippers',
+     'Keeps one bed in the dormitory made and turned down for a guest who was due nine years ago.',
+     'shaking out a sheet over a cot'),
+    ('tobin_nailer', 'Tobin Nailer', 'Farrier', 'farrier_forge',
+     'big-shouldered, split leather apron, a horseshoe on a thong round the neck, forearms scarred white',
+     'Shoes the horses that come in riderless, and nails their shoes on backwards so they walk home.',
+     'hammering a glowing shoe on the anvil'),
+    ('hettie_selvage', 'Hettie Selvage', 'Blanket binder', 'blanket_frame',
+     'quick hands, a pincushion strapped to the wrist, black thread wound round the fingers, a widow\'s cap',
+     'Binds every inn blanket with a black edge, and stitches the guest\'s name inside if they never come down to breakfast.',
+     'stitching the edge of a blanket stretched on the frame'),
+    ('silas_bolt', 'Silas Bolt', 'Night-key keeper', 'key_board',
+     'stooped, a lantern in one hand, a long coat with a hundred small pockets, spectacles on a ribbon',
+     'Hands out the night keys and counts them back at dawn, and there is always one more key than there are rooms.',
+     'lifting a key from its hook, lantern raised'),
+]
+
 RIG = ("Root, Spine, Head, Thigh.-1, Shin.-1, Foot.-1, Thigh.1, Shin.1, Foot.1, "
        "Arm.-1, Forearm.-1, Hand.-1, Arm.1, Forearm.1, Hand.1")
 
