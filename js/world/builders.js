@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=29';
+} from './surfaces.js?v=30';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1328,6 +1328,20 @@ const ORNAMENT_KINDS = {
     return [merge([wing(1), wing(-1), spar, arm]), surfaceMaterial('demonic_obsidian', { vertexColors: false })];
   },
   wing_eye: () => [new THREE.TorusGeometry(0.13, 0.035, 8, 24), glowMaterial('pale')],
+  // Saints of the Last Bed: an iron finial on the ridge holding one
+  // fever pearl, and a washed shroud hung from the gable to dry.
+  pearl_finial: () => {
+    const g = lathe([[0, 1.05], [0.05, 1.0], [0.07, 0.78], [0.2, 0.7], [0.2, 0.62],
+      [0.06, 0.58], [0.06, 0.12], [0.16, 0.06], [0.16, 0], [0, 0]], 16);
+    return [g, surfaceMaterial('rust_streak_iron', { vertexColors: false })];
+  },
+  pearl_glow: () => { const s = new THREE.SphereGeometry(0.13, 16, 10); s.translate(0, 0.83, 0); return [s, glowMaterial('pale')]; },
+  shroud_drape: () => {
+    const arm = roundedBox(0.08, 0.08, 0.6, 0.02); arm.translate(0, 0.6, 0.27);
+    const rod = softCylinder(0.03, 0.03, 1.1, 8, 0.01); rod.rotateZ(Math.PI / 2); rod.translate(0, 0.6, 0);
+    const cloth = roundedBox(0.95, 1.5, 0.03, 0.012); cloth.translate(0, -0.17, 0);
+    return [merge([arm, rod, cloth]), surfaceMaterial('linen_plaster', { vertexColors: false })];
+  },
 };
 function buildOrnaments(orn) {
   const g = new THREE.Group();

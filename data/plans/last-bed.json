@@ -1,0 +1,93 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "linen",
+    "steampunk"
+  ],
+  "quarters": [
+    {
+      "faction": "order_of_the_last_bed",
+      "name": "The Pearl Wards",
+      "radius": 320,
+      "anchors": [
+        {
+          "t": "recreation",
+          "k": "beach",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "landuse",
+          "k": "industrial",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "hazards",
+          "k": "contaminated",
+          "point": true,
+          "pick": "nearest-spawn"
+        }
+      ],
+      "hero": "pearl_ward",
+      "recipe": [
+        [
+          "street_bed",
+          8,
+          "hero",
+          15,
+          22,
+          "hero"
+        ],
+        [
+          "street_bed",
+          14,
+          "hero",
+          26,
+          190,
+          "road"
+        ],
+        [
+          "bed_cart",
+          3,
+          "hero",
+          30,
+          150,
+          "road"
+        ],
+        [
+          "laundry_copper",
+          3,
+          "hero",
+          28,
+          110,
+          "road"
+        ],
+        [
+          "shroud_line",
+          5,
+          "group:laundry_copper",
+          5,
+          16,
+          "road"
+        ],
+        [
+          "bottle_rack",
+          4,
+          "hero",
+          20,
+          90,
+          "road"
+        ],
+        [
+          "shroud_line",
+          2,
+          "hero",
+          18,
+          40,
+          "hero"
+        ]
+      ]
+    }
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4
+}

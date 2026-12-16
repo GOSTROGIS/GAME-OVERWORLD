@@ -8,7 +8,7 @@
 // the CPU for a few dozen bodies: phone-cheap by design.
 
 import * as THREE from 'three';
-import { hash2 } from './surfaces.js?v=29';
+import { hash2 } from './surfaces.js?v=30';
 import { clothMaterial, glowMaterial, softDiscTexture, softPointsMaterial } from './materials.js?v=31';
 import { softCylinder, lantern, robe, cowl } from './shapes.js?v=1';
 

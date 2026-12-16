@@ -742,6 +742,14 @@ export const FACTION_STYLE = {
     ridge: ['rib_crest'], gable: ['wing_fold', 'wing_eye'],
     growth: { sedge: [[0.36, 0.44, 0.32], [0.30, 0.40, 0.30], [0.42, 0.46, 0.34]],
       mix: [0.02, 0.22, 0.03, 0.14, 0.2], rings: 0.015 } },
+  // Last Bed: linen render gone grey with washing steam, iron-framed
+  // wards, a fever pearl on every ridge and a shroud drying on the
+  // gable. Spring-fed shore: pale sulphur sedge and pale fungi.
+  order_of_the_last_bed: { pool: [['linen_plaster', 0.45], ['dilapidated_plaster', 0.75], ['spalling_concrete', 1.0]],
+    accent: 'rust_streak_iron', accentP: 0.12, roof: null,
+    ridge: ['pearl_finial', 'pearl_glow'], gable: ['shroud_drape'],
+    growth: { sedge: [[0.70, 0.68, 0.48], [0.62, 0.62, 0.46], [0.76, 0.72, 0.54]],
+      mix: [0.06, 0.05, 0.04, 0.03, 0.12], rings: 0.02 } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {
