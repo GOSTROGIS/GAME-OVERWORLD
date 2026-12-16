@@ -1,0 +1,209 @@
+{
+  "playRadius": 3200,
+  "kits": [
+    "harbour",
+    "steampunk"
+  ],
+  "quarters": [
+    {
+      "faction": "drowned_pilots",
+      "name": "The Pilot Station",
+      "radius": 340,
+      "anchors": [
+        {
+          "t": "transport",
+          "k": "pier",
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "historic",
+          "k": "monument",
+          "point": true,
+          "pick": "nearest-spawn"
+        },
+        {
+          "t": "landuse",
+          "k": "residential",
+          "pick": "nearest-spawn"
+        }
+      ],
+      "hero": "pilot_station",
+      "recipe": [
+        [
+          "soul_board",
+          7,
+          "hero",
+          14,
+          22,
+          "hero"
+        ],
+        [
+          "soul_board",
+          9,
+          "hero",
+          26,
+          210,
+          "road"
+        ],
+        [
+          "locker_bank",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "ludo_quay"
+          }
+        ],
+        [
+          "hull_section",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "tess_drail"
+          }
+        ],
+        [
+          "flag_line",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "sana_blot"
+          }
+        ],
+        [
+          "tally_lectern",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "faron_lusk"
+          }
+        ],
+        [
+          "curtain_frame",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "wenna_slip"
+          }
+        ],
+        [
+          "bilge_still",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "gerrit_pool"
+          }
+        ],
+        [
+          "rubbing_stall",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "iris_jut"
+          }
+        ],
+        [
+          "gangway_trestle",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "viko_plank"
+          }
+        ],
+        [
+          "midwife_cot",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "enna_hake"
+          }
+        ],
+        [
+          "cable_drum",
+          1,
+          "hero",
+          22,
+          120,
+          "road",
+          {
+            "worker": "solvi_reel"
+          }
+        ],
+        [
+          "rope_nest",
+          1,
+          "hero",
+          160,
+          330,
+          "hero",
+          {
+            "lair": [
+              "rope_rat_kinglet",
+              "coil_sail_adder",
+              "pulley_widow",
+              "slipway_gull"
+            ]
+          }
+        ],
+        [
+          "wreck_hold",
+          1,
+          "hero",
+          160,
+          330,
+          "hero",
+          {
+            "lair": [
+              "ballast_brawler",
+              "chainclaw_lobster",
+              "bilge_glutton",
+              "hull_rasp"
+            ]
+          }
+        ],
+        [
+          "wreck_hold",
+          1,
+          "hero",
+          140,
+          330,
+          "hero",
+          {
+            "lair": [
+              "docklamp_mosquito",
+              "foghorn_wailer"
+            ]
+          }
+        ]
+      ]
+    }
+  ],
+  "seam": [],
+  "bannersPerQuarter": 4
+}

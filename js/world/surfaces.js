@@ -759,6 +759,15 @@ export const FACTION_STYLE = {
     ridge: ['reed_sheaf'], gable: ['ferry_bell', 'ferry_glow'],
     growth: { sedge: [[0.40, 0.44, 0.30], [0.34, 0.40, 0.28], [0.48, 0.48, 0.34]],
       mix: [0.03, 0.18, 0.02, 0.18, 0.14], rings: 0.015 } },
+  // Gloamharbor: rust-streaked iron cladding, slumped harbour stone and
+  // rotten plank, a cold pilot's lamp on the ridges and fare tags on
+  // the gables. Tidal growth: salt-bleached sedge, thistle and dock on
+  // the mud berths, little fungus.
+  drowned_pilots: { pool: [['rust_streak_iron', 0.4], ['ruined_stone', 0.72], ['rotting_wood', 1.0]],
+    accent: 'riveted_plate', accentP: 0.12, roof: null,
+    ridge: ['pilot_mast', 'pilot_glow'], gable: ['tag_board'],
+    growth: { sedge: [[0.60, 0.62, 0.52], [0.52, 0.56, 0.48], [0.66, 0.66, 0.56]],
+      mix: [0.04, 0.12, 0.10, 0.05, 0.04], rings: 0.02 } },
 };
 
 export function pickWallSurface({ cx, cy, area = 100, height = 6, motif = '', decay: decayIn = null, faction = null }) {

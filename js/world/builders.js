@@ -28,7 +28,7 @@ import {
   pickWallSurface, pickRoofSurface, roadSurface, splatWeights,
   patchNoise, tintFromLinear, wrapUv, smoothstep, roofPlan,
   decayProfile, hash2, kitForMotif, openingDecay, FACTION_STYLE,
-} from './surfaces.js?v=31';
+} from './surfaces.js?v=32';
 
 export const CHUNK = 500;
 // Gravity for loose debris: rest on the LOWEST ground under the
@@ -1357,6 +1357,24 @@ const ORNAMENT_KINDS = {
     return [merge([bell, arm]), surfaceMaterial('heavy_rust', { vertexColors: false })];
   },
   ferry_glow: () => { const s = new THREE.SphereGeometry(0.06, 10, 8); s.translate(0, 0.22, 0.1); return [s, glowMaterial('pale')]; },
+  // Drowned Pilots: a pilot's lamp mast on the ridge, burning cold for
+  // a ship only the dead can bring in, and a tally of fare tags nailed
+  // to the gable.
+  pilot_mast: () => {
+    const mast = softCylinder(0.04, 0.05, 1.3, 8, 0.01); mast.translate(0, 0.65, 0);
+    const yard = softCylinder(0.025, 0.025, 0.6, 8, 0.01); yard.rotateZ(Math.PI / 2); yard.translate(0, 1.05, 0);
+    const cage = new THREE.TorusGeometry(0.11, 0.02, 6, 14); cage.translate(0, 1.32, 0);
+    return [merge([mast, yard, cage]), surfaceMaterial('heavy_rust', { vertexColors: false })];
+  },
+  pilot_glow: () => { const s = new THREE.SphereGeometry(0.08, 10, 8); s.translate(0, 1.32, 0); return [s, glowMaterial('pale')]; },
+  tag_board: () => {
+    const board = roundedBox(0.8, 0.6, 0.05, 0.015); board.translate(0, 0, 0.5);
+    const tags = [];
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
+      const t = roundedBox(0.1, 0.14, 0.02, 0.005); t.translate(-0.27 + c * 0.18, 0.12 - r * 0.24, 0.46); tags.push(t);
+    }
+    return [merge([board, ...tags]), surfaceMaterial('rust_streak_iron', { vertexColors: false })];
+  },
 };
 function buildOrnaments(orn) {
   const g = new THREE.Group();
