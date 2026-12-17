@@ -101,6 +101,7 @@ export class BufferGeometry {
   }
   rotateX() { return this; }
   rotateZ() { return this; }
+  rotateY() { return this; }
   scale(x = 1, y = 1, z = 1) {
     const a = this.attributes.position?.array;
     if (a) for (let i = 0; i < a.length; i += 3) { a[i] *= x; a[i + 1] *= y; a[i + 2] *= z; }

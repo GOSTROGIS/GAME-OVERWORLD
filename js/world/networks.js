@@ -157,3 +157,25 @@ export function networkCensus(lines, points) {
   for (const p of points) if (census[p.t]) census[p.t].points++;
   return census;
 }
+
+// Rest shrines (Dec 17 2026). The old bell-wire poles and their wires
+// are gone from the walk; their sites along the streets become
+// wayside shrines where a traveller rests and the road remembers
+// them. One about every 240 m along the old pole runs, nearest the
+// arrival first, and always one within reach of the arrival.
+export function placeShrines(points, spawn, { spacing = 240, cap = 60 } = {}) {
+  const sx = spawn.x, sy = spawn.y;
+  const sites = points.filter(p => p.t === 'power' && (p.k === 'pole' || !p.k))
+    .map(p => ({ p: p.p, d: Math.hypot(p.p[0] - sx, p.p[1] - sy) }))
+    .sort((a, b) => a.d - b.d);
+  const out = [];
+  for (const s of sites) {
+    if (out.length >= cap) break;
+    if (out.every(q => Math.hypot(q.p[0] - s.p[0], q.p[1] - s.p[1]) >= spacing))
+      out.push({ t: 'rest', k: 'shrine', p: s.p });
+  }
+  if (!out.some(q => Math.hypot(q.p[0] - sx, q.p[1] - sy) < 120))
+    out.unshift({ t: 'rest', k: 'shrine', p: [sx + 14, sy + 6] });
+  out.forEach((q, i) => { q.id = 'shrine-' + i; });
+  return out;
+}

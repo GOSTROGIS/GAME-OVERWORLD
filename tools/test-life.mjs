@@ -67,8 +67,17 @@ const existingPoints = [
                  dominantAt: () => skin } };
   const synth = N.synthesizeTownNetworks({
     roads, spawns, existingLines, existingPoints });
-  const util = B.buildUtilities(ctx,
+  const util = B.buildUtilities({ ...ctx, wires: true },
     [...existingLines, ...synth.lines], [...existingPoints, ...synth.points]);
+  const walkUtil = B.buildUtilities(ctx,
+    [...existingLines, ...synth.lines], [...existingPoints, ...synth.points]);
+  ok(!walkUtil || !walkUtil.children.some(c => String(c.userData.surface || '').startsWith('span:')),
+     'the walk draws no overhead spans');
+  const shrines = N.placeShrines([...existingPoints, ...synth.points], { x: 0, y: 0 });
+  ok(shrines.length >= 1 && shrines.every(s => s.k === 'shrine' && s.id),
+     `rest shrines placed on the old pole sites (${shrines.length})`);
+  ok(shrines.every((a, i) => shrines.every((b, j) => i === j
+     || Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) >= 100)), 'shrines spaced along the road');
   ok(util && util.children.length >= 14,
      `utilities render (${util?.children.length} objects)`);
   const tags = util.children.flatMap(c =>

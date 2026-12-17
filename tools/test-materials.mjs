@@ -376,10 +376,18 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
   const forest = B.buildForest(ctx, [{ p: [10, 10], h: 12, ground: 325 },
                                      { p: [30, 10], h: 9, ground: 325 }]);
   ok(forest.children.length >= 2 && forest.children[1].instanceColor, 'forest instanced');
-  const util = B.buildUtilities(ctx,
+  const util = B.buildUtilities({ ...ctx, wires: true },
     [{ t: 'power', p: [[0, 0], [200, 0]] }],
     [{ t: 'power', p: [0, 0] }, { t: 'telecom', p: [100, 0] }]);
-  ok(util.children.length >= 5, 'utilities spans + shrines + mast');
+  ok(util.children.length >= 5, 'utilities spans + wire-shrines + mast when wires are asked for');
+  // Dec 17 2026: the walk draws no wires, poles or masts by default;
+  // rest shrines stand on their sites instead.
+  const bare = B.buildUtilities(ctx,
+    [{ t: 'power', p: [[0, 0], [200, 0]] }], [{ t: 'power', p: [0, 0] }]);
+  ok(!bare || !bare.children.some(c => String(c.userData.surface || '').startsWith('span:')),
+     'no overhead wires in the walk');
+  const rest = B.buildUtilities(ctx, [], [{ t: 'rest', k: 'shrine', p: [0, 0], id: 'shrine-0' }]);
+  ok(rest && rest.children.length >= 5, 'rest shrine: stone, timber, rag, lamp and cap');
   const lamps = B.buildLanterns(ctx, [{ kind: 'trade', p: [5, 5] }]);
   ok(lamps.children.length === 3, 'lantern post, glass globe and iron cage');
   ok(B.buildBuildings(ctx, []) === null && B.buildRoads(ctx, []) === null,

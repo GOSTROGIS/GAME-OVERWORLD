@@ -9,8 +9,8 @@ import { World, Entity, Components } from './ecs.js';
 import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
-import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=7';
-import * as B from './builders.js?v=74';
+import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=8';
+import * as B from './builders.js?v=75';
 import { initTextures, updateWater, textureStatus, flickerGlow,
          NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=33';
 import { buildLife } from './life.js?v=20';
@@ -491,6 +491,22 @@ async function boot() {
 
   // ---- player + figure ----
   const player = new Player(cfg.spawn, heightAt, colliders, cfg.waterLevel);
+  // Rest shrines (Dec 17 2026): the last shrine rested at in this
+  // region is where the road brings the traveller back. ?fresh opens
+  // at the region's arrival instead.
+  const shrines = sections[7].filter(p => p.k === 'shrine');
+  const REST_KEY = 'hm.rest.' + cfg.slug;
+  const readRest = () => { try { return JSON.parse(localStorage.getItem(REST_KEY) || 'null'); } catch { return null; } };
+  const writeRest = v => { try { localStorage.setItem(REST_KEY, JSON.stringify(v)); return true; } catch { return false; } };
+  {
+    const rested = new URLSearchParams(location.search).has('fresh') ? null : readRest();
+    if (rested && Number.isFinite(rested.x) && Number.isFinite(rested.y)) {
+      player.x = rested.x; player.y = rested.y;
+      player.yaw = player.heading = Number.isFinite(rested.yaw) ? rested.yaw : player.yaw;
+      player.h = heightAt(player.x, player.y);
+    }
+  }
+  const shrinesSeen = new Set();
   const playerEntity = new Entity('Player', regionEntity);
   playerEntity.add({ type: 'PlayerController', player });
   const figure = new THREE.Group();
@@ -601,9 +617,29 @@ async function boot() {
       if (d < best) { best = d; nearest = s; }
     }
     const g = input.glyphs;
-    hud.prompt.textContent = nearest
+    let shrine = null, shrineD = 4.5;
+    for (const sh of shrines) {
+      const d = Math.hypot(sh.p[0] - player.x, sh.p[1] - player.y);
+      if (d < shrineD) { shrineD = d; shrine = sh; }
+      if (d < 26 && !shrinesSeen.has(sh.id)) {
+        shrinesSeen.add(sh.id);
+        hud.toast.textContent = 'A wayside shrine. Rest here and the road will remember you.';
+        toastUntil = performance.now() + 4200;
+      }
+    }
+    if (shrine) {
+      hud.prompt.textContent = `Rest at the shrine — ${g.interact}`;
+      if (input.consume('interact')) {
+        const ok = writeRest({ x: player.x, y: player.y, yaw: player.yaw, shrine: shrine.id, at: Date.now() });
+        hud.toast.textContent = ok
+          ? 'You rest at the shrine. The road will bring you back here.'
+          : 'You rest a while. This browser cannot keep your place.';
+        toastUntil = performance.now() + 4600;
+      }
+    }
+    else hud.prompt.textContent = nearest
       ? `${tradeName(nearest.trade)} — ${g.interact}` : '';
-    if (nearest && input.consume('interact')) {
+    if (!shrine && nearest && input.consume('interact')) {
       hud.toast.textContent = TRADE_LINE[nearest.trade] || TRADE_LINE.other;
       toastUntil = performance.now() + 4200;
     }
@@ -630,7 +666,7 @@ async function boot() {
   });
 
   hud.loading.classList.add('done');
-  window.__hm = { ready: true, player, world, spawns, chunks, cfg, scene, camera,
+  window.__hm = { ready: true, player, world, spawns, chunks, cfg, scene, camera, shrines,
                   sections, input, setPaused, textureStatus, clash,
                   quarters: { placed: quarters.accepted.length, places: quarters.places },
                   life: life.counts, npcs: life.sim.npcs, detail: detail.counts,

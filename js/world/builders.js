@@ -2757,12 +2757,23 @@ function organic(parts) {
   g.setIndex(idx);
   return g;
 }
+// Forest pass (Dec 17 2026): conifers are many narrow drooping skirts
+// stacked close, tapering to a spire, so a spruce reads as a spruce
+// and not a pile of plates with a ball on top. Broadleaf keeps its
+// lumpy crown; only it carries the extra crown blob.
+const coniferTiers = (n, r0, r1, h, y0, dy, k) => organic(
+  Array.from({ length: n }, (_, i) => {
+    const f = i / (n - 1);
+    return { kind: 'tier', r: r0 + (r1 - r0) * f, h: h * (1 - f * 0.35), y: y0 + i * dy, k: k + i };
+  }));
 const canopyForms = [
-  organic([2.1, 1.65, 1.2, 0.75].map((r, i) => ({ kind: 'tier', r, h: 2.6, y: 2.4 + i * 1.55, k: i + 1 }))),
+  // spruce: tall and narrow
+  coniferTiers(7, 1.75, 0.22, 2.1, 1.9, 1.02, 1),
   organic([[0, 5.5, 0, 2.0, 1.55], [1.1, 5.0, 0.6, 1.4, 1.15], [-1.0, 5.2, -0.5, 1.5, 1.2],
            [0.2, 6.5, -0.9, 1.2, 1.0], [-0.4, 4.6, 1.1, 1.2, 0.95]]
     .map(([x, y, z, rx, ry], i) => ({ kind: 'blob', x, y, z, rx, ry, lump: 0.5, k: 10 + i }))),
-  organic([1.25, 1.0, 0.78, 0.6, 0.42].map((r, i) => ({ kind: 'tier', r, h: 2.3, y: 3.2 + i * 1.45, k: 20 + i }))),
+  // fir: broader skirts, lower start
+  coniferTiers(6, 2.3, 0.3, 2.3, 1.5, 1.2, 20),
 ];
 const crownGeo = organic([{ kind: 'blob', x: 0, y: 8.4, z: 0, rx: 0.95, ry: 1.3, lump: 0.6, k: 31 }]);
 export function buildForest(ctx, trees) {
@@ -2771,10 +2782,13 @@ export function buildForest(ctx, trees) {
   // A share of the stand is dead: pale snags in dead_bark with
   // bare branch cones and no canopy. The rest keep territory
   // colour, desaturated toward ash-grey near the town.
-  const dead = trees.map((t, i) => hash2(t.p[0], t.p[1], 121) < 0.40);
+  const dead = trees.map((t, i) => hash2(t.p[0], t.p[1], 121) < 0.14);
+  // conifers on the slopes and high ground, broadleaf in the low wet
+  // ground near the water; a hash share keeps a stand from going pure
   const formOf = t => {
     const h = hash2(t.p[0], t.p[1], 127);
-    return h < 0.5 ? 0 : h < 0.82 ? 1 : 2;
+    const low = (t.ground - (ctx.waterLevel ?? 0)) < 30;
+    return low ? (h < 0.55 ? 1 : h < 0.8 ? 0 : 2) : (h < 0.55 ? 0 : h < 0.85 ? 2 : 1);
   };
   const live = trees.filter((t, i) => !dead[i]);
   const liveN = live.length, deadN = trees.length - liveN;
@@ -2785,7 +2799,8 @@ export function buildForest(ctx, trees) {
   const canopies = canopyForms.map((geo, f) => new THREE.InstancedMesh(
     geo, canopyMaterial(), Math.max(1, formCounts[f])));
   const crowns = new THREE.InstancedMesh(crownGeo, canopyMaterial(),
-    Math.max(1, liveN));
+    Math.max(1, formCounts[1]));
+  let ci = 0;
   const snags = deadN ? new THREE.InstancedMesh(trunkGeo,
     surfaceMaterial('dead_bark', { vertexColors: false }), deadN) : null;
   const branchGeo = new THREE.ConeGeometry(0.09, 2.6, 4);
@@ -2824,14 +2839,14 @@ export function buildForest(ctx, trees) {
       trunks.setMatrixAt(li, m);
       const f = formOf(t);
       canopies[f].setMatrixAt(fi[f], m);
-      crowns.setMatrixAt(li, m);
+      if (f === 1) crowns.setMatrixAt(ci, m);
       const col = ctx.territory.treeAt(t.p[0], t.p[1], new THREE.Color());
       const grey = (col.r + col.g + col.b) / 3;
       col.lerp(new THREE.Color(grey, grey, grey), 0.22); // ash-dulled
       const shade = 0.75 + hash2(t.p[0], t.p[1], 128) * 0.45;
       canopies[f].setColorAt(fi[f], col.clone().multiplyScalar(shade));
       // Upper crown lighter — light catches the top of the stand.
-      crowns.setColorAt(li, col.multiplyScalar(shade * 1.18));
+      if (f === 1) crowns.setColorAt(ci++, col.multiplyScalar(shade * 1.18));
       fi[f]++; li++;
       for (let k = 0; k < 2; k++) {
         const a = hash2(t.p[0] + k * 3, t.p[1], 129) * Math.PI * 2;
@@ -2850,6 +2865,7 @@ export function buildForest(ctx, trees) {
     c.castShadow = true;
   }
   branches.count = bi;
+  crowns.count = ci;
   for (const mesh of [trunks, ...canopies, crowns, snags, branches])
     if (mesh) { mesh.frustumCulled = false; group.add(mesh); }
   group.userData.forestForms = formCounts;
@@ -2876,7 +2892,11 @@ export function buildUtilities(ctx, lines, points) {
   // Elevated spans with catenary sag, subdivided so the dip reads.
   const spanLines = { power: [], telecom: [] };
   for (const l of lines) {
+    // Dec 17 2026: no overhead wires in the walk. The bell-wire and
+    // signal-thread spans read as telephone lines; their sites carry
+    // rest shrines instead (networks.js placeShrines).
     if (l.t !== 'power' && l.t !== 'telecom') continue;
+    if (!ctx.wires) continue;
     const lift = l.t === 'power' ? 8.2 : 12.5;
     for (let i = 0; i + 1 < l.p.length; i++) {
       const a = l.p[i], b = l.p[i + 1];
@@ -2978,8 +2998,10 @@ export function buildUtilities(ctx, lines, points) {
   const deadBeam = surfaceMaterial('dead_bark', { vertexColors: false });
 
   // Wire-shrines: pole + crossarm + two lit insulators.
-  const poles = [...(byKind.pole || []),
-                 ...points.filter(p => p.t === 'power' && !p.k)];
+  // Poles and masts stay out of the walk unless a caller asks for
+  // wires (ctx.wires); their sites carry the rest shrines below.
+  const poles = ctx.wires ? [...(byKind.pole || []),
+                 ...points.filter(p => p.t === 'power' && !p.k)] : [];
   const poleGeo = scaleUv(softCylinder(0.2, 0.14, 8.6, 12, 0.05),
     1 / fallbackTiling('timber_beam'), 1 / fallbackTiling('timber_beam'));
   poleGeo.translate(0, 4.3, 0);
@@ -2998,8 +3020,47 @@ export function buildUtilities(ctx, lines, points) {
   });
 
   // Signal masts: blackened lattice taper, cross bars, beacon.
-  const masts = [...(byKind.mast || []),
-                 ...points.filter(p => p.t === 'telecom' && !p.k)];
+  const masts = ctx.wires ? [...(byKind.mast || []),
+                 ...points.filter(p => p.t === 'telecom' && !p.k)] : [];
+  // Rest shrines: a stone plinth, a roofed niche with its lamp lit,
+  // a timber bench in front and a prayer-rag post at the side. Front
+  // (+z local) faces where the traveller stands to rest.
+  const shrines = byKind.shrine || [];
+  if (shrines.length) {
+    const stoneParts = [];
+    const plinth = roundedBox(2.4, 0.4, 1.8, 0.06); plinth.translate(0, 0.2, 0); stoneParts.push(plinth);
+    const niche = roundedBox(1.1, 1.6, 0.8, 0.05); niche.translate(0, 1.2, -0.35); stoneParts.push(niche);
+    const step = roundedBox(1.2, 0.18, 0.5, 0.04); step.translate(0, 0.09, 1.1); stoneParts.push(step);
+    const stoneGeo = merge(stoneParts);
+    const timberParts = [];
+    const roof = lathe([[0, 0.4], [1.05, -0.4]], 4); roof.rotateY(Math.PI / 4); roof.translate(0, 2.4, -0.35); timberParts.push(roof);
+    const seat = roundedBox(1.7, 0.09, 0.42, 0.02); seat.translate(0, 0.86, 0.45); timberParts.push(seat);
+    for (const x of [-0.7, 0.7]) { const leg = roundedBox(0.1, 0.46, 0.36, 0.02); leg.translate(x, 0.63, 0.45); timberParts.push(leg); }
+    const ragPost = softCylinder(0.06, 0.05, 2.6, 8, 0.01); ragPost.translate(1.05, 1.7, 0.55); timberParts.push(ragPost);
+    // the way-lamp: a tall post with a lamp at its head, seen from
+    // down the street, so a traveller can find the next rest
+    const wayPost = softCylinder(0.09, 0.07, 3.4, 8, 0.02); wayPost.translate(-1.05, 2.1, 0.55); timberParts.push(wayPost);
+    const wayArm = roundedBox(0.5, 0.08, 0.08, 0.02); wayArm.translate(-0.85, 3.7, 0.55); timberParts.push(wayArm);
+    const timberGeo = merge(timberParts);
+    const ragGeo = roundedBox(0.04, 0.7, 0.32, 0.01); ragGeo.translate(1.05, 2.55, 0.73);
+    const lampGeo = roundedBox(0.34, 0.46, 0.3, 0.05); lampGeo.translate(0, 1.33, 0.07);
+    const capGeo = roundedBox(0.26, 0.1, 0.26, 0.03); capGeo.translate(0, 2.06, -0.35);
+    const wayLamp = roundedBox(0.26, 0.34, 0.26, 0.04); wayLamp.translate(-0.65, 3.47, 0.55);
+    const face = p => {
+      // face the nearest point of the street the pole stood on: the
+      // shrine turns its niche toward open ground, away from walls
+      const a = at(p);
+      a.ry = hash2(p.p[0], p.p[1], 151) * Math.PI * 2;
+      a.s = 1.5;
+      return a;
+    };
+    addInstanced(stoneGeo, surfaceMaterial('worn_stone', { vertexColors: false }), shrines, face);
+    addInstanced(timberGeo, surfaceMaterial('timber_beam', { vertexColors: false }), shrines, face);
+    addInstanced(ragGeo, surfaceMaterial('mud', { vertexColors: false }), shrines, face);
+    addInstanced(lampGeo, glowMaterial('ember'), shrines, face);
+    addInstanced(capGeo, glowMaterial('bell'), shrines, face);
+    addInstanced(wayLamp, glowMaterial('ember'), shrines, face);
+  }
   const mastGeo = scaleUv(softCylinder(1.15, 0.22, 24, 16, 0.08),
     1 / fallbackTiling('blackened_metal'), 1 / fallbackTiling('blackened_metal'));
   mastGeo.translate(0, 12, 0);

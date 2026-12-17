@@ -17,7 +17,7 @@
 // never the private Metro Vancouver pack.
 
 import { Heightfield, pointInPolygon } from './collision.js';
-import { synthesizeTownNetworks } from './networks.js?v=2';
+import { synthesizeTownNetworks, placeShrines } from './networks.js?v=3';
 
 export const REGIONS = {
   cairnmarket: {
@@ -144,17 +144,31 @@ function scatterTrees(skel, heightAt, radius, buildingAt, cfg) {
     return { p, x0: Math.min(...xs), x1: Math.max(...xs),
              y0: Math.min(...ys), y1: Math.max(...ys) };
   });
-  for (let i = 0; i < 26000 && trees.length < 4200 * treeiness && polys.length; i++) {
+  // Forest pass (Dec 17 2026): trees grow in groves, a seed tree and
+  // a ring of neighbours 3-10 m off, so a wood reads as a wood and
+  // not as single trees sprinkled across the ground.
+  const grove = (x, y, n, inside, hMin, hSpan) => {
+    for (let k = 0; k < n; k++) {
+      const a = rnd() * Math.PI * 2, r = 3 + rnd() * 7;
+      const gx = x + Math.cos(a) * r, gy = y + Math.sin(a) * r;
+      const gh = heightAt(gx, gy);
+      if (gh < wl + 1 || !inside(gx, gy) || buildingAt(gx, gy)) continue;
+      trees.push({ p: [gx, gy], h: hMin + rnd() * hSpan, ground: gh });
+    }
+  };
+  for (let i = 0; i < 40000 && trees.length < 7000 * treeiness && polys.length; i++) {
     const o = polys[Math.floor(rnd() * polys.length)];
     const x = o.x0 + rnd() * (o.x1 - o.x0), y = o.y0 + rnd() * (o.y1 - o.y0);
     if (Math.hypot(x - ox, y - oy) > radius) continue;
     const h = heightAt(x, y);
     if (h < wl + 1 || h > wl + 580) continue;
-    if (pointInPolygon(x, y, o.p) && !buildingAt(x, y))
-      trees.push({ p: [x, y], h: 9 + rnd() * 9, ground: h });
+    if (pointInPolygon(x, y, o.p) && !buildingAt(x, y)) {
+      trees.push({ p: [x, y], h: 10 + rnd() * 10, ground: h });
+      grove(x, y, 3 + Math.floor(rnd() * 5), (gx, gy) => pointInPolygon(gx, gy, o.p), 8, 10);
+    }
   }
   // Slope stands: conifers climb the hills around the town flat.
-  for (let i = 0; i < 30000 && trees.length < 6500 * treeiness; i++) {
+  for (let i = 0; i < 40000 && trees.length < 10000 * treeiness; i++) {
     const x = ox + (rnd() * 2 - 1) * radius, y = oy + (rnd() * 2 - 1) * radius;
     const d = Math.hypot(x - ox, y - oy);
     if (d < 420) continue;                       // keep the town clear
@@ -162,8 +176,11 @@ function scatterTrees(skel, heightAt, radius, buildingAt, cfg) {
     if (h < wl + 18 || h > wl + 440) continue;
     const slope = Math.abs(heightAt(x + 24, y) - h) + Math.abs(heightAt(x, y + 24) - h);
     if (slope > 26 || buildingAt(x, y)) continue;
-    if (rnd() < Math.min(0.85, (h - wl - 10) / 220))
-      trees.push({ p: [x, y], h: 8 + rnd() * 10, ground: h });
+    if (rnd() < Math.min(0.85, (h - wl - 10) / 220)) {
+      trees.push({ p: [x, y], h: 9 + rnd() * 10, ground: h });
+      grove(x, y, 2 + Math.floor(rnd() * 4),
+        (gx, gy) => Math.hypot(gx - ox, gy - oy) >= 420, 8, 9);
+    }
   }
   return trees;
 }
@@ -288,6 +305,7 @@ async function loadDense(cfg) {
   });
   sections[6].push(...synth.lines);
   sections[7].push(...synth.points);
+  sections[7].push(...placeShrines(sections[7], cfg.spawn));
   return { cfg, skel: index, heightfield, heightAt, sections, layersPromise,
            settlements: index.settlements || [], packStream };
 }
@@ -364,6 +382,7 @@ export async function loadRegion(slug) {
   });
   sections[6].push(...synth.lines);
   sections[7].push(...synth.points);
+  sections[7].push(...placeShrines(sections[7], cfg.spawn));
 
   return { cfg, skel, heightfield, heightAt, sections, layersPromise,
            settlements: skel.settlements || [] };
