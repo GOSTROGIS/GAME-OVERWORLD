@@ -10,7 +10,7 @@ import { Input } from './input.js';
 import { ColliderField } from './collision.js';
 import { MeshSurface, settle, checkPlacements } from './clash.js?v=1';
 import { loadRegion, normalizeLayers, REGIONS } from './data.js?v=7';
-import * as B from './builders.js?v=73';
+import * as B from './builders.js?v=74';
 import { initTextures, updateWater, textureStatus, flickerGlow,
          NOXIOUS_AIR, syncPointScale, setWaterGround, waterMaterial, pondMaterial } from './materials.js?v=33';
 import { buildLife } from './life.js?v=20';

@@ -373,7 +373,9 @@ export function buildBuildings(ctx, buildings) {
       // A standing pitched roof bears on its walls: no ragged drop
       // under it, or the roof floats over a gap (audited). Only a
       // collapsed roof lets the walls under it break down.
-      const roofHolds = !plan.flat && decay.roofState !== 'collapsed';
+      // Dec 17 2026: every pitched roof, sound or fallen, bears on full
+      // walls; only collapsed walls go ragged (and carry no roof).
+      const roofHolds = !plan.flat && decay.wallState !== 'collapsed';
       return {
         x: p[0] + leanX + (hash2(p[0], p[1], 60) - 0.5) * decay.jitter,
         y: p[1] + leanY + (hash2(p[0], p[1], 61) - 0.5) * decay.jitter,
@@ -501,7 +503,7 @@ export function buildBuildings(ctx, buildings) {
           }
         }
       }
-    } else if (plan.rect < 0.9) {
+    } else if (decay.wallState !== 'collapsed') {
       // Fitted gable (Dec 2026 roof pass). An L, a notched or a skewed
       // footprint used to get the gable of its bounding box: the slopes
       // hung over yards with no wall under them, gable triangles stood
@@ -510,13 +512,19 @@ export function buildBuildings(ctx, buildings) {
       // onto the two slope planes, so it sits exactly on the wall tops
       // all the way round. Every footprint wall is then carried up to
       // the roof line, which closes the gables whatever their shape.
-      const { ux, uy, vx, vy, bMin, bMax } = plan;
+      const { ux, uy, vx, vy } = plan;
+      const ab = (x, y) => [x * ux + y * uy, x * vx + y * vy];
+      // the wall-top ring, in plan, as the walls actually stand; the
+      // ridge is set from it so a leaning or jittered house keeps its
+      // ridge over its own walls
+      const ring = topAt.map(t => [t.x, t.y]);
+      const ringB = ring.map(p => ab(...p)[1]), ringA = ring.map(p => ab(...p)[0]);
+      const bMin = Math.min(...ringB), bMax = Math.max(...ringB);
+      const aLo = Math.min(...ringA), aHi = Math.max(...ringA);
       const bMid = (bMin + bMax) / 2, half = Math.max(0.5, (bMax - bMin) / 2);
       const over = roofSurface === 'thatch' ? 0.45 : 0.32;
-      const ab = (x, y) => [x * ux + y * uy, x * vx + y * vy];
       const slopeH = bb => eave + rise * (1 - Math.abs(bb - bMid) / half);
-      // the wall-top ring, in plan, as the walls actually stand
-      const ring = topAt.map(t => [t.x, t.y]);
+      const fallen = decay.roofState === 'collapsed';
       // roof outline: the ring pushed out by the overhang (mitred)
       const nR = ring.length;
       const outline = ring.map((p, i) => {
@@ -547,6 +555,7 @@ export function buildBuildings(ctx, buildings) {
       const roofTileV = roofTile;
       const ridgeSegs = [];
       for (const sgn of [-1, 1]) {
+        if (fallen) break;
         const poly = clipHalf(outline, sgn);
         if (poly.length < 3) continue;
         const flat2 = []; poly.forEach(p => flat2.push(p[0], p[1]));
@@ -583,12 +592,51 @@ export function buildBuildings(ctx, buildings) {
       const fasRaw = roofTint.map(c => c * 0.55);
       const fasLum = 0.2126 * fasRaw[0] + 0.7152 * fasRaw[1] + 0.0722 * fasRaw[2];
       const fasT = fasRaw.map(c => c + Math.max(0, 0.34 - fasLum));
-      for (let i = 0; i < outline.length; i++) {
+      for (let i = 0; i < outline.length && !fallen; i++) {
         const P = outline[i], Q = outline[(i + 1) % outline.length];
         const hP = slopeH(ab(...P)[1]), hQ = slopeH(ab(...Q)[1]);
         const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
         quad(rb, [[P[0], hP - 0.2, P[1]], [Q[0], hQ - 0.2, Q[1]], [Q[0], hQ, Q[1]], [P[0], hP, P[1]]],
              [[0, 0], [L / roofTileV, 0], [L / roofTileV, 0.06], [0, 0.06]], fasT);
+      }
+      // barge boards along each gable rake of the outline, standing
+      // just proud of it, so a gable end has an edge and a shadow line
+      if (!fallen) {
+        const bargeB = buckets.get('timber_beam#barge');
+        const bargeTint = roofTint.map(c => c * 0.7);
+        for (let i = 0; i < outline.length; i++) {
+          const P = outline[i], Q = outline[(i + 1) % outline.length];
+          const bP = ab(...P)[1], bQ = ab(...Q)[1];
+          if ((bP - bMid) * (bQ - bMid) >= 0) continue;
+          const t = (bMid - bP) / (bQ - bP);
+          const M = [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t];
+          const L0 = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1;
+          const nx = (Q[1] - P[1]) / L0 * 0.07, ny = -(Q[0] - P[0]) / L0 * 0.07;
+          for (const [A, B] of [[P, M], [M, Q]]) {
+            const hA = slopeH(ab(...A)[1]), hB = slopeH(ab(...B)[1]);
+            const face = [[A[0] + nx, hA - 0.26, A[1] + ny], [B[0] + nx, hB - 0.26, B[1] + ny],
+                          [B[0] + nx, hB + 0.06, B[1] + ny], [A[0] + nx, hA + 0.06, A[1] + ny]];
+            const L = Math.hypot(B[0] - A[0], hB - hA, B[1] - A[1]);
+            const buv = [[0, 0], [L / 2, 0], [L / 2, 0.15], [0, 0.15]];
+            quad(bargeB, face, buv, bargeTint);
+            quad(bargeB, [face[1], face[0], face[3], face[2]], [buv[1], buv[0], buv[3], buv[2]], bargeTint);
+          }
+        }
+      }
+      // a fallen roof opens onto a charred, near-black upper floor at
+      // the wall plate, so the shell reads as gutted, not hollow paper
+      if (fallen) {
+        const charB = buckets.get('timber_beam#underlay');
+        const flatR = []; ring.forEach(q => flatR.push(q[0], q[1]));
+        const tris = earcut(flatR);
+        const y = eave - 0.3, ct = [0.05, 0.042, 0.036];
+        for (let k = 0; k < tris.length; k += 3) {
+          const A = ring[tris[k]], B = ring[tris[k + 1]], C = ring[tris[k + 2]];
+          const corners = [[A[0], y, A[1]], [B[0], y, B[1]], [C[0], y, C[1]], [C[0], y, C[1]]];
+          const uv = [[A[0] / 2, A[1] / 2], [B[0] / 2, B[1] / 2], [C[0] / 2, C[1] / 2], [C[0] / 2, C[1] / 2]];
+          quad(charB, corners, uv, ct);
+          quad(charB, [corners[1], corners[0], corners[2], corners[3]], [uv[1], uv[0], uv[2], uv[3]], ct);
+        }
       }
       // walls carried up to the roof line: on an eave side the strip is
       // nil, on a gable side it is the gable, whatever its shape
@@ -612,8 +660,51 @@ export function buildBuildings(ctx, buildings) {
                 [L / wallTile, (hB - b.ground) / wallTile], [0, (hA - b.ground) / wallTile]], wallTint);
         }
       }
+      // A fallen roof: the covering is gone, the frame stands on the
+      // walls. Ridge beam, a plate on each eave wall, rafters every
+      // 0.9 m from ridge to plate on both slopes, some missing and some
+      // snapped, all on the planes the roof had, so nothing floats.
+      if (fallen) {
+        const rb2 = buckets.get('rotting_wood#rafter');
+        const rt = [0.30, 0.24, 0.18];
+        const W = (a, bb, y) => [ux * a + vx * bb, y, uy * a + vy * bb];
+        const beam = (A, B, side, w2, dep, tint) => {
+          const sx = side[0] * w2, sz = side[2] * w2;
+          const L0 = [A[0] - sx, A[1], A[2] - sz], L1 = [A[0] + sx, A[1], A[2] + sz];
+          const H1 = [B[0] + sx, B[1], B[2] + sz], H0 = [B[0] - sx, B[1], B[2] - sz];
+          const dn = q => [q[0], q[1] - dep, q[2]];
+          const len = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]);
+          const ruv = [[0, 0], [0.1, 0], [0.1, len / 2], [0, len / 2]];
+          const rs = tint.map(c => c * 0.66);
+          for (const f of [[L0, L1, H1, H0], [dn(L0), L0, H0, dn(H0)], [L1, dn(L1), dn(H1), H1]]) {
+            const t = f[0] === L0 ? tint : rs;
+            quad(rb2, f, ruv, t);
+            quad(rb2, [f[1], f[0], f[3], f[2]], ruv, t);
+          }
+        };
+        const along = [vx, 0, vy], across = [ux, 0, uy];
+        const ridgeY = eave + rise;
+        // positions are plan [x, height, y]; quad() flips y to scene z
+        const toW = q => q;
+        beam(toW(W(aLo, bMid, ridgeY)), toW(W(aHi, bMid, ridgeY)), along, 0.12, 0.22, rt);
+        for (const bE of [bMin, bMax]) {
+          const bIn = bE + (bMid - bE) * 0.04;
+          beam(toW(W(aLo, bIn, eave + 0.12)), toW(W(aHi, bIn, eave + 0.12)), along, 0.1, 0.18, rt);
+          for (let ra = aLo + 0.45; ra < aHi - 0.2; ra += 0.9) {
+            const r = hash2(ra * 5, b.cy + bE, 138);
+            if (r < 0.28) continue;                       // gone
+            const hi = toW(W(ra, bMid, ridgeY));
+            let lo = toW(W(ra, bIn, eave + 0.12));
+            if (r < 0.45) {                               // snapped, hangs from the ridge
+              const m = toW(W(ra, (bMid + bIn) / 2, (ridgeY + eave) / 2));
+              lo = [m[0], m[1] - 0.9, m[2]];
+            }
+            beam(lo, hi, across, 0.08, 0.16, rt);
+          }
+        }
+      }
       // ridge cap along each ridge run
-      if (roofSurface !== 'thatch') {
+      if (roofSurface !== 'thatch' && !fallen) {
         const capB = buckets.get(roofSurface === 'roof_tin' ? 'rust_metal#ridge' : 'roof_shingle#ridge');
         const capTint = roofTint.map(c => c * 0.62);
         const rc = roofSurface === 'roof_tin' ? 0.12 : 0.17;
